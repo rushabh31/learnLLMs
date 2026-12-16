@@ -1,0 +1,56 @@
+/* Figures of the lesson "Making pictures". Every rule is scoped to one figure. */
+
+:is([data-fig='draw-noise'], [data-fig='draw-clean'], [data-fig='draw-weights']) .dots {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  margin-inline: auto;
+  background: var(--card);
+  border-radius: 12px;
+}
+:is([data-fig='draw-noise'], [data-fig='draw-weights']) .dots {
+  max-width: 176px;
+}
+@media (max-height: 560px) {
+  :is([data-fig='draw-noise'], [data-fig='draw-weights']) .dots {
+    max-width: 130px;
+  }
+}
+
+[data-fig='draw-clean'] .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: 22rem;
+  width: 100%;
+  margin-inline: auto;
+}
+[data-fig='draw-clean'] figure {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--ink2);
+  text-align: center;
+}
+[data-fig='draw-clean'] .pips {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+[data-fig='draw-clean'] .pips i {
+  width: 18px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+}
+[data-fig='draw-clean'] .pips i.on {
+  background: var(--deep);
+}
+@media (max-height: 500px) {
+  [data-fig='draw-clean'] .two {
+    max-width: 15rem;
+  }
+}

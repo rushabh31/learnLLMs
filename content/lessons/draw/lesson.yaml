@@ -1,19 +1,94 @@
 # Lesson: Making pictures
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers in the text below are pinned in tests/unit/lessons/draw.test.ts.
 
 title: Making pictures
 subtitle: From noise to an image
-heading: Making pictures
-lead: This lesson is being written.
+heading: Start with noise, remove a little at a time
+lead: "“The cat sat on the mat.” Until now that sentence was something to finish. Give it to a picture model and it is
+  something to draw. Most picture models start with a square of pure noise and clean it, step by step, until a picture
+  is left. To see why that can work, first go the other way."
 focus: make pictures
 needs: [see]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: "Think of a picture through heavy snow on an old television. Here is the cat from [Images](#see), 256 dots.
+      Add the snow, the **noise**, a little at a time. At what point could you no longer say what it was?"
+  - visual: draw-noise
+  - heading: Ruining a picture is easy
+  - text: "It needs no skill, and that is the trick: it makes endless practice. Take any picture, add a known amount of
+      noise, and ask a model what the clean picture was. It is trained on that one question, at every level of noise.
+      This is called **diffusion**."
+  - heading: Now run it backwards
+  - text: "A model that can guess the clean picture can make one. Start from nothing but snow. Ask for its guess, clear
+      a little snow in that direction, and ask again. Our model here knows exactly two pictures, a cat and a boat, so
+      its guess can be worked out exactly. What will it draw?"
+  - visual:
+      name: draw-clean
+      wide: true
+  - heading: Where the words come in
+  - text: "The words you type steer the guesses. In a real model the prompt is turned into vectors, as in
+      [Images](#see), and every guess is made with those vectors in view. Our model cannot read, so its prompt is
+      cruder: “a cat” only tells it that a cat is more likely before it starts."
+takeaway: A picture model learns to remove noise. To draw, it starts from pure noise and cleans it step by step, steered
+  by your words.
+recap:
+  text: Pictures are made by removing noise, a step at a time.
+more:
+  - title: The maths, gently
+    hint: a mix of picture and noise
+    body:
+      - text: "A noisy picture is a mix. Call a the share of picture and s the share of noise:"
+      - formula: noisy = a × picture + s × noise
+      - text: "The two shares are tied together so the mix keeps the same overall strength: a² + s² = 1. At a = 1 it is
+          the clean picture. At a = 0 it is noise alone."
+      - text: "The model is shown the noisy mix and the level of noise, and is trained to say what was mixed in. Guessing
+          the picture and guessing the noise are the same skill. Know one and the formula gives you the other."
+  - title: The maths, in full
+    hint: the best possible guess
+    advanced: true
+    body:
+      - text: "Suppose the only pictures in the world are P<sub>1</sub>, the cat, and P<sub>2</sub>, the boat. You are
+          handed a noisy square x with picture share a. If P<sub>k</sub> is the one underneath, then x − a × P<sub>k</sub>
+          must be nothing but noise. Small leftovers are likelier than large ones. Call the size of the leftover d<sub>k</sub>."
+      - formula: d<sub>k</sub> = | x − a × P<sub>k</sub> |² / ( 2 s² )
+      - heading: From leftovers to a guess
+      - text: "How likely each picture is, w<sub>k</sub>, is the softmax of −d<sub>k</sub>: the same softmax that turns
+          scores into chances in [The whole trip](#inside). The best guess for the clean picture is the weighted average."
+      - formula: guess = w<sub>1</sub> × P<sub>1</sub> + w<sub>2</sub> × P<sub>2</sub>
+      - text: "At a = 0.02 the leftovers are almost the same, so the weights are near 50 and 50 and the guess is a blur.
+          As a grows they pull apart. In the run our figure opened on, the cat’s weight goes **51, 52, 54, 60, 90, 100** in
+          the first six guesses."
+      - heading: One step
+      - text: "From the guess, work out what the noise must have been. Then mix the guess and that same noise again, at
+          the next, larger picture share a′ and its noise share s′."
+      - formula: |-
+          noise = ( x − a × guess ) / s
+          x′ = a′ × guess + s′ × noise
+      - heading: A prompt is a head start
+      - text: "A prompt changes how likely each picture is before any noise is seen. Each weight is multiplied by that
+          starting chance, 0.9 and 0.1 for “a cat”, and the two are scaled to add up to 1 again. Real models have other
+          ways to steer. Below, one noisy cat, with no prompt."
+      - visual: draw-weights
+  - title: In real LLMs
+    hint: noise, and a smaller canvas
+    body:
+      - text: "A [2020 paper by Ho and others](https://arxiv.org/abs/2006.11239) made this recipe work well for pictures.
+          A fixed process adds noise over 1,000 small steps, and a network is trained to predict the noise that was added,
+          so that it can be taken out again."
+      - text: "Our model knows two pictures, so its best guess can be computed exactly. A real one has to guess about
+          pictures in general, so it uses a trained network to make the guess. That network is the model. There are also
+          several ways to take each step. Ours adds no fresh noise on the way, and the 2020 paper’s does."
+      - heading: A smaller canvas
+      - text: "Cleaning every pixel of a large photo, many times over, is expensive. [Latent
+          diffusion](https://arxiv.org/abs/2112.10752) first squeezes pictures into a much smaller grid of numbers, does
+          all the cleaning there, and expands the result at the end. The words of the prompt steer it through attention.
+          [Stable Diffusion](https://github.com/CompVis/stable-diffusion) is a model of this kind."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: A picture model draws two different pictures from the same prompt. Where does the difference come from?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - The prompt is read differently each time
+    - Each drawing starts from different random noise
+    - The model is retrained between drawings
   answer: 2
-  why: One sentence carries the whole course.
+  why: The drawing starts from a square of random noise. Different noise leans the first guesses a different way, and
+    each step strengthens the lean.
