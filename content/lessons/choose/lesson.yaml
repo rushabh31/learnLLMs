@@ -1,5 +1,6 @@
 # Lesson: Choosing a word
 # How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/choose.test.ts.
 
 title: Choosing a word
 subtitle: Temperature and the dice
@@ -14,6 +15,17 @@ body:
   - text: A hot temperature makes writing lively, but now and then the dice land on something absurd. A second
       dial, **top-p**, removes the least likely words from the draw altogether.
   - visual: topp
+  - heading: Looking more than one word ahead
+  - text: Always taking the single most likely word is called **greedy** choosing. It is temperature 0. It feels safe,
+      but it only ever looks one word ahead. Here is a copy of our model that was then taught just ten sentences.
+      After “the”, it gives cat 60% and dog 40%. Which would you write?
+  - visual:
+      name: beam
+      wide: true
+  - text: "Keeping several unfinished sentences alive, and dropping the weakest at each step, is called **beam
+      search**. It suits jobs with close to one right answer, like translation. For open-ended writing, chat models
+      roll the dice instead. On our main model it changes nothing: from all **231** ways a sentence in its library
+      can begin, greedy choosing and a beam of 3 write the same words."
   - heading: Hear the difference
   - text: Same model, three settings of the dial. Read what each one writes.
   - visual: stories
@@ -33,6 +45,9 @@ more:
           decoding.
       - text: "Top-p: sort the words by chance, keep adding them up until the total reaches p, drop the rest, and
           rescale what is left to 100%."
+      - text: "**Greedy**: at every step, take the token with the highest chance."
+      - text: "**Beam search**: keep the k likeliest unfinished sentences. Extend each one, keep the k best of the
+          results, and repeat until they reach their full stops."
   - title: The maths, in full
     hint: temperature is a power
     advanced: true
@@ -60,11 +75,28 @@ more:
           up to at least p, and call that sum S. Every kept chance is divided by S. Everything else becomes 0."
       - text: "At p = 90% after “the cat sat on the”, mat, sofa, chair and floor add up to 90.4%, so four words
           stay. Mat’s chance becomes 0.492 / 0.904 = 54%, and box, at 9%, can no longer be drawn."
+      - heading: Beam search, exactly
+      - text: The chance of a whole sentence is the chances of its words, multiplied. P<sub>1</sub> is the chance of the
+          first word, P<sub>2</sub> of the second, up to the last, P<sub>n</sub>. Small numbers multiplied together
+          shrink fast, so their logs are added instead.
+      - formula: score = ln P<sub>1</sub> + … + ln P<sub>n</sub>
+      - text: With width k, extend each of the k kept sentences by its k likeliest words, and keep the k results with
+          the highest score. A sentence that has reached its full stop is kept as it is. Width 1 is greedy.
+      - text: "In the figure, the cat sentence scores ln 0.6 + ln 0.502 + ln 0.654 = **−1.62**, a chance of 19.7%. The
+          dog sentence scores **−0.92**, a chance of 40%. Greedy compares only the first terms, −0.51 against −0.92,
+          and never sees the rest."
   - title: In real LLMs
     hint: why answers differ each time
     body:
       - text: "These are the very same “temperature” and “top-p” settings found in AI tools. They are also the reason
           the same question can get two different answers: dice are rolled for every single token."
+      - text: "Top-p is also called **nucleus sampling**. It comes from [a 2019
+          paper](https://arxiv.org/abs/1904.09751), whose authors report that methods which chase the most likely
+          text, such as beam search, write open-ended text that is “bland, incoherent, or gets stuck in repetitive
+          loops”."
+      - text: "Translation is different, because there is much less room in what counts as right. [Google’s 2016
+          translation system](https://arxiv.org/abs/1609.08144) used beam search. Its authors typically kept 8 to 12
+          sentences alive, and found that keeping 4 or even 2 cost only a little quality."
 check:
   question: You want the same dependable answer every time. Which setting helps?
   options:

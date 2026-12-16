@@ -1,0 +1,78 @@
+/* Figures of the lesson "Choosing a word". Every rule is scoped to one figure. */
+
+[data-fig='beam'] .taught {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 13px/1.35 var(--mono);
+}
+[data-fig='beam'] .taught li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-fig='beam'] .paths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: start;
+}
+[data-fig='beam'] .path {
+  display: grid;
+  gap: 3px;
+  padding: 4px;
+  border: 1.5px solid var(--line2);
+  border-radius: 14px;
+}
+[data-fig='beam'] .path.lead {
+  border-color: var(--mark);
+  background: var(--mark-soft);
+}
+[data-fig='beam'] .path h4 {
+  margin: 0;
+  min-height: 15px;
+  font: 600 12px/1.25 var(--body);
+  color: var(--ink2);
+  text-align: center;
+}
+[data-fig='beam'] .node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: 500 13.5px/1.2 var(--mono);
+}
+[data-fig='beam'] .path.behind .node {
+  background: none;
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+  color: var(--ink2);
+}
+[data-fig='beam'] .pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+[data-fig='beam'] .pick .btn {
+  justify-content: center;
+}
+@media (max-height: 520px) {
+  [data-fig='beam'] .path {
+    gap: 2px;
+    padding: 3px;
+  }
+  [data-fig='beam'] .node {
+    min-height: 22px;
+  }
+  [data-fig='beam'] .taught {
+    gap: 1px;
+    font-size: 12px;
+  }
+}

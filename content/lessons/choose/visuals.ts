@@ -4,6 +4,8 @@ import { UI, h, s, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
 import { model } from '@/visuals/shared';
+import './figures.css';
+import { TAUGHT, path, trap } from './recipe';
 
 /** A temperature setting and the heading shown above its stories. */
 interface TempSetting {
@@ -279,5 +281,131 @@ export default defineVisuals({
     f.body.appendChild(h('div.stack', sl.el, st));
     f.side.appendChild(h('div.pad', ch.el));
     draw(1);
+  },
+
+  beam: (host) => {
+    const f = UI.fig(host, { do: 'Pick the first word, then let two scouts go ahead', tag: 'real' });
+    const paths = { cat: path('cat'), dog: path('dog') };
+    type First = keyof typeof paths;
+    const firsts: readonly First[] = ['cat', 'dog'];
+    let picked: First | null = null;
+    let keep = 1;
+    /** how many words each path shows */
+    let k = 1;
+
+    /** 0.301 -> "30.1%", 0.6 -> "60%" */
+    const fmt = (p: number): string => (p * 100).toFixed(1).replace(/\.0$/, '') + '%';
+    const b = (x: string): string => '<b>' + x + '</b>';
+    const at = (w: First): number => paths[w][Math.min(k, paths[w].length) - 1].p;
+    const out = h('div');
+    const length = (): number => (keep === 2 ? Math.max(paths.cat.length, paths.dog.length) : paths[picked!].length);
+
+    const column = (w: First): HTMLElement => {
+      const rival = w === 'cat' ? 'dog' : 'cat';
+      const followed = keep === 2 || w === picked;
+      const lead = keep === 2 ? at(w) > at(rival) : w === picked;
+      const done = k >= paths[w].length;
+      return h(
+        'div.path' + (lead ? '.lead' : '.behind'),
+        h('h4', !followed ? 'dropped' : keep === 1 ? (done ? 'finished' : 'your path') : lead ? 'leading' : 'behind'),
+        paths[w].slice(0, followed ? k : 1).map((n) => h('div.node', h('span', n.w), h('span', fmt(n.p)))),
+      );
+    };
+
+    const say = (): string => {
+      if (!picked) return `After “the”: cat ${b(fmt(paths.cat[0].p))}, dog ${b(fmt(paths.dog[0].p))}. Pick one.`;
+      const done = k >= length();
+      if (keep === 2) {
+        if (done)
+          return 'The likeliest whole sentence started with the less likely word. Greedy choosing could never have found it. On our main model this trap never opens: there, greedy and beam agree from every start we tried.';
+        if (k === 1) return `Two sentences alive. Cat ${b(fmt(at('cat')))} leads, dog ${b(fmt(at('dog')))}.`;
+        if (k === 2)
+          return `Two sentences alive. Dog ate ${b(fmt(at('dog')))} has passed cat sat ${b(fmt(at('cat')))}: the leader has changed after one more word.`;
+        return `Each grows by its likeliest word. The dog sentence is at ${b(fmt(at('dog')))}, the cat sentence at ${b(fmt(at('cat')))}.`;
+      }
+      if (picked === 'dog') {
+        if (done)
+          return `“The dog ate the bone.” keeps its whole ${b(fmt(at('dog')))}: twice the chance of the best cat sentence. Now keep 2 sentences and watch them race.`;
+        if (k === 1) return 'Dog, the less likely word. Now keep taking the likeliest next word.';
+        return `After dog, the model is certain of every word. The sentence so far keeps its whole ${b(fmt(at('dog')))}.`;
+      }
+      if (done)
+        return `“The cat sat on the mat.” has a chance of ${b(fmt(at('cat')))}. Every choice was the most likely one. Now keep 2 sentences and watch the other path.`;
+      if (k === 1) return 'Cat, the likelier word. Now keep taking the likeliest next word.';
+      if (k === 2) {
+        const [x, y, z] = LM.top(trap().next(['the', 'cat']), 3);
+        return `Cats do several things here: ${x.w} ${b(pct(x.p))}, ${y.w} ${pct(y.p)}, ${z.w} ${pct(z.p)}. The sentence so far is down to ${b(fmt(at('cat')))}.`;
+      }
+      if (k === 5) {
+        const [x, y] = LM.top(trap().next(['the', 'cat', 'sat', 'on', 'the']), 2);
+        return `Torn again: ${x.w} ${b(pct(x.p))}, ${y.w} ${pct(y.p)}. The sentence so far is down to ${b(fmt(at('cat')))}.`;
+      }
+      return `Here the model is certain, so the sentence so far stays at ${b(fmt(at('cat')))}.`;
+    };
+
+    const draw = (): void => {
+      set(
+        out,
+        picked
+          ? h('div.paths', firsts.map(column))
+          : h(
+              'div.stack',
+              h(
+                'div.pad',
+                h('div.pad-h', 'A model taught ten sentences'),
+                h(
+                  'ul.taught',
+                  TAUGHT.map(([t, n]) => h('li', h('span', t.replace(' .', '')), h('span', '× ' + n))),
+                ),
+              ),
+              h(
+                'div.pick',
+                firsts.map((w) =>
+                  UI.btn(w + ' ' + fmt(paths[w][0].p), () => {
+                    picked = w;
+                    draw();
+                  }),
+                ),
+              ),
+            ),
+      );
+      next.disabled = !picked || k >= length();
+      again.disabled = !picked;
+      f.say(say());
+    };
+
+    const next = UI.btn(
+      'Next word',
+      () => {
+        k++;
+        draw();
+      },
+      'go sm',
+    );
+    const again = UI.btn(
+      'Start again',
+      () => {
+        picked = null;
+        k = 1;
+        draw();
+      },
+      'ghost sm',
+    );
+    const seg = UI.seg<number>(
+      [
+        [1, 'Keep 1 sentence'],
+        [2, 'Keep 2'],
+      ],
+      keep,
+      (v) => {
+        keep = v;
+        k = 1;
+        draw();
+      },
+      { label: 'Sentences to keep' },
+    );
+    UI.add(f.body, [h('div.stack', seg, h('div.row', next, again))]);
+    f.side.appendChild(out);
+    draw();
   },
 });
