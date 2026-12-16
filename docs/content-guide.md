@@ -155,7 +155,7 @@ What goes in each part, how to source it and which figures to draw is in `docs/b
 ```yaml
 title: Attention Is All You Need # as published
 subtitle: The paper that introduced the transformer # one line, shown in the list
-heading: The paper that let every word look at every other word # the big headline
+heading: The paper that let words look straight at each other # the big headline
 lead: In 2017, eight researchers asked ... [[venue]]. # the opening paragraph
 paper:
   authors: [Ashish Vaswani, Noam Shazeer] # all of them, as printed
