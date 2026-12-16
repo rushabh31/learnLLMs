@@ -1,19 +1,110 @@
 # Lesson: Many machines
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/parallel.test.ts.
 
 title: Many machines
 subtitle: Splitting the work and the memory
-heading: Many machines
-lead: This lesson is being written.
+heading: One model, many machines
+lead: Our model learned that the cat sat on the mat on one ordinary computer. It has {{params}} numbers. A large
+  language model has billions, and a library far bigger than ours. That is too much for one machine to hold, or to get
+  through in reasonable time. So the work is split, in three different ways.
 focus: spread the work
 needs: [learn, inside]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: Start with the sentences. Give “the cat sat on the mat” to one machine and “the dog sat on the rug” to
+      another. Each finds the slopes for its own share, and the slopes are added up. Will four machines with 6 sentences
+      each give the same nudge as one machine with all 24? Exactly the same, or only close? Decide, then split.
+  - visual: par-data
+  - heading: When the model itself is too big
+  - text: Sharing sentences like that is called **data parallelism**, and every machine still holds the whole model. If
+      the model’s numbers do not fit, the model is cut. Cut it between layers and a vector is handed down a line of
+      machines, which is **pipeline parallelism**. Cut inside a table and two machines each compute half of the same
+      layer, which is **tensor parallelism**.
+  - visual: par-split
+  - heading: Memory is the real limit
+  - text: To finish the cat’s sentence, a machine needs the model’s numbers. To learn from it, the machine also needs a
+      slope for every number, and the nudging rule’s memory for every number. That is several times the size of the
+      model. All three can be shared out between machines, and that is how a model too big for one machine can still be
+      trained or fine-tuned.
+  - visual: par-memory
+takeaway: A slope is a sum, so the work can be split across machines and added back exactly. The model and its training
+  memory can be split too.
+recap:
+  text: Split the batch, the layers or the memory, and add the results back.
+more:
+  - title: The maths, gently
+    hint: a sum, shared out
+    body:
+      - text: The slope of a batch is the average of the slopes of its parts, counting each part by how many tokens it
+          has. With two machines, g<sub>1</sub> is the first one’s slope from its n<sub>1</sub> tokens, and
+          g<sub>2</sub> the second one’s from its n<sub>2</sub>.
+      - formula: |-
+          g = ( n<sub>1</sub> × g<sub>1</sub> + n<sub>2</sub> × g<sub>2</sub> )
+              / ( n<sub>1</sub> + n<sub>2</sub> )
+      - text: Neither machine needs the other to find its own slope. They can work at the same time, or one after the
+          other, in any order. Nothing about the answer changes. That is all data parallel training is.
+  - title: The maths, in full
+    hint: why it is exact, and memory counted
+    advanced: true
+    body:
+      - text: "In our engine the loss of a batch is a sum over all its tokens, divided by how many tokens there are, N.
+          At each token t it takes p<sub>t</sub>, the chance the model gave to the word that really came next. Each
+          sentence adds its own terms, and no sentence’s terms depend on another’s."
+      - formula: L = − Σ<sub>t</sub> ln p<sub>t</sub> / N
+      - text: "The slope of a sum is the sum of the slopes. So any grouping of the sentences gives the same total. On 24
+          library sentences split four ways, no slope differs from the unsplit one by even 10<sup>−12</sup>. What is left
+          is rounding in the last digits."
+      - heading: Half a layer each
+      - text: Switch i of the thinking layer needs the vector x<sub>1</sub>, column i of the table W<sub>1</sub> and
+          offset i of b<sub>1</sub>. Nothing else. So switches 1 to 16 and 17 to 32 share only the input, and two machines
+          can each take half.
+      - formula: |-
+          h<sub>i</sub> = max( 0,
+            x<sub>1</sub> · W<sub>1</sub>[ i ] + b<sub>1</sub>[ i ] )
+      - heading: Memory, counted
+      - text: "The ZeRO paper counts 16 bytes for each number of a model while it trains: 2 for the number, 2 for its
+          slope, and 12 for Adam’s memory, which is a longer copy of the number and two running averages. Let n be how
+          many numbers there are and m how many machines. With nothing shared, every machine holds 16 × n."
+      - text: "Share out Adam’s memory and a machine holds the first line. Share out the slopes too and it holds the
+          second."
+      - formula: |-
+          4 × n + 12 × n / m
+          2 × n + 14 × n / m
+      - text: "Share out the numbers as well and everything is divided. For our {{params}} numbers on 64 machines, the
+          four cases are **58,288**, **15,255**, **8,083** and **911** bytes a machine."
+      - formula: 16 × n / m
+      - heading: What the forward run left behind
+      - text: There is one more cost. The backward run needs values from the forward run, so they are kept until the
+          slopes are found, for every token of every sentence. They can be thrown away and worked out again instead.
+      - visual: par-keep
+  - title: In real LLMs
+    hint: names for the three cuts
+    body:
+      - text: "In data parallelism, as the [ZeRO paper](https://arxiv.org/abs/1910.02054) describes it, the model’s numbers
+          are copied to every device. Each batch is divided between the devices, and their averaged slopes make the
+          nudge. It is your first figure."
+      - text: "[GPipe](https://arxiv.org/abs/1811.06965) puts different runs of layers on different chips. It also cuts
+          each batch into smaller pieces, so that the second chip can work on one piece while the first starts the next."
+      - heading: Inside a layer
+      - text: "[Megatron-LM](https://arxiv.org/abs/1909.08053) cuts the tables inside each layer. In its thinking layer,
+          each chip gets some of the switches, as in your figure, and attention is cut between its heads. Its authors
+          trained a model with 8.3 billion numbers on 512 GPUs, and note that the cut can be combined with a pipeline."
+      - heading: Sharing the memory
+      - text: "[ZeRO](https://arxiv.org/abs/1910.02054) shares out the training memory in your three steps. Its worked
+          example is a model with 7.5 billion numbers. With nothing shared, each device needs 120 GB. With all three
+          shared over 64 devices, it needs under 2 GB."
+      - text: "[FSDP](https://arxiv.org/abs/2304.11277), Fully Sharded Data Parallel, is PyTorch’s design on the same idea.
+          It gathers the numbers of one part of the model just before that part runs, and discards them right after."
+      - heading: Recomputing
+      - text: "[Chen and colleagues](https://arxiv.org/abs/1604.06174) described ways to keep fewer of these values and
+          work the rest out again, in 2016. On an image network with 1,000 layers they cut memory from 48 GB to 7 GB. Their
+          main method costs about one extra forward run for each batch."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: Four machines each compute slopes for a quarter of a batch. How does the combined nudge compare with one
+    machine doing the whole batch?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - It is roughly similar, with some loss of quality
+    - It is the same nudge, because a slope is a sum that can be worked out in parts
+    - It is four times larger, because four machines each send a slope
   answer: 2
-  why: One sentence carries the whole course.
+  why: Each sentence adds its own share to the slope. Adding the shares on four machines or on one gives the same total.

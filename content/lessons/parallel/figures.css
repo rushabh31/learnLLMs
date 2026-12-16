@@ -1,0 +1,126 @@
+/* Figures of the lesson "Many machines". Every rule is scoped to one figure. */
+
+:is([data-fig='par-data'], [data-fig='par-memory'], [data-fig='par-keep']) .stat.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-fig='par-data'] .pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-fig='par-data'] .pick .row {
+  gap: 6px;
+}
+[data-fig='par-data'] .pad {
+  padding: 8px;
+}
+[data-fig='par-data'] .cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+[data-fig='par-data'] .cards > div {
+  display: grid;
+  justify-items: center;
+  padding: 3px 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: 600 13px/1.15 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+[data-fig='par-data'] .cards span {
+  font: 400 11px/1.1 var(--body);
+  color: var(--ink2);
+}
+[data-fig='par-data'] .bar-row {
+  grid-template-columns: var(--lw) 1fr 3.4em;
+}
+
+[data-fig='par-split'] .cut {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.4em minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+[data-fig='par-split'] .machine {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  align-content: start;
+  align-self: stretch;
+  padding: 10px 8px;
+  background: var(--card);
+  border: 2px solid var(--deep);
+  border-radius: 12px;
+  text-align: center;
+}
+[data-fig='par-split'] .machine.two {
+  border-style: dashed;
+}
+[data-fig='par-split'] .machine .pad-h {
+  margin: 0;
+}
+[data-fig='par-split'] .machine b {
+  font: 500 20px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+[data-fig='par-split'] .machine .note {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+[data-fig='par-split'] .tables {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  width: 100%;
+}
+[data-fig='par-split'] .tables i {
+  padding: 5px 0;
+  background: var(--panel);
+  border-radius: 8px;
+  font: 500 13.5px/1 var(--mono);
+  font-style: normal;
+}
+[data-fig='par-split'] .tables sub {
+  line-height: 0;
+}
+[data-fig='par-split'] .switches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  width: min(100%, 92px);
+}
+[data-fig='par-split'] .switches i {
+  aspect-ratio: 1;
+  border-radius: 5px;
+  background: var(--fill);
+  opacity: var(--o, 1);
+}
+[data-fig='par-split'] .switches i.off {
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+[data-fig='par-split'] .wire {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  text-align: center;
+}
+[data-fig='par-split'] .wire b {
+  font: 500 20px/1 var(--display);
+}
+[data-fig='par-split'] .wire span {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--ink2);
+}
+[data-fig='par-split'] .wire::after {
+  content: '→';
+  font: 600 18px/1 var(--mono);
+  color: var(--ink2);
+}
+
+[data-fig='par-memory'] .bar-row {
+  grid-template-columns: var(--lw) 1fr 3.9em;
+  gap: 6px;
+}
