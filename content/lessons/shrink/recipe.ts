@@ -87,7 +87,10 @@ export const SETTINGS = [LM.D, LM.NH, LM.HID, LM.T, LM.V] as const;
 export function fileParts(bits: number): FilePart[] {
   const m = model();
   return [
-    { name: 'Settings', numbers: 0, bytes: SETTINGS.length * 4 },
+    // a file of rounded tables also keeps the gap between marks of each table, as a 32-bit number
+    bits > 8
+      ? { name: 'Settings', numbers: 0, bytes: SETTINGS.length * 4 }
+      : { name: 'Settings and gaps', numbers: 0, bytes: (SETTINGS.length + Object.keys(m.off).length) * 4 },
     // the letters of each word, and one byte to say where it ends
     { name: 'Dictionary', numbers: 0, bytes: LM.vocab.reduce((n, w) => n + w.length + 1, 0) },
     ...GROUPS.map(([name, keys]) => {

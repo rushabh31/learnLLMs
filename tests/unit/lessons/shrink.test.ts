@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as LM from '@/model/engine';
 import { bytes, levels, quantize } from '@/visuals/quant';
 import { model } from '@/visuals/shared';
-import { BITS, PLUG, fileParts, plug, rulerSets, shrunk, table } from '../../../content/lessons/shrink/recipe';
+import { BITS, PLUG, RULER_BITS, fileParts, plug, rulerSets, shrunk, table } from '../../../content/lessons/shrink/recipe';
 
 const M = model();
 const lib = LM.library();
@@ -21,7 +21,10 @@ describe('the rounded model', () => {
 
   it('still says mat down to 3 bits', () => {
     for (const b of [8, 6, 5, 4, 3]) expect(top(shrunk(b)).w).toBe('mat');
+    expect(P(M, 'mat')).toBe('49');
     expect(P(shrunk(8), 'mat')).toBe('47');
+    expect(P(shrunk(6), 'mat')).toBe('53');
+    expect(P(shrunk(5), 'mat')).toBe('49');
     expect(P(shrunk(4), 'mat')).toBe('59');
     expect(P(shrunk(3), 'sofa')).toBe('37');
     expect(shrunk(3).next(CAT)[LM.id.chair]).toBeLessThan(0.01);
@@ -61,6 +64,8 @@ describe('the rulers', () => {
   it('waste two of the seven marks when a lopsided table gets a centred ruler', () => {
     expect(sets.lopsided.absmax.ticks).toHaveLength(7);
     expect(sets.lopsided.absmax.unused).toBe(2);
+    const used = new Set(quantize(table('bU'), RULER_BITS).q);
+    expect([-3, -2, -1, 0, 1, 2, 3].filter((q) => !used.has(q))).toEqual([2, 3]);
   });
 
   it('put every number on a mark of the ruler, at most half a gap away', () => {
@@ -85,13 +90,15 @@ describe('the file', () => {
     expect(fileParts(8).reduce((n, p) => n + p.numbers, 0)).toBe(M.n);
   });
 
-  it('keeps the dictionary and the settings at the same size', () => {
+  it('never shrinks the dictionary, and a rounded file also keeps one gap per table', () => {
     const fixed = (b: number): number[] =>
       fileParts(b)
         .slice(0, 2)
         .map((p) => p.bytes);
-    expect(fixed(4)).toEqual(fixed(32));
-    expect(fixed(4)).toEqual([20, 218]);
+    expect(fixed(32)).toEqual([20, 218]);
+    expect(fixed(16)).toEqual([20, 218]);
+    expect(fixed(8)).toEqual([20 + 12 * 4, 218]);
+    expect(fixed(4)).toEqual([20 + 12 * 4, 218]);
   });
 });
 
@@ -146,6 +153,24 @@ describe('a plug-in on the 4-bit model', () => {
     expect(Array.from(base.w)).toEqual(before);
     expect(m.loraSize()).toBe(118);
     expect(ship).toHaveLength(52);
+  });
+
+  it('scores a word as z = x₂ · Û + ( x₂ · A ) · B + b̂', () => {
+    const { model: m, trainer } = plug();
+    for (let i = 0; i < 5; i++) trainer.step();
+    const f = m.forward(LM.context(CAT));
+    const x2 = f.x2[f.T - 1];
+    const l = m.lora!;
+    for (let c = 0; c < LM.V; c++) {
+      let z = m.w[m.off.bU + c];
+      for (let i = 0; i < LM.D; i++) z += x2[i] * m.w[m.off.U + i * LM.V + c];
+      for (let r = 0; r < l.r; r++) {
+        let xa = 0;
+        for (let i = 0; i < LM.D; i++) xa += x2[i] * l.A[i * l.r + r];
+        z += xa * l.B[r * LM.V + c];
+      }
+      expect(f.logits[f.T - 1][c]).toBeCloseTo(z, 10);
+    }
   });
 
   it('reaches the same loss as on the unrounded model, to two places', { timeout: 20_000 }, () => {

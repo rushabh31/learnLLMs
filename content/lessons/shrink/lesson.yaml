@@ -10,14 +10,16 @@ lead: Our model is {{params}} numbers. A real one is billions, and each is usual
 focus: use fewer bits
 needs: [inside, finetune]
 body:
-  - text: Picture a ruler. With 255 marks you can place a number almost exactly. With 15 marks it has to move to the
-      nearest one. Before you touch anything, guess. How few marks can the model live with and still say that the
-      cat sat on the mat?
+  - text: "A computer stores a number in **bits**, little on-off switches. The bits decide how fine a ruler you have.
+      8 bits give 255 marks, 127 each side of zero. 4 bits give only 15, and every number has to move to the
+      nearest one. Before you touch anything, guess. How few bits can the model live with and still say that the
+      cat sat on the mat?"
   - visual: shrink-bits
   - heading: How a number is rounded
-  - text: Each table gets its own ruler. It runs from the table’s largest size down to its opposite, with the marks
-      spread evenly. A number is stored as the count of its mark, a small whole number. The file keeps that count,
-      and the gap between marks once for the whole table. This is **quantisation**.
+  - text: "Each table gets its own ruler. Find the number in it that is furthest from zero, say 1.47. The ruler runs
+      from −1.47 to +1.47, with the marks spread evenly and numbered from the middle: 0 for zero, then 1, 2, 3 one
+      way and −1, −2, −3 the other. For each number, the file keeps only which mark is nearest. This is
+      **quantisation**."
   - visual: shrink-ruler
   - heading: A model is one file
   - text: The tables are not all a model needs. To run it you also need its dictionary and its settings, such as how
@@ -27,8 +29,8 @@ body:
   - text: A rounded model can still learn, with the plug-in from [Fine-tuning](#finetune). The rounded tables stay
       frozen. Only the plug-in’s numbers train, and those are not rounded.
   - visual: shrink-plug
-takeaway: Rounding every number to a few marks shrinks a model many times over. Down to 4 bits ours still says mat. At
-  2 bits it is gone.
+takeaway: Rounding every number to a few marks shrinks a model many times over. At 4 bits ours barely notices, at 3 it
+  still says mat, and at 2 it is gone.
 recap:
   text: "Fewer bits per number: a far smaller file, a slightly different model."
 more:
@@ -62,14 +64,16 @@ more:
       - text: A blind guess among {{vocab}} words scores ln {{vocab}} = **3.761**. So at 2 bits the model is worse than
           a blind guess.
       - heading: The size, counted
-      - text: "For us that is {{params}} × 4 / 8 = **1,822** bytes at 4 bits, against **14,572** at 32. Each of the 12
-          tables also keeps its own gap s, so add 12 more numbers."
       - formula: bytes = numbers × b / 8
+      - text: "For us that is {{params}} × 4 / 8, rounded up to **1,822** bytes at 4 bits, against **14,572** at 32. Each
+          of the 12 tables also keeps its own gap s, so add 12 more numbers."
       - heading: A plug-in on a rounded table
-      - text: Û is the rounded output table. It is used and never changed. A and B are not rounded and hold **118**
-          numbers. After 300 nudges the loss on the ship stories is **0.43**, the same to two places as for this
-          plug-in on the unrounded model.
-      - formula: z = x<sub>2</sub> · Û + ( x<sub>2</sub> · A ) · B + b
+      - text: A hat means rounded. Here Û is the output table and b̂ its offsets. They are used and never changed. A
+          and B are not rounded and hold **118** numbers.
+      - formula: z = x<sub>2</sub> · Û + ( x<sub>2</sub> · A ) · B + b̂
+      - text: After 300 nudges the loss on the ship stories is **0.43**, the same to two places as for this plug-in on
+          the unrounded model.
+      - heading: Where the rounding is roughest
       - text: Each table has its own gap, because each has its own largest number. The one with the largest number is
           rounded most roughly.
       - visual: shrink-error
@@ -79,14 +83,15 @@ more:
       - text: "You have already used a real method. The [QLoRA paper](https://arxiv.org/abs/2305.14314) explains
           rounding with your first ruler: divide a table of 32-bit numbers by its largest size, stretch it to 127
           marks each side, and round to 8-bit whole numbers."
-      - text: "QLoRA itself is your last figure, made large. The model is frozen at 4 bits and only LoRA plug-ins
+      - text: "QLoRA is your last figure, made large, with a cleverer 4-bit ruler called NormalFloat. The model is frozen at 4 bits and only LoRA plug-ins
           train. Its authors report fine-tuning a model with 65 billion numbers this way on a single graphics card
           with 48 GB of memory."
       - heading: One file
       - text: "A common format for the file is [GGUF](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md). One
           GGUF file holds the tables, the settings and the dictionary of tokens. A program called
           [llama.cpp](https://github.com/ggml-org/llama.cpp) rounds such files to fewer bits and runs them, on a
-          laptop’s ordinary processor if need be. Its own notes warn that rounding may cost some accuracy."
+          laptop’s ordinary processor if need be. [Its own notes](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md) warn that
+          rounding may cost some accuracy."
 check:
   question: A model is stored with 4 bits for each number, where it used to have 32. What changes most?
   options:

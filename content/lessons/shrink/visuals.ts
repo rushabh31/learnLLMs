@@ -39,13 +39,14 @@ export default defineVisuals({
       );
       const L = levels(bits);
       const mat = pct(p[LM.id.mat]);
+      const was = pct(M.next(CAT)[LM.id.mat]);
       f.say(
         bits === 8
-          ? `8 bits, ${L} marks each side. Mat ${b(mat)}, loss ${b(loss.toFixed(3))}: the unrounded model has ${full}. The tables take ${b(UI.num(bytes(M.n, bits)))} bytes.`
+          ? `8 bits, ${L} marks each side. Mat ${b(mat)} (unrounded: ${was}). Loss ${b(loss.toFixed(3))}, as good as the unrounded ${full}.`
           : bits > 4
-            ? `${b(L)} marks each side. The chances wobble by a few points, and the loss is ${b(loss.toFixed(3))}. Nothing is lost yet.`
+            ? `${b(L)} marks each side. The chances wobble by a few points, and the loss is ${b(loss.toFixed(3))}. Nothing much is lost yet.`
             : bits === 4
-              ? `4 bits, ${L} marks each side. Mat still leads with ${b(mat)}, and the loss has only gone from ${full} to ${b(loss.toFixed(3))}. The tables take ${b(UI.num(bytes(M.n, bits)))} bytes.`
+              ? `4 bits, ${L} marks each side. Mat leads with ${b(mat)}, up from ${was}. That is not better: the loss, the measure of the damage, rose from ${full} to ${b(loss.toFixed(3))}.`
               : bits === 3
                 ? `3 bits, ${L} marks each side. Mat leads, but ${second.w} has climbed to ${b(pct(second.p))} and chair is nearly gone. Loss ${b(loss.toFixed(3))}.`
                 : `2 bits: one mark each side and zero. The model is gone. No word gets more than ${b(pct(first.p))}, and the loss, ${b(loss.toFixed(2))}, is worse than a blind guess (${Math.log(LM.V).toFixed(2)}).`,
@@ -138,17 +139,15 @@ export default defineVisuals({
         paint(shown);
       });
       const centred = sets[which].absmax;
-      const low = which === 'lopsided' ? Math.min(...r.values) : Math.min(...table('E'));
-      const high = which === 'lopsided' ? Math.max(...r.values) : Math.max(...table('E'));
-      const span = `${b(num(low))} to ${b(num(high))}`;
+      const far = Math.max(...Array.from(table('E'), Math.abs));
       f.say(
         which === 'balanced'
           ? scheme === 'absmax'
-            ? `The ruler runs from ${b(num(-high))} to ${b('+' + num(high))}, the largest size in the table. Gap between marks: ${b(num(r.gap))}. No number moves by more than half a gap, ${b(num(r.gap / 2, 3))}.`
+            ? `At 3 bits, the ruler runs from ${b(num(-far))} to ${b('+' + num(far))}, the largest size in the table. Gap between marks: ${b(num(r.gap))}. No number moves more than half a gap.`
             : `This table has numbers on both sides of zero, so the two rulers are close: gap ${b(num(centred.gap))} against ${b(num(r.gap))}.`
           : scheme === 'absmax'
-            ? `These numbers run from ${span}. A ruler centred on zero wastes its upper marks: ${b(r.unused)} of the ${r.ticks.length} are never used.`
-            : `Now the ruler runs where the numbers are, from ${span}. The gap shrinks from ${b(num(centred.gap))} to ${b(num(r.gap))}. This is the ${b('zero-point')} ruler.`,
+            ? `Seven low offsets and the highest one. A ruler centred on zero wastes its upper marks: no number in this whole table lands on the top ${b(r.unused)}.`
+            : `Now the ruler moves to where the numbers are. The gap shrinks from ${b(num(centred.gap))} to ${b(num(r.gap))}. This is the ${b('zero-point')} ruler.`,
       );
     };
 
@@ -223,7 +222,7 @@ export default defineVisuals({
         st,
         h('div', h('b', UI.num(all)), h('span', 'bytes in all')),
         h('div', h('b', UI.num(tables)), h('span', 'of which tables')),
-        h('div', h('b', num(total(32) / all, 1) + '×'), h('span', 'times smaller than 32 bits')),
+        h('div', h('b', num(total(32) / all, 1) + '×'), h('span', 'smaller than at 32 bits')),
       );
       const p = sel == null ? null : parts[sel];
       const [d, heads, sw, len, voc] = SETTINGS;
