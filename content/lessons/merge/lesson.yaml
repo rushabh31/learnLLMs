@@ -1,19 +1,107 @@
 # Lesson: Merging
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/merge.test.ts.
 
 title: Merging
 subtitle: Two models into one
-heading: Merging
-lead: This lesson is being written.
+heading: Two specialists, one model, no more training
+lead: Our model says the cat sat on the mat. [Fine-tuning](#finetune) can make a specialist of it. Suppose you have two,
+  made from that same model. One has learned that the cat sits on the deck, the other that the dog sits on the grass.
+  Can you get a model that knows both, without training again?
 focus: merge models
 needs: [finetune]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: "Each specialist is our model plus a list of changes, one for each of its {{params}} numbers. We call it a
+      change list. Researchers call it a **task vector**. So there is something to add up."
+  - text: Before you train the two, decide. Will the average of them know both things?
+  - visual:
+      name: merge-mix
+      wide: true
+  - text: The cat’s new habit only shows when its change list is applied at close to full strength. The average applies
+      each list at half. Adding both applies each in full.
+  - text: That works here because the two lists hardly get in each other’s way. With both added, each habit is still
+      there, and nobody taught the merged model anything.
+  - heading: When the lists disagree
+  - text: Hardly, not never. For many numbers one list says up and the other says down. That is a clash, or **sign
+      conflict**, and added together those changes partly cancel. Two published ideas thin the lists out first, and their authors report that it
+      works well on large models. Try both on ours.
+  - visual: merge-clash
+takeaway: A fine-tuned model is its base plus a change list. Lists from the same base can be added, and the trouble is
+  where they disagree.
+recap:
+  text: Specialists from one base can be added, change list by change list.
+more:
+  - title: The maths, gently
+    hint: base plus two lists
+    body:
+      - text: "Write τ (the Greek letter tau) for a change list: the specialist’s numbers minus the base’s. For
+          specialist A:"
+      - formula: τ<sub>A</sub> = A − base
+      - text: A merge is the base plus some amount w of each list. With w = 0.5 it is the plain average of the two
+          models. With w = 1 it has both lists in full.
+      - formula: |-
+          merged = base
+            + w × τ<sub>A</sub> + w × τ<sub>B</sub>
+      - text: This only makes sense when both specialists started from the same base. Then number 812 means the same
+          thing in both.
+  - title: The maths, in full
+    hint: curve, vote and drop, exactly
+    advanced: true
+    body:
+      - heading: The curved blend
+      - text: Treat each specialist as one long list of numbers and find the angle ω between the two. A straight line from
+          A to B cuts the corner. The curved blend goes round it, taking an amount a of A and b of B at each point t
+          of the way. |A| is the length of the list A, and · multiplies the two lists and adds up.
+      - formula: |-
+          cos ω = ( A · B ) / ( |A| × |B| )
+          blend = a × A + b × B
+      - text: This is **SLERP**. The two amounts come from sines.
+      - formula: |-
+          a = sin( ( 1 − t ) ω ) / sin ω
+          b = sin( t ω ) / sin ω
+      - text: Our specialists are **13.6°** apart. Halfway, at t = 0.5, a and b are both **0.504**, against 0.5 for the
+          straight line. That is why the two blends will agree to a point or two.
+      - heading: Trim, then vote
+      - text: Keep the largest share of each list and set the rest to 0. For each number, the sign of the sum wins the
+          vote. Then take the mean of the changes that have that sign.
+      - formula: |-
+          sign = sign( τ<sub>A</sub> + τ<sub>B</sub> )
+          τ = mean of the τ with that sign
+      - text: "With the top half kept, our merge gives deck **10%** and grass **55%**. Trimming is not the culprit: add
+          the two trimmed lists and deck is **89%**. The mean is. Where both lists push the same way, a mean keeps half
+          of what a sum would. Sum those, and deck is **94%**."
+      - heading: Harder trimming does hurt
+      - text: "Counted by squared size, 90% of the sea cat’s change sits in **1,259** numbers. That is about a third of
+          the model, not a sliver. Keep only the largest fifth of its list and the cat is on the deck less than **1%**
+          of the time."
+      - heading: Drop, then scale
+      - text: "Zero each change with chance p, and divide the ones that stay by 1 − p. keep is 1 for a change that stays
+          and 0 for one that goes, so on average τ′ equals τ."
+      - formula: τ′ = τ × keep / ( 1 − p )
+      - text: "On average is the catch. With p = 0.5, six rolls put the cat on the deck **5, 61, 99, 10, 89** and **94%**
+          of the time. And here is the curved blend, running."
+      - visual: merge-angle
+  - title: In real LLMs
+    hint: what the papers found
+    body:
+      - text: "Subtracting the base to get a task vector, and adding task vectors to combine skills, is from [Editing
+          Models with Task Arithmetic](https://arxiv.org/abs/2212.04089) (2022). Plain averaging has its uses too:
+          [Model soups](https://arxiv.org/abs/2203.05482) (2022) averaged fine-tunes of one model, made with different
+          settings, and often got a more accurate one."
+      - text: "[TIES-Merging](https://arxiv.org/abs/2306.01708) (2023) is trim, then vote, with the same mean. Its
+          standard recipe keeps only the largest 20% of each list. [DARE](https://arxiv.org/abs/2311.03099) (2023) is
+          drop, then scale. Its authors report dropping 90% or even 99% of the changes, and that the more numbers a
+          model has, the more it can spare."
+      - text: Our model cannot spare that many. The likely reason is its size, {{params}} numbers against billions, but
+          we have not tested a large one.
+      - text: "An open tool called [mergekit](https://github.com/arcee-ai/mergekit) has SLERP, task arithmetic and TIES
+          built in."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: Two specialists were fine-tuned from the same base. Why can their changes simply be added?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
-  answer: 2
-  why: One sentence carries the whole course.
+    - Because both started from the same numbers, so each change means the same thing in both
+    - Because adding always improves a model
+    - Because the dictionary is the same
+  answer: 1
+  why: A change list is measured from the shared base. Number for number, the two lists talk about the same places, so
+    they can be laid on top of each other.

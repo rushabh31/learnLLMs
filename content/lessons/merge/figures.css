@@ -1,0 +1,22 @@
+/* Figures of the lesson "Merging". Every rule is scoped to one figure. */
+
+[data-fig='merge-mix'] .fig-side .note,
+[data-fig='merge-angle'] .fig-side .note {
+  margin: 6px 0 0;
+}
+
+[data-fig='merge-clash'] .stat,
+[data-fig='merge-angle'] .stat {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-fig='merge-clash'] .stat div,
+[data-fig='merge-angle'] .stat div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 6px;
+}
+[data-fig='merge-clash'] .stat span,
+[data-fig='merge-angle'] .stat span {
+  margin: 0;
+}
