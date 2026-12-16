@@ -31,6 +31,30 @@ more:
       - formula: W′ = W + A · B
       - text: W stays frozen. A has r columns and B has r rows, where the **rank** r is small. Only A and B are
           trained. B starts at zero, so at first the model behaves exactly as before.
+  - title: The maths, in full
+    hint: what a rank can and cannot do
+    advanced: true
+    body:
+      - text: "In our model the plug-in sits on the last table, U, which turns the finished vector
+          x<sub>2</sub> into {{vocab}} scores. The scores with the plug-in are the old scores plus a
+          correction."
+      - formula: z = x<sub>2</sub> · U + ( x<sub>2</sub> · A ) · B + b
+      - text: "Read the brackets from the inside. x<sub>2</sub> · A squeezes the 16 numbers of the vector into
+          just r numbers. Multiplying by B spreads those r numbers over the {{vocab}} scores. A is 16 × r and
+          B is r × {{vocab}}, so the plug-in holds 59 × r numbers, next to 688 in U."
+      - heading: What rank means
+      - text: "Each of the r rows of B is one pattern of score changes: these words up, those words down. The
+          correction is always a mix of those r patterns and nothing else. That limit is the **rank**. With
+          r = 1 the plug-in knows a single pattern and can only turn it up or down."
+      - text: "B starts at 0, so the correction starts at 0 and the model is unchanged. It also means the first
+          nudge moves only B. The slope for A is multiplied by B, which is still 0, so A wakes up one nudge
+          later. If both started at 0, neither would ever move."
+      - heading: Rank against results
+      - text: "We trained plug-ins of several ranks for 300 nudges on the 52 ship sentences. Before training,
+          the loss on them is 2.84. Rank 1 brings it to 0.57, rank 2 to 0.43, rank 3 to 0.40 and rank 8 to
+          0.39. Training all {{params}} numbers reaches 0.37, which is also the lowest loss these sentences
+          allow. A few patterns capture most of the change."
+      - visual: lora-fit
   - title: In real LLMs
     hint: one model, many specialists
     body:

@@ -29,6 +29,33 @@ more:
       - formula: nudge ∝ ( reward − average reward ) × slope of ln P( what it did )
       - text: "Better than average: what it did becomes more likely. Worse than average: less likely. This rule is
           called a **policy gradient**."
+  - title: The maths, in full
+    hint: the policy gradient, step by step
+    advanced: true
+    body:
+      - text: "Say the model picks among a few moves c with chances p = softmax( z ), and move c earns a reward
+          R<sub>c</sub>. The thing to raise is the average reward, J. Its slope along a score looks hard to
+          measure, because nobody knows the rewards in advance."
+      - formula: J = Σ<sub>c</sub> p<sub>c</sub> × R<sub>c</sub>
+      - text: "The way out: the slope of a chance is the chance times the slope of its logarithm. So the slope
+          of J is itself an average over attempts, and one attempt gives a fair sample of it. Try move a,
+          collect R, and nudge every score by R times the slope of ln p<sub>a</sub>."
+      - heading: The slope of a softmax, again
+      - text: "For softmax, that slope is the one from [Learning](#learn) with the sign turned round: 1 minus
+          the chance for the move that was tried, and minus the chance for every other. A rewarded attempt
+          is treated like a right answer. Write y<sub>c</sub> = 1 for the tried move and 0 otherwise. The nudge
+          below is then multiplied by the learning rate."
+      - formula: nudge to z<sub>c</sub> = ( R − b ) × ( y<sub>c</sub> − p<sub>c</sub> )
+      - heading: Why subtract an average?
+      - text: "b is the **baseline**, usually the average reward. Over many attempts y<sub>c</sub> − p<sub>c</sub>
+          averages to 0, so subtracting b does not change where the nudges lead. It makes them less noisy,
+          and it lets a failed attempt teach something. Either way, the average nudge is short enough to read."
+      - formula: average nudge = p<sub>c</sub> × ( R<sub>c</sub> − J )
+      - text: "Try it on our own model. After “the cat sat on the”, suppose a checker rewards only *sofa*, which
+          the model says 21% of the time, so J = 0.21. An attempt that says sofa lifts sofa’s score by 0.62
+          and lowers mat’s by 0.39. An attempt that says mat earns nothing, yet it still
+          lowers mat by 0.11 and lifts sofa by 0.05. Without the baseline that attempt would change nothing."
+      - visual: pg-nudge
   - title: In real LLMs
     hint: models that take their time
     body:

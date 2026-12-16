@@ -33,6 +33,33 @@ more:
           decoding.
       - text: "Top-p: sort the words by chance, keep adding them up until the total reaches p, drop the rest, and
           rescale what is left to 100%."
+  - title: The maths, in full
+    hint: temperature is a power
+    advanced: true
+    body:
+      - text: "Written out, temperature T sits inside the softmax, under every score."
+      - formula: >-
+          p<sub>c</sub>(T) = exp( z<sub>c</sub> / T ) / total
+
+          total = Σ<sub>j</sub> exp( z<sub>j</sub> / T )
+      - text: "Dividing every score by T divides every gap by T, and a gap is the logarithm of a ratio of chances."
+      - heading: The same thing, as a power
+      - text: "So each chance is raised to the power 1/T. Then all of them are rescaled to add up to 1."
+      - formula: p<sub>c</sub>(T) ∝ p<sub>c</sub><sup>1/T</sup>
+      - text: "At T = 0.5 the power is 2. Square the chances after “the cat sat on the”: mat 0.492 becomes 0.242,
+          sofa 0.213 becomes 0.045, and all the squares add up to 0.316. So mat rises to 0.242 / 0.316 = 77%.
+          At T = 2 the power is a square root, and mat falls to 30%."
+      - heading: How undecided is it?
+      - text: "One number sums up a whole list of chances. The **entropy** H is the average surprise, and
+          e<sup>H</sup> is the number of equally likely words that would be just as hard to guess. At T = 1
+          our model is torn between about 4.0 words. At T = 0.5 it is 2.2, and at T = 2 it is 7.8."
+      - formula: H = − Σ<sub>c</sub> p<sub>c</sub> × ln p<sub>c</sub>
+      - visual: temp-entropy
+      - heading: Top-p, exactly
+      - text: "Sort the words from most to least likely. Keep the shortest run from the top whose chances add
+          up to at least p, and call that sum S. Every kept chance is divided by S. Everything else becomes 0."
+      - text: "At p = 90% after “the cat sat on the”, mat, sofa, chair and floor add up to 90.4%, so four words
+          stay. Mat’s chance becomes 0.492 / 0.904 = 54%, and box, at 9%, can no longer be drawn."
   - title: In real LLMs
     hint: why answers differ each time
     body:

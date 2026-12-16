@@ -1,8 +1,9 @@
 /**
  * Visuals for the lesson "scale" (from our tiny model to the large ones): ladder, law.
  */
-import { UI, h, type Loop } from '@/ui';
+import { UI, h, s, type Loop, type Chart, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 
 type RungId = 'ours' | 'gpt2' | 'gpt3' | 'llama';
 
@@ -76,6 +77,13 @@ const ROWS: LadderRow[] = [
   { label: 'Tokens read in training', field: 'trainTokens', maxLog: 14 },
   { label: 'Tokens it reads at once', field: 'context', maxLog: 6 },
 ];
+
+/** Axis captions on lines of their own: the kit's `xl` runs into the last tick, and its `yl` into a curve that reaches the top. */
+const captions = (ch: Chart, x: string, y: string): void => {
+  // 10px wider, for the half of the last tick label that the kit lets hang over the edge
+  ch.el.setAttribute('viewBox', `0 -14 ${ch.W + 10} ${ch.H + 28}`);
+  ch.el.append(s('text', { x: ch.W - 10, y: ch.H + 10, 'text-anchor': 'end' }, x), s('text', { x: 4, y: -3 }, y));
+};
 
 export default defineVisuals({
   /* Our model next to three published ones, on a scale where each step is ten times more. */
@@ -247,5 +255,95 @@ export default defineVisuals({
       h('div.pad.mt', h('div.pad-h.law-h', h('span', 'Predicted loss (lower is better)'), big), bx),
     ]);
     draw();
+  },
+
+  /* One compute budget, split between model size and text: the loss along that line of the fitted curve. */
+  'law-split': (host) => {
+    const f = UI.fig(host, { do: 'Fix a budget, then split it between model and text', tag: 'Measured curve' });
+    const BUDGETS = [
+      { C: 1e18, label: 'Small budget', note: '10<sup>18</sup>' },
+      { C: 1e21, label: 'Medium', note: '10<sup>21</sup>' },
+      { C: 6 * 175e9 * 300e9, label: 'Large', note: '3 × 10<sup>23</sup>' },
+    ];
+    const grid = Array.from({ length: 66 }, (_, i) => (60 + i) / 10);
+    const ch = UI.chart({
+      w: 340,
+      h: 128,
+      x: [6, 12.5],
+      y: [1.8, 6],
+      xt: [6, 9, 12],
+      xf: (t) => UI.big(10 ** t),
+      yt: [2, 3, 4, 5, 6],
+      label: 'Loss along one compute budget, by model size',
+    });
+    captions(ch, 'parameters', 'loss');
+    const note = h('p.note');
+    let C = BUDGETS[1].C;
+    let drawn = 9;
+    let glide: Loop | null = null;
+
+    const at = (v: number): number => MX.lawLoss(10 ** v, MX.lawText(C, 10 ** v));
+    const plot = (v: number): void => {
+      drawn = v;
+      ch.clear();
+      ch.line(grid.map((x): Pt => [x, at(x)]));
+      const low = grid.reduce((a, b) => (at(b) < at(a) ? b : a));
+      ch.text(low, at(low), 'best', 'svgm', 'middle').setAttribute('dy', '-12');
+      ch.dot(v, at(v));
+    };
+    const draw = (v: number): void => {
+      const from = drawn;
+      glide?.stop();
+      glide = UI.tween(host, 300, (t) => plot(from + (v - from) * t));
+      const N = 10 ** v;
+      const D = MX.lawText(C, N);
+      const best = MX.lawBest(C);
+      const ratio = D / N;
+      f.say(
+        'A model of <b>' +
+          UI.big(N) +
+          '</b> parameters leaves <b>' +
+          UI.big(D) +
+          '</b> tokens of text, <b>' +
+          (ratio >= 10 ? UI.num(ratio) : ratio.toFixed(1)) +
+          '</b> for each parameter. Loss <b>' +
+          at(v).toFixed(2) +
+          '</b>' +
+          (N / best > 10 ** 0.03
+            ? '. The text is the bottleneck. Best: ' + UI.big(best) + '.'
+            : best / N > 10 ** 0.03
+              ? '. The model is the bottleneck. Best: ' + UI.big(best) + '.'
+              : ', the lowest this budget allows.') +
+          (N > 16e9 ? ' Extrapolated.' : ''),
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Parameters in the model',
+      min: 6,
+      max: 12.5,
+      step: 0.01,
+      value: drawn,
+      fmt: (v) => UI.big(10 ** v),
+      on: draw,
+    });
+    const budget = (c: number): void => {
+      C = c;
+      note.innerHTML = 'Budget: ' + (BUDGETS.find((b) => b.C === c)?.note ?? '') + ' operations';
+      const best = MX.lawBest(C);
+      // open on the best split, on the slider's grid, so the figure shows the numbers the text quotes
+      const v = Math.round(Math.log10(best) * 100) / 100;
+      sl.set(v);
+      draw(v);
+    };
+    const pick = UI.seg<number>(
+      BUDGETS.map((b) => [b.C, b.label] as const),
+      C,
+      budget,
+      { label: 'Compute budget' },
+    );
+    UI.add(f.body, [h('div.stack', pick, note, sl.el)]);
+    f.side.appendChild(h('div.pad', ch.el));
+    budget(C);
   },
 });

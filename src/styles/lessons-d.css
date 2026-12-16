@@ -557,3 +557,8 @@
 [data-fig='patches'] .seg button {
   padding: 0 9px;
 }
+
+[data-fig='patch-count'] .patches {
+  width: min(100%, 30cqh);
+  margin-inline: auto;
+}

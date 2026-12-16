@@ -33,6 +33,31 @@ more:
           to make its vector, and a position stamp is added, just as for words."
       - text: "The matching game uses softmax again: each picture has to pick out its own caption among all the
           captions in the batch, and each caption its own picture."
+  - title: The maths, in full
+    hint: patches as arithmetic
+    advanced: true
+    body:
+      - text: "Cutting is division. A picture H pixels high and W wide, cut into square patches P pixels on a
+          side, gives n tokens. Each patch is a list of P × P × C numbers, where C is the number of colour
+          channels: 3 for red, green and blue, 1 for our two-colour cat."
+      - formula: n = ( H / P ) × ( W / P )
+      - text: "A patch becomes a vector the way a token does, by multiplying with a learned table and adding a
+          position stamp. A token is a one-hot list, so the multiplication picks out one row. A patch is a
+          list of real numbers, so it blends many rows."
+      - formula: x<sub>i</sub> = patch<sub>i</sub> · W + P[ i ]
+      - text: "Our cat is 16 × 16 pixels. Cut with P = 4, that is 16 tokens of 16 numbers each. The common setup
+          of 224 × 224 colour pixels with P = 16 gives 14 × 14 = 196 tokens of 16 × 16 × 3 = 768 numbers each."
+      - text: "Patch size is a trade. Halve P and there are 4 times as many tokens. When every token looks back
+          at itself and all earlier ones, as in our model, n tokens make n × (n + 1) / 2 looks: 136 for 16
+          tokens, 19,306 for 196."
+      - visual: patch-count
+      - heading: The matching game, as a loss
+      - text: "Give every picture i and caption j a likeness score S<sub>ij</sub>. Along row i, softmax turns
+          the scores into chances that picture i belongs to each caption. Call the chance it gives its own
+          caption r<sub>i</sub>. Down column i, the same for caption i and each picture. Call the chance it
+          gives its own picture c<sub>i</sub>. The loss is the one from [Learning](#learn), averaged over
+          all 2n of these guesses."
+      - formula: loss = − Σ<sub>i</sub> ( ln r<sub>i</sub> + ln c<sub>i</sub> ) / 2n
   - title: In real LLMs
     hint: from patches to multimodal assistants
     body:

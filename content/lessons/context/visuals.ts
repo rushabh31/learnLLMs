@@ -2,6 +2,7 @@
 import * as LM from '@/model/engine';
 import { UI, h, s, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 import { model, SUBJ, words, q, label, subjHead, subjChips } from '@/visuals/shared';
 
 type Look = 'off' | 'on';
@@ -375,6 +376,72 @@ export default defineVisuals({
     );
     f.body.appendChild(headSeg);
     f.side.appendChild(h('div.sq', grid));
+    draw();
+  },
+
+  'att-scale': (host) => {
+    const f = UI.fig(host, { do: 'Change the divisor. Where does the last “the” look?', tag: 'real' });
+    const fw = model().forward(LM.context('the cat sat on the'));
+    const t = fw.T - 1;
+    const words = fw.ids.map(label);
+    const cat = fw.ids.indexOf(LM.id.cat);
+    const own = Math.sqrt(LM.DH);
+    let head = 1 - subjHead();
+    const bars = UI.bars(f.side, { lw: '4.2em' });
+
+    const draw = (): void => {
+      const div = sl.value;
+      const sh = MX.shares(fw, head, t, div);
+      const top = Math.max(...sh);
+      bars.set(words.map((w, i) => ({ t: w, p: sh[i], cls: sh[i] === top ? 'hot' : '' })));
+      const p = pct(sh[cat]);
+      const p0 = pct(MX.shares(fw, head, t, own)[cat]);
+      const d = '<b>' + div.toFixed(2) + '</b>';
+      f.say(
+        Math.abs(div - own) < 0.006
+          ? 'This is the model’s own setting, √8 = ' + own.toFixed(2) + '. In this head <b>cat</b> gets <b>' + p + '</b> of the share.'
+          : div < own
+            ? 'Dividing by only ' +
+              d +
+              ' leaves bigger scores, and softmax turns bigger gaps into a clearer winner: <b>cat</b> gets <b>' +
+              p +
+              '</b>, up from ' +
+              p0 +
+              '.'
+            : 'Dividing by ' +
+              d +
+              ' shrinks every gap between the scores, so the share is spread more evenly: <b>cat</b> gets <b>' +
+              p +
+              '</b>, down from ' +
+              p0 +
+              '.',
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Divide the products by',
+      min: 1,
+      max: 8,
+      step: 0.01,
+      value: own,
+      fmt: (v) => v.toFixed(2),
+      lo: '1: no division',
+      hi: '8',
+      on: draw,
+    });
+    const heads = UI.seg<number>(
+      [
+        [subjHead(), 'Animal head'],
+        [1 - subjHead(), 'Other head'],
+      ],
+      head,
+      (v) => {
+        head = v;
+        draw();
+      },
+      { label: 'Attention head' },
+    );
+    f.body.appendChild(h('div.stack', heads, sl.el));
     draw();
   },
 });

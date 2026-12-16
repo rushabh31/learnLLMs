@@ -3,8 +3,9 @@
  * The training here is real: the same gradient descent that trains large models, on a 3,643-number transformer.
  */
 import * as LM from '@/model/engine';
-import { UI, h, pct, set, type Loop, type Pt } from '@/ui';
+import { UI, h, pct, s, set, type Loop, type Chart, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 import { SUBJ, model, q } from '@/visuals/shared';
 
 /** The running sentence up to the blank. */
@@ -18,6 +19,13 @@ const sentence = (ids: readonly number[]): string =>
     .replace(/ \.$/, '.');
 
 type Subject = (typeof SUBJ)[number];
+
+/** Axis captions on lines of their own: the kit's `xl` runs into the last tick, and its `yl` into a curve that reaches the top. */
+const captions = (ch: Chart, x: string, y: string): void => {
+  // 10px wider, for the half of the last tick label that the kit lets hang over the edge
+  ch.el.setAttribute('viewBox', `0 -14 ${ch.W + 10} ${ch.H + 28}`);
+  ch.el.append(s('text', { x: ch.W - 10, y: ch.H + 10, 'text-anchor': 'end' }, x), s('text', { x: 4, y: -3 }, y));
+};
 
 export default defineVisuals({
   /* Every position of a sentence is a free exercise: hide the rest, predict the next word. */
@@ -294,5 +302,83 @@ export default defineVisuals({
 
     UI.add(f.body, [pick, tk]);
     draw();
+  },
+
+  /* The loss at one spot of the library, against the chance given to mat: it bottoms out at the library's own odds. */
+  'loss-floor': (host) => {
+    const f = UI.fig(host, { do: 'Slide the chance the model gives to mat', tag: 'Real maths' });
+    const P = MX.placeOdds('cat');
+    const floor = MX.entropy(P);
+    const at = (q: number): number => MX.crossEntropy(P, MX.withChance(P, LM.id.mat, q));
+    const ch = UI.chart({
+      w: 340,
+      h: 128,
+      x: [0, 1],
+      y: [1.2, 2.4],
+      xt: [0, 0.5, 1],
+      xf: (v) => Math.round(v * 100) + '%',
+      yt: [1.2, 1.6, 2, 2.4],
+      label: 'The loss at this spot, by the chance given to mat',
+    });
+    captions(ch, 'chance for mat', 'loss');
+    ch.line(Array.from({ length: 91 }, (_, i): Pt => [(i + 5) / 100, at((i + 5) / 100)]));
+    ch.line(
+      [
+        [0, floor],
+        [1, floor],
+      ],
+      'ln2',
+    );
+    const dot = ch.dot(0.49, at(0.49));
+    const st = h('div.stat');
+    let drawn = 0.49;
+    let glide: Loop | null = null;
+
+    const draw = (v: number): void => {
+      const to = v / 100;
+      const from = drawn;
+      glide?.stop();
+      glide = UI.tween(host, 300, (t) => {
+        drawn = from + (to - from) * t;
+        dot.setAttribute('cx', String(ch.sx(drawn)));
+        dot.setAttribute('cy', String(ch.sy(at(drawn))));
+      });
+      const loss = at(to);
+      // never below 0: at the floor itself, rounding can leave a negative zero
+      const gap = Math.max(0, loss - floor).toFixed(2);
+      set(
+        st,
+        h('div', h('b', loss.toFixed(2)), h('span', 'loss at this spot')),
+        h('div', h('b', floor.toFixed(2)), h('span', 'the library’s own indecision')),
+        h('div', h('b', gap), h('span', 'paid for nothing')),
+      );
+      f.say(
+        'At <b>' +
+          v +
+          '%</b> the model ' +
+          (v < 48
+            ? 'is too modest about mat. It pays <b>' + gap + '</b> more than it has to, every time this spot comes up.'
+            : v > 52
+              ? 'is too sure of mat. The half of the stories that end elsewhere now cost more: <b>' + gap + '</b> above the floor.'
+              : 'matches the library, where the cat is on the mat half the time. The loss is <b>' +
+                loss.toFixed(2) +
+                '</b>, and no setting does better.'),
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Chance given to mat',
+      min: 5,
+      max: 95,
+      step: 1,
+      value: 49,
+      fmt: (v) => v + '%',
+      lo: 'too modest',
+      hi: 'too sure',
+      on: draw,
+    });
+    UI.add(f.body, [h('div.stack', sl.el, st)]);
+    f.side.appendChild(h('div.pad', ch.el));
+    draw(49);
   },
 });

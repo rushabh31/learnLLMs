@@ -37,6 +37,30 @@ more:
       - text: "Our loss settles near 0.70 and cannot go lower. After “the cat sat on the”, the library itself is
           undecided: mat half the time, something else the other half. The best possible model matches those
           odds exactly, and that is what ours does."
+  - title: The maths, in full
+    hint: why the loss stops at 0.69
+    advanced: true
+    body:
+      - text: "Take one spot in the library, such as the blank after “the cat sat on the”. The library fills it
+          with some true odds P. The model offers its own chances Q. Averaged over all the times this spot
+          comes up, the loss the model pays is the **cross-entropy** of Q against P."
+      - formula: loss here = − Σ<sub>w</sub> P(w) × ln Q(w)
+      - text: "No choice of Q beats Q = P. The loss you still pay then is the **entropy** of P: the part of the
+          text that cannot be predicted. Whatever the model pays above it is the **KL divergence**, a
+          distance from Q to P that is never negative. The loss is always the one plus the other."
+      - formula: >-
+          entropy = − Σ<sub>w</sub> P(w) × ln P(w)
+
+          KL = Σ<sub>w</sub> P(w) × ln( P(w) / Q(w) )
+      - heading: Our library, counted
+      - text: "Out of every 10 cat stories, 5 end on the mat, 2 on the sofa, and 1 each on the box, the chair
+          and the floor. The entropy of those odds is 0.5 × ln 2 + 0.2 × ln 5 + 0.3 × ln 10 = 1.359. Our
+          model’s chances give a loss of 1.363 at this spot. The gap of 0.004 is all it could still gain."
+      - text: "Do the same at every spot in the library and average. Spots like the one after “on” cost
+          nothing, because “the” always follows. The average entropy comes to 0.694, and our trained model
+          scores 0.696. That is why the loss curve flattens where it does: what is left is the library’s own
+          indecision."
+      - visual: loss-floor
   - title: In real LLMs
     hint: a library of trillions
     body:

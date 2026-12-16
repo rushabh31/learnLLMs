@@ -5,6 +5,8 @@
 import * as LM from '@/model/engine';
 import { UI, h, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
+import { model } from '@/visuals/shared';
 
 /** Text the model just wrote, shown with the yellow marker. */
 const mark = (t: string): HTMLElement => h('span.nw-w', t);
@@ -271,5 +273,95 @@ export default defineVisuals({
     ]);
     UI.add(f.side, [tries, bx]);
     reset();
+  },
+
+  'pg-nudge': (host) => {
+    const f = UI.fig(host, { do: 'The checker rewards only “sofa”. Pick what the model tried', tag: 'real' });
+    const p = model().next('the cat sat on the');
+    const J = p[LM.id.sofa];
+    const bx = h('div');
+    const bars = UI.bars(bx, { max: 0.8 });
+    let tried = 'sofa';
+    let baseline: 'avg' | 'none' = 'avg';
+
+    const signed = (x: number): string => (x > 0.005 ? '+' : x < -0.005 ? '−' : '') + Math.abs(x).toFixed(2);
+
+    const draw = (): void => {
+      const hit = tried === 'sofa';
+      const nudge = MX.pgNudge(p, LM.id[tried], hit ? 1 : 0, baseline === 'avg' ? J : 0);
+      bars.set(
+        ['mat', 'sofa', 'chair', 'floor', 'box'].map((w) => {
+          const x = nudge[LM.id[w]];
+          return { t: w, p: Math.abs(x), v: signed(x), cls: x > 0.005 ? 'c-good' : x < -0.005 ? 'c-bad' : 'off' };
+        }),
+      );
+      const sofa = nudge[LM.id.sofa].toFixed(2);
+      f.say(
+        hit
+          ? baseline === 'avg'
+            ? 'It said <b>sofa</b> and was rewarded: ' +
+              (1 - J).toFixed(2) +
+              ' better than average. Sofa’s score rises by <b>' +
+              sofa +
+              '</b>, and every other word falls in proportion to its chance.'
+            : 'It said <b>sofa</b> and was rewarded. With no baseline the whole reward counts, so the nudge is larger: <b>+' +
+              sofa +
+              '</b> for sofa.'
+          : baseline === 'avg'
+            ? 'It said <b>' +
+              tried +
+              '</b> and earned nothing: ' +
+              J.toFixed(2) +
+              ' worse than average. So ' +
+              tried +
+              ' is pushed down by <b>' +
+              Math.abs(nudge[LM.id[tried]]).toFixed(2) +
+              '</b>, and sofa still gains <b>' +
+              sofa +
+              '</b>.'
+            : 'It said <b>' +
+              tried +
+              '</b> and earned nothing. Without a baseline, a reward of 0 means a nudge of 0: this attempt teaches nothing.',
+      );
+    };
+
+    f.body.appendChild(
+      h(
+        'div.stack',
+        UI.chips<string>(
+          ['mat', 'sofa', 'chair', 'box'],
+          tried,
+          (v) => {
+            tried = v;
+            draw();
+          },
+          { label: 'The model tried' },
+        ),
+        UI.seg<'avg' | 'none'>(
+          [
+            ['avg', 'Subtract the average'],
+            ['none', 'No baseline'],
+          ],
+          baseline,
+          (v) => {
+            baseline = v;
+            draw();
+          },
+          { label: 'Baseline' },
+        ),
+      ),
+    );
+    f.side.appendChild(
+      h(
+        'div.stack',
+        bx,
+        h(
+          'div.key',
+          h('span', { style: { '--c': 'var(--good)' } }, 'score goes up'),
+          h('span', { style: { '--c': 'var(--bad)' } }, 'score goes down'),
+        ),
+      ),
+    );
+    draw();
   },
 });

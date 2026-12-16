@@ -42,6 +42,40 @@ more:
           a comfortable range."
       - text: A word may only look at itself and earlier words. This is called the **causal mask**, and it is what
           lets the model write one word at a time.
+  - title: The maths, in full
+    hint: the look-back as four lines
+    advanced: true
+    body:
+      - text: "The four steps you clicked through are four lines of arithmetic. Start with x<sub>t</sub>, the
+          vector of the word in place t. Three learned tables, each 16 × 16, turn it into its question, its
+          label and its hand-over list."
+      - formula: >-
+          q<sub>t</sub> = x<sub>t</sub> · W<sub>Q</sub> &nbsp;&nbsp; k<sub>t</sub> = x<sub>t</sub> · W<sub>K</sub>
+
+          v<sub>t</sub> = x<sub>t</sub> · W<sub>V</sub>
+      - text: "Each head owns half of every list. The first head works with numbers 1 to 8 of q, k and v, the
+          second with numbers 9 to 16. Inside a head, the reader in place t scores every place s up to and
+          including its own. Later places get no score at all, which gives them a share of exactly 0."
+      - formula: >-
+          score(t, s) = ( q<sub>t</sub> · k<sub>s</sub> ) / √8
+
+          shares of t = softmax( scores of t )
+      - text: "The reader then collects the hand-over lists, weighted by the shares. The blends of the two heads
+          are set side by side to make 16 numbers again, passed through one more table and added to the vector
+          the word already had. With that, the four tables hold 4 × 16 × 16 = 1,024 numbers."
+      - formula: >-
+          blend<sub>t</sub> = Σ<sub>s ≤ t</sub> share(t, s) × v<sub>s</sub>
+
+          x′<sub>t</sub> = x<sub>t</sub> + blend<sub>t</sub> · W<sub>O</sub>
+      - heading: Why divide by √8?
+      - text: "A dot product of two lists of d numbers is a sum of d products, so its typical size grows like √d.
+          Dividing by √d keeps the scores in the same range however long the lists are. It matters because
+          softmax is touchy: hand it large scores and one word takes nearly all of the share."
+      - text: "On our sentence, the last “the” and *cat* have a raw product of 10.27 in the head that tracks the
+          animal. Divided by √8 = 2.83 that is a score of 3.63. No other word scores above −1.6, and softmax
+          gives *cat* a 98% share. The other head is less sure: there *cat* gets 34%. Without the division it
+          would get 62%."
+      - visual: att-scale
   - title: In real LLMs
     hint: hundreds of highlighters
     body:

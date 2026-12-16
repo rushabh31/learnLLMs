@@ -37,6 +37,32 @@ more:
           up, and divide by their lengths. 1 means they point the same way, 0 means unrelated, and −1 means
           opposite."
       - formula: cos(a, b) = (a · b) / ( |a| × |b| )
+  - title: The maths, in full
+    hint: dot products and angles
+    advanced: true
+    body:
+      - text: "Start with the lookup, because it is secretly a multiplication. Write the token as a list of
+          {{vocab}} zeros with a single 1 in its own place, a **one-hot** list. Multiply that list by the
+          table E and every row is wiped out except one. Our code reads the row directly, which gives the
+          same result. Seen this way, the table is trained like any other multiplication in the model."
+      - formula: x<sub>t</sub> = onehot( token<sub>t</sub> ) · E + P[ t ]
+      - heading: Likeness is one small sum
+      - text: "Take two lists, multiply them place by place, and add up the 16 products. That sum is the **dot
+          product**. Places where both lists are large with the same sign push it up. Places where the signs
+          differ pull it down."
+      - formula: a · b = a<sub>1</sub>b<sub>1</sub> + a<sub>2</sub>b<sub>2</sub> + … + a<sub>16</sub>b<sub>16</sub>
+      - heading: Take the length out
+      - text: "A long list would score high just by being long. So divide by both lengths, where the **length**
+          of a list is the square root of its dot product with itself. What is left depends on direction
+          only. It is the cosine of the angle θ between the two lists."
+      - formula: >-
+          |a| = √( a · a )
+
+          cos θ = ( a · b ) / ( |a| × |b| )
+      - text: "On our model, *cat* · *kitten* = 1.259 and the two lengths are 1.132 and 1.115. So the cosine is
+          1.259 / (1.132 × 1.115) = 0.998, an angle of about 3°. For *cat* and *mat* the dot product is
+          −0.386 and the angle is about 109°. An animal and a place point well apart."
+      - visual: vec-angle
   - title: In real LLMs
     hint: thousands of numbers per token
     body:

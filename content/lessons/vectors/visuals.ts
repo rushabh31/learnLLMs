@@ -3,6 +3,7 @@
 import * as LM from '@/model/engine';
 import { UI, h, s, set, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 import { embMax, model, q } from '@/visuals/shared';
 
 /** The word groups that can be picked on the map of meaning. */
@@ -305,6 +306,106 @@ export default defineVisuals({
     };
     f.body.appendChild(tk);
     f.side.appendChild(out);
+    draw();
+  },
+
+  'vec-angle': (host) => {
+    const f = UI.fig(host, { do: 'Pick two words and see the angle between their lists', tag: 'real' });
+    const M = model();
+    let first = 'cat';
+    let second = 'kitten';
+    const fix = (x: number): string => x.toFixed(3).replace('-', '−');
+    const svg = s('svg', { viewBox: '0 0 240 90', width: '100%', role: 'img' });
+    const stat = h('div.stat');
+    /** what is drawn now: the angle in degrees and the two lengths */
+    let cur: [number, number, number] = [0, 0, 0];
+    let anim: Loop | null = null;
+    const [ox, oy] = [120, 84];
+    const at = (deg: number, r: number): [number, number] => [
+      ox + r * Math.cos((deg * Math.PI) / 180),
+      oy - r * Math.sin((deg * Math.PI) / 180),
+    ];
+    const arrow = (deg: number, r: number): SVGElement =>
+      s('path', {
+        d: `M ${ox} ${oy} h ${r} m -6 -4 l 6 4 l -6 4`,
+        transform: `rotate(${-deg} ${ox} ${oy})`,
+        fill: 'none',
+        stroke: 'var(--x)',
+        'stroke-width': 3,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      });
+    const picture = (): void => {
+      const [deg, ra, rb] = cur;
+      const [tx, ty] = at(deg, rb);
+      const [ex, ey] = at(deg, 18);
+      // a narrow angle has no room between its arrows, so its number sits just outside them
+      const [nx, ny] = at(deg < 50 ? deg + 22 : deg / 2, 32);
+      const right = tx >= ox - 1;
+      set(
+        svg,
+        arrow(0, ra),
+        arrow(deg, rb),
+        s('path', { d: `M ${ox + 18} ${oy} A 18 18 0 0 0 ${ex} ${ey}`, fill: 'none', stroke: 'var(--deep)', 'stroke-width': 1.5 }),
+        s('text', { class: 'svgt', x: nx, y: ny + 4, 'text-anchor': 'middle' }, Math.round(deg) + '°'),
+        s('text', { class: 'svgm', x: ox + ra + 5, y: oy + 3 }, first),
+        s(
+          'text',
+          { class: 'svgm', x: tx + (right ? 5 : -5), y: Math.min(ty - 2, oy - 12), 'text-anchor': right ? 'start' : 'end' },
+          second,
+        ),
+      );
+    };
+    const draw = (): void => {
+      const a = M.emb(LM.id[first]);
+      const b = M.emb(LM.id[second]);
+      const [la, lb, c, angle] = [MX.len(a), MX.len(b), LM.cos(a, b), MX.angle(a, b)];
+      const to: [number, number, number] = [angle, 45 * la, 45 * lb];
+      const from = cur[1] ? cur : to;
+      anim?.stop();
+      anim = UI.tween(host, 400, (k) => {
+        cur = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k];
+        picture();
+      });
+      const deg = Math.round(angle);
+      svg.setAttribute('aria-label', `${first} and ${second} as two arrows, ${deg}° apart`);
+      const tile = (v: number, t: string): HTMLElement => h('div', h('b', fix(v)), h('span', t));
+      set(stat, tile(LM.dot(a, b), 'a · b'), tile(la * lb, '|a| × |b|'), tile(c, 'cos θ'));
+      const two = `<b>${first}</b> and <b>${second}</b>`;
+      f.say(
+        c > 0.9
+          ? `${two} point almost the same way, <b>${deg}°</b> apart. The dot product nearly equals the two lengths multiplied, so the cosine is <b>${fix(c)}</b>.`
+          : c > 0.2
+            ? `${two} lean the same way, <b>${deg}°</b> apart. The dot product is ${Math.round(c * 100)}% of what two lists this long could reach.`
+            : c >= -0.2
+              ? `${two} are <b>${deg}°</b> apart, close to a right angle. Their products cancel out, so the cosine is <b>${fix(c)}</b>: unrelated.`
+              : `${two} point apart, <b>${deg}°</b>. Where one list is positive the other is mostly negative, so the cosine is <b>${fix(c)}</b>.`,
+      );
+    };
+    f.body.appendChild(
+      h(
+        'div.stack',
+        UI.chips<string>(
+          ['cat', 'mat', 'sat'],
+          first,
+          (v) => {
+            first = v;
+            draw();
+          },
+          { label: 'First word' },
+        ),
+        UI.chips<string>(
+          ['kitten', 'dog', 'rug', 'slept'],
+          second,
+          (v) => {
+            second = v;
+            draw();
+          },
+          { label: 'Second word' },
+        ),
+      ),
+    );
+    f.side.appendChild(h('div.stack', h('div.pad', svg), stat));
     draw();
   },
 });

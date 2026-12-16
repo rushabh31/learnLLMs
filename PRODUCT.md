@@ -30,7 +30,7 @@ Read alone, in short sittings, on whatever device is at hand. Progress is kept o
 
 ## Capabilities and Constraints
 
-- 16 lessons in 5 parts, 46 interactive visuals, one check question per lesson, a final quiz.
+- 16 lessons in 5 parts, 56 interactive visuals, one check question per lesson, a final quiz.
 - The model: 1 block, 2 attention heads, vector size 16, hidden layer 32, 8-token context, 43-token vocabulary, 3,643 numbers, trained on 344 sentences. It can be trained live, fine-tuned and given a LoRA plug-in in the browser.
 - Lessons 11 to 16 lean on illustrations because those stages need a far larger model.
 - Content must be easy to add, update and delete through YAML files, with one directory per lesson.

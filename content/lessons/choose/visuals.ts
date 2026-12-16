@@ -1,7 +1,8 @@
 /* Visuals for the lesson "choose" (choosing the next word: temperature, top-p, and what they do to stories). */
 import * as LM from '@/model/engine';
-import { UI, h, set, pct, type Loop } from '@/ui';
+import { UI, h, s, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 import { model } from '@/visuals/shared';
 
 /** A temperature setting and the heading shown above its stories. */
@@ -205,5 +206,78 @@ export default defineVisuals({
       h('div.row.mt', UI.btn('Write again', write, 'go')),
     ]);
     write();
+  },
+
+  'temp-entropy': (host) => {
+    const f = UI.fig(host, { do: 'Slide the temperature. How undecided is the model?', tag: 'real' });
+    const fw = model().forward(LM.context('the cat sat on the'));
+    const z = fw.logits[fw.T - 1];
+    const words = (T: number): number => MX.choices(LM.softmax(z, T));
+    const ch = UI.chart({
+      w: 340,
+      h: 150,
+      x: [0.2, 2],
+      y: [1, 8],
+      xt: [0.2, 1, 2],
+      yt: [1, 2, 4, 6, 8],
+      label: 'Words the model is torn between, by temperature',
+    });
+    // axis labels placed by hand: in the kit's spots they sit on the rising curve and on the tick "2"
+    ch.el.appendChild(s('text', { x: ch.pl + 6, y: 18 }, 'words'));
+    ch.el.appendChild(s('text', { x: ch.sx(1.5), y: ch.H - 6, 'text-anchor': 'middle' }, 'temperature'));
+    ch.line(Array.from({ length: 37 }, (_, i) => [0.2 + i * 0.05, words(0.2 + i * 0.05)] as const));
+    let at = 1;
+    const dot = ch.dot(at, words(at));
+    let glide: Loop | null = null;
+    const st = h('div.stat');
+
+    const draw = (T: number): void => {
+      const p = LM.softmax(z, T);
+      const n = MX.choices(p).toFixed(1);
+      const mat = pct(p[LM.id.mat]);
+      set(
+        st,
+        h('div', h('b', mat), h('span', 'chance of mat')),
+        h('div', h('b', n), h('span', 'words it is torn between')),
+        h('div', h('b', MX.entropy(p).toFixed(2)), h('span', 'entropy H')),
+      );
+      glide?.stop();
+      const from = at;
+      if (from !== T)
+        glide = UI.tween(host, 300, (x) => {
+          at = from + (T - from) * x;
+          dot.setAttribute('cx', String(ch.sx(at)));
+          dot.setAttribute('cy', String(ch.sy(words(at))));
+        });
+      f.say(
+        'At temperature <b>' +
+          T.toFixed(1) +
+          '</b> the model is torn between about <b>' +
+          n +
+          '</b> words, and mat has <b>' +
+          mat +
+          '</b>. ' +
+          (T < 0.95
+            ? 'Colder: fewer real choices.'
+            : T > 1.05
+              ? 'Hotter: more words are in play.'
+              : 'This is the model as it was trained.'),
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Temperature',
+      min: 0.2,
+      max: 2,
+      step: 0.1,
+      value: 1,
+      fmt: (v) => v.toFixed(1),
+      lo: 'cold',
+      hi: 'hot',
+      on: draw,
+    });
+    f.body.appendChild(h('div.stack', sl.el, st));
+    f.side.appendChild(h('div.pad', ch.el));
+    draw(1);
   },
 });

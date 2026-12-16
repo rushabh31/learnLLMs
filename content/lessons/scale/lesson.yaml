@@ -32,6 +32,28 @@ more:
       - text: "The cost of training grows with both dials at once. A common estimate for the arithmetic needed is:"
       - formula: operations ≈ 6 × N × D
       - text: "For GPT-3 that is 6 × 175 billion × 300 billion: about 300,000,000,000,000,000,000,000 operations."
+  - title: The maths, in full
+    hint: the best split of a budget
+    advanced: true
+    body:
+      - text: "Write the curve with letters, so the two penalties are easy to tell apart. N is the number of
+          parameters, D the number of training tokens. A = 482 and α = 0.35 belong to the model, B = 2085 and
+          β = 0.37 to the text."
+      - formula: L(N, D) = 1.82 + A / N<sup>α</sup> + B / D<sup>β</sup>
+      - text: "A compute budget C fixes the product of the two dials, because C ≈ 6 × N × D. Every extra
+          parameter is paid for with text. So where is the loss lowest along that line?"
+      - heading: Trade one percent
+      - text: "Make the model 1% bigger and the text 1% smaller. The model penalty shrinks by about α percent of
+          itself. The text penalty grows by about β percent of itself. The trade stops paying when the two
+          changes are equal."
+      - formula: α × A / N<sup>α</sup> = β × B / D<sup>β</sup>
+      - text: "Since α and β are nearly the same, this says something simple: at the best split the two
+          penalties are nearly equal. The text penalty is α / β = 0.95 times the model penalty."
+      - text: "For the budget in the example above, 3 × 10<sup>23</sup> operations, the best split on this curve
+          is about 57 billion parameters and 915 billion tokens: 16 tokens for each parameter and a loss of
+          1.98. Across budgets from 10<sup>18</sup> to 10<sup>25</sup> the best ratio drifts from 23 down to
+          14. Past 16 billion parameters the curve is extrapolated, so read these as estimates."
+      - visual: law-split
   - title: In real LLMs
     hint: why bigger means more able
     body:

@@ -3,8 +3,9 @@
  * The training here is real: the same gradient descent that trains large models, on a 3,643-number transformer.
  */
 import * as LM from '@/model/engine';
-import { UI, h, pct, set, type Loop, type Pt } from '@/ui';
+import { UI, h, pct, s, set, type Loop, type Chart, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 import { model, q } from '@/visuals/shared';
 
 /** The running sentence up to the blank. */
@@ -27,6 +28,13 @@ interface RateInfo {
   /** what the learner is told after the 12 steps */
   say: string;
 }
+
+/** Axis captions on lines of their own: the kit's `xl` runs into the last tick, and its `yl` into a curve that reaches the top. */
+const captions = (ch: Chart, x: string, y: string): void => {
+  // 10px wider, for the half of the last tick label that the kit lets hang over the edge
+  ch.el.setAttribute('viewBox', `0 -14 ${ch.W + 10} ${ch.H + 28}`);
+  ch.el.append(s('text', { x: ch.W - 10, y: ch.H + 10, 'text-anchor': 'end' }, x), s('text', { x: 4, y: -3 }, y));
+};
 
 export default defineVisuals({
   /* The same design, before and after training. */
@@ -362,5 +370,105 @@ export default defineVisuals({
     UI.add(f.body, [pick, h('div.mt', btn)]);
     f.side.appendChild(h('div.pad', ch.el));
     draw();
+  },
+
+  /* One number of the trained model, moved: backprop's slope against the slope measured by wiggling it. */
+  'slope-check': (host) => {
+    const f = UI.fig(host, { do: 'Pick a number, move it, and compare the two slopes', tag: 'real' });
+    const M = model();
+    const ids = LM.context('the cat sat on the');
+    const y = LM.id.mat;
+    const at = [M.off.bU + LM.id.mat, M.off.bU + LM.id.sofa, M.off.E + LM.id.cat * LM.D + 13, M.off.Wq + 36];
+    const deltas = Array.from({ length: 41 }, (_, i) => (i - 20) / 10);
+    const top = 4.6;
+    const ch = UI.chart({
+      w: 340,
+      h: 128,
+      x: [-2, 2],
+      y: [0, top],
+      xt: [-2, 0, 2],
+      yt: [0, 1, 2, 3, 4],
+      label: 'The loss as one number of the model is moved',
+    });
+    captions(ch, 'change', 'loss');
+    const signed = (v: number, n: number): string => (+v.toFixed(n) > 0 ? '+' : +v.toFixed(n) < 0 ? '−' : '') + Math.abs(v).toFixed(n);
+    let index = at[0];
+    let curve: Pt[] = [];
+    let drawn = 0;
+    let glide: Loop | null = null;
+
+    const moved = (d: number): LM.Model => {
+      const c = M.clone();
+      c.w[index] += d;
+      return c;
+    };
+    const plot = (d: number): void => {
+      drawn = d;
+      const c = moved(d);
+      const L = MX.lastLoss(c, ids, y);
+      const g = MX.slope(c, ids, y, index);
+      ch.clear();
+      ch.line(curve);
+      // the straight line stops at the edges of the plot
+      let a = Math.max(-2, d - 0.6);
+      let b = Math.min(2, d + 0.6);
+      if (g !== 0) {
+        const [lo, hi] = [d - L / g, d + (top - L) / g].sort((p, r) => p - r);
+        a = Math.max(a, lo);
+        b = Math.min(b, hi);
+      }
+      if (a < b)
+        ch.line(
+          [
+            [a, L + g * (a - d)],
+            [b, L + g * (b - d)],
+          ],
+          'ln2',
+        );
+      ch.dot(d, L);
+    };
+    const draw = (d: number): void => {
+      const c = moved(d);
+      const g = MX.slope(c, ids, y, index);
+      const [lo, hi] = MX.lossAlong(c, ids, y, index, [-1e-4, 1e-4]);
+      const from = drawn;
+      glide?.stop();
+      glide = UI.tween(host, 300, (t) => plot(from + (d - from) * t));
+      f.say(
+        'Backprop says the slope here is <b>' +
+          signed(g, 3) +
+          '</b>. Measured by wiggling the number: <b>' +
+          signed((hi - lo) / 2e-4, 3) +
+          '</b>. ' +
+          (Math.abs(g) < 0.05
+            ? 'Nearly flat: this number hardly matters for this guess.'
+            : g < 0
+              ? 'Downhill to the right: making this number bigger lowers the loss.'
+              : 'Uphill to the right: making this number smaller lowers the loss.'),
+      );
+    };
+
+    const sl = UI.slider({ label: 'Move this number by', min: -2, max: 2, step: 0.05, value: 0, fmt: (v) => signed(v, 2), on: draw });
+    const choose = (i: number): void => {
+      index = at[i];
+      const L = MX.lossAlong(M, ids, y, index, deltas);
+      curve = deltas.map((d, k): Pt => [d, L[k]]);
+      sl.set(0);
+      draw(0);
+    };
+    const pick = UI.chips<number>(
+      [
+        [0, 'mat offset'],
+        [1, 'sofa offset'],
+        [2, 'in “cat”'],
+        [3, 'attention'],
+      ],
+      0,
+      choose,
+      { label: 'Which number' },
+    );
+    UI.add(f.body, [h('div.stack', pick, sl.el)]);
+    f.side.appendChild(h('div.pad', ch.el));
+    choose(0);
   },
 });

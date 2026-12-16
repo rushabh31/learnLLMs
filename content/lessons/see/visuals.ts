@@ -5,6 +5,7 @@
 import * as LM from '@/model/engine';
 import { UI, h, s, set, pct, type Attrs, type Child, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 
 /* ---------- the picture every visual here uses ---------- */
 
@@ -514,5 +515,69 @@ export default defineVisuals({
       row,
     ]);
     draw();
+  },
+
+  'patch-count': (host) => {
+    const f = UI.fig(host, { do: 'Slide the patch size and count the tokens', tag: 'Real maths' });
+    const SIZES = [1, 2, 4, 8, 16];
+    const grid = h('div.patches', { role: 'img' });
+    const st = h('div.stat');
+
+    const draw = (i: number): void => {
+      const P = SIZES[i];
+      const per = 16 / P;
+      const { tokens, numbers, looks } = MX.patchCount(16, P, 1);
+      const many = (n: number, word: string): string => word + (n === 1 ? '' : 's');
+      grid.style.gridTemplateColumns = 'repeat(' + per + ', 1fr)';
+      grid.style.setProperty('--pg', P === 16 ? '0px' : P === 1 ? '1px' : '3px');
+      grid.setAttribute('aria-label', 'The cat picture cut into patches of ' + P + ' × ' + P + ' pixels');
+      set(
+        grid,
+        Array.from({ length: tokens }, (_, k) => patchEl(Math.floor(k / per) * P, (k % per) * P, P)),
+      );
+      set(
+        st,
+        h('div', h('b', UI.num(tokens)), h('span', many(tokens, 'token'))),
+        h('div', h('b', numbers), h('span', many(numbers, 'number') + ' in each token')),
+        h('div', h('b', UI.num(looks)), h('span', many(looks, 'look') + ' between tokens')),
+      );
+      f.say(
+        'Patches of <b>' +
+          P +
+          ' × ' +
+          P +
+          '</b> pixels: <b>' +
+          UI.num(tokens) +
+          '</b> ' +
+          many(tokens, 'token') +
+          ' of <b>' +
+          numbers +
+          '</b> ' +
+          many(numbers, 'number') +
+          ' each, and <b>' +
+          UI.num(looks) +
+          '</b> ' +
+          many(looks, 'look') +
+          ' between them. ' +
+          (P <= 2
+            ? 'Fine detail, at a steep price in looks.'
+            : P >= 8
+              ? 'Cheap, but each token blurs a big piece of the cat.'
+              : 'The cut used in this lesson.'),
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Patch size, in pixels',
+      min: 0,
+      max: 4,
+      step: 1,
+      value: 2,
+      fmt: (i) => SIZES[i] + ' × ' + SIZES[i],
+      on: draw,
+    });
+    f.body.appendChild(sl.el);
+    f.side.appendChild(h('div.stack', grid, st));
+    draw(2);
   },
 });

@@ -3,8 +3,9 @@
  * The training here is real: the pretrained 3,643-number transformer is fine-tuned in the browser.
  */
 import * as LM from '@/model/engine';
-import { UI, h, pct, s, set, type Loop } from '@/ui';
+import { UI, h, pct, s, set, type Loop, type Chart, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 import { model } from '@/visuals/shared';
 
 type Mode = 'full' | 'lora' | 'mix';
@@ -22,6 +23,13 @@ const METHODS: Record<Mode, Method> = {
 };
 
 const MODES: readonly Mode[] = ['full', 'lora', 'mix'];
+
+/** Axis captions on lines of their own: the kit's `xl` runs into the last tick, and its `yl` into a curve that reaches the top. */
+const captions = (ch: Chart, x: string, y: string): void => {
+  // 10px wider, for the half of the last tick label that the kit lets hang over the edge
+  ch.el.setAttribute('viewBox', `0 -14 ${ch.W + 10} ${ch.H + 28}`);
+  ch.el.append(s('text', { x: ch.W - 10, y: ch.H + 10, 'text-anchor': 'end' }, x), s('text', { x: 4, y: -3 }, y));
+};
 
 export default defineVisuals({
   /* Fine-tune the pretrained model on ship stories, three ways, and watch what it forgets. */
@@ -282,6 +290,133 @@ export default defineVisuals({
 
     UI.add(f.body, [sl.el, st]);
     f.side.appendChild(h('div.pad.lora-pad', svg));
+    draw();
+  },
+
+  /* Train a real plug-in of the chosen rank on the ship stories, and compare the ranks tried so far. */
+  'lora-fit': (host) => {
+    const f = UI.fig(host, { do: 'Pick a rank and train the plug-in', tag: 'real' });
+    const M = model();
+    const ship = LM.shipLibrary();
+    const before = M.loss(ship);
+    const lowest = MX.floorOf(ship);
+    const STEPS = 300;
+    /** finished runs by rank, oldest first */
+    const kept = new Map<number, Pt[]>();
+    let rank = 2;
+    let running: Pt[] | null = null;
+    let loop: Loop | null = null;
+    const ch = UI.chart({
+      w: 340,
+      h: 128,
+      x: [0, STEPS],
+      y: [0.3, 3],
+      xt: [0, 150, STEPS],
+      yt: [0.5, 1, 2, 3],
+      label: 'Loss on the ship stories while the plug-in trains',
+    });
+    captions(ch, 'nudges', 'loss');
+    const final = (pts: Pt[]): string => pts[pts.length - 1][1].toFixed(2);
+
+    const draw = (): void => {
+      ch.clear();
+      ch.g.appendChild(s('line', { class: 'ax', x1: ch.sx(0), x2: ch.sx(STEPS), y1: ch.sy(lowest), y2: ch.sy(lowest) }));
+      ch.text(STEPS, 1.15, 'lowest possible', 'svgm', 'end');
+      const now = running ?? kept.get(rank);
+      for (const [k, pts] of kept) if (k !== rank) ch.line(pts, 'ln2');
+      if (now && now.length > 1) ch.line(now);
+      const n = MX.loraSize(rank);
+      const done = kept.get(rank);
+      if (running || !done) {
+        f.say(
+          'Rank <b>' +
+            rank +
+            '</b>: the plug-in has <b>' +
+            n +
+            '</b> numbers, ' +
+            Math.round((n / M.sz.U) * 100) +
+            '% of the ' +
+            M.sz.U +
+            ' in the table it corrects. Untrained, the loss on the ship stories is <b>' +
+            before.toFixed(2) +
+            '</b>.',
+        );
+        return;
+      }
+      const earlier = [...kept].filter(([k]) => k !== rank).map(([k, pts]) => 'rank ' + k + ', ' + final(pts));
+      const text = (list: string[]): string =>
+        'Rank <b>' +
+        rank +
+        '</b>, <b>' +
+        n +
+        '</b> numbers: the loss fell from ' +
+        before.toFixed(2) +
+        ' to <b>' +
+        final(done) +
+        '</b>.' +
+        (list.length ? ' Earlier: ' + list.join('; ') + '.' : '') +
+        ' The lowest these stories allow is ' +
+        lowest.toFixed(2) +
+        '.';
+      const all = text(earlier);
+      f.say(all.replace(/<[^>]+>/g, '').length > 170 ? text(earlier.slice(-2)) : all);
+    };
+
+    const sl = UI.slider({
+      label: 'Rank',
+      min: 1,
+      max: 8,
+      step: 1,
+      value: rank,
+      on: (v) => {
+        rank = v;
+        draw();
+      },
+    });
+    const input = sl.el.querySelector('input')!;
+    const lock = (on: boolean): void => {
+      go.disabled = clear.disabled = input.disabled = on;
+      go.textContent = on ? 'Training…' : 'Train this plug-in';
+    };
+    const go = UI.btn(
+      'Train this plug-in',
+      () => {
+        const { model: m, trainer } = MX.loraRun(M, rank, ship);
+        const pts: Pt[] = [[0, before]];
+        running = pts;
+        lock(true);
+        draw();
+        loop = UI.loop(host, () => {
+          for (let i = 0; i < 10; i++) trainer.step();
+          pts.push([trainer.steps, m.loss(ship)]);
+          if (trainer.steps >= STEPS) {
+            running = null;
+            // re-inserted, so the map stays in the order the runs finished
+            kept.delete(rank);
+            kept.set(rank, pts);
+            lock(false);
+          }
+          draw();
+          return !!running;
+        });
+        loop.stopped = () => {
+          running = null;
+          lock(false);
+          draw();
+        };
+      },
+      'go',
+    );
+    const clear = UI.btn(
+      'Clear',
+      () => {
+        kept.clear();
+        draw();
+      },
+      'ghost sm',
+    );
+    UI.add(f.body, [h('div.stack', sl.el, h('div.row', go, clear))]);
+    f.side.appendChild(h('div.pad', ch.el));
     draw();
   },
 });

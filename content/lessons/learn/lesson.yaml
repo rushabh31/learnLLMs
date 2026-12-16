@@ -41,6 +41,47 @@ more:
           backwards through the model, using the chain rule from school calculus at each step.
       - text: "At the very end of the model the slope is beautifully simple. For each word’s score it is just: the
           chance the model gave, minus 1 if it was the right word."
+  - title: The maths, in full
+    hint: slopes, the chain rule, Adam
+    advanced: true
+    body:
+      - text: "The loss of one guess is L = −ln p<sub>right</sub>, where p comes from softmax over the scores z.
+          Ask how L changes when one score is raised a little. That rate is the **slope** of L along
+          z<sub>c</sub>, written ∂L/∂z<sub>c</sub>. Working it out gives a very short answer."
+      - formula: ∂L/∂z<sub>c</sub> = p<sub>c</sub> − y<sub>c</sub>
+      - text: "Here y<sub>c</sub> is 1 for the right word and 0 for every other word."
+      - text: "After “the cat sat on the”, with mat as the right word, the slope for mat’s score is
+          0.492 − 1 = −0.508: raise it and the loss falls. For sofa it is +0.213: raise it and the loss grows.
+          Over all {{vocab}} words the slopes add up to 0. So the first move of learning is always the same:
+          push the right word’s score up, and every other score down in proportion to its chance."
+      - heading: One step back with the chain rule
+      - text: "A score is made from the finished vector x<sub>2</sub>, a column of U and an offset b. So each of
+          those numbers has a slope too: the slope that arrived from above, times whatever sat on the other
+          side of the multiplication."
+      - formula: >-
+          ∂L/∂b<sub>c</sub> = p<sub>c</sub> − y<sub>c</sub>
+
+          ∂L/∂U<sub>jc</sub> = x<sub>2, j</sub> × ( p<sub>c</sub> − y<sub>c</sub> )
+      - text: "The first number of our finished vector is 0.360, so the number in U that links it to mat has a
+          slope of 0.360 × −0.508 = −0.183. Backpropagation repeats this one move, layer after layer, down to
+          the first table. You can check any of its slopes by hand."
+      - visual: slope-check
+      - heading: The nudging rule we actually use
+      - text: "A batch of sentences gives one slope g per number: the average over every guess in the batch. Our
+          model does not step by g directly. **Adam** keeps two running averages for each number: m, the
+          slope lately, and v, the squared slope lately."
+      - formula: >-
+          m ← 0.9 × m + 0.1 × g
+
+          v ← 0.999 × v + 0.001 × g<sup>2</sup>
+      - text: "Both start at 0, so early on they are too small. Dividing by 1 − 0.9<sup>n</sup> and
+          1 − 0.999<sup>n</sup> after n nudges corrects that. Call the results M and V."
+      - formula: w ← w − rate × M / ( √V + 10<sup>−8</sup> )
+      - text: "M / √V is about +1 or −1 when a number’s slope keeps its sign, whether that slope is huge or tiny.
+          So every number takes steps of about the learning rate. On the first nudge of a fresh model with
+          rate 0.02, each of the 3,467 numbers touched by the batch moved by 0.02, up or down. For the
+          shipped model, every number was also multiplied by 1 − rate × 0.1 after each nudge, a gentle pull
+          toward 0 called **weight decay**."
   - title: In real LLMs
     hint: the same loop, with more numbers
     body:

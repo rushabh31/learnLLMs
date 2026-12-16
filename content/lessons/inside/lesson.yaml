@@ -51,6 +51,30 @@ more:
           vector before each step (layer normalisation). Ours is small enough to do without.
       - text: The peek we used at each stop, reading a half-finished vector with the final scoring step, is a trick
           researchers call the **logit lens**.
+  - title: The maths, in full
+    hint: scores, softmax and gaps
+    advanced: true
+    body:
+      - text: "The last step of the trip compares the finished vector x<sub>2</sub> with one learned list for
+          every word, a column of the table U, using a dot product. Then it adds an offset of that word’s own.
+          A word whose list lines up with the vector gets a high score. These scores are called **logits**."
+      - formula: z<sub>c</sub> = x<sub>2</sub> · U<sub>c</sub> + b<sub>c</sub>
+      - text: "For our sentence the top scores are mat 5.95, sofa 5.11, chair 4.38, floor 4.33 and box 4.28. The
+          next word, bed, is far behind at 0.01."
+      - heading: From scores to chances
+      - text: "Scores can be negative and add up to anything. **Softmax** fixes both. exp( ) makes every score
+          positive, and dividing by the total makes the results add up to 1."
+      - formula: p<sub>c</sub> = exp( z<sub>c</sub> ) / Σ<sub>j</sub> exp( z<sub>j</sub> )
+      - text: "Divide the chance of one word by the chance of another and the totals cancel. Only the **gap**
+          between the two scores is left."
+      - formula: p<sub>a</sub> / p<sub>b</sub> = exp( z<sub>a</sub> − z<sub>b</sub> )
+      - heading: Only the gaps count
+      - text: "The gap between mat and sofa is 5.95 − 5.11 = 0.84, and exp( 0.84 ) = 2.31. So mat is 2.31 times
+          as likely as sofa: 49.2% against 21.3%. Add 5 to every score and no gap moves, so no chance moves
+          either."
+      - text: "It also means a score works like a volume knob for one word. Adding 1 to a word’s score
+          multiplies its odds against all the other words by e, about 2.72. Add 1 to mat and its chance goes from 49% to 72%."
+      - visual: softmax-shift
   - title: In real LLMs
     hint: counting the numbers
     body:

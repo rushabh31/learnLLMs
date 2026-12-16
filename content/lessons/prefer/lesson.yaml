@@ -30,6 +30,35 @@ more:
       - text: "The model is then trained to raise the score of what it writes, minus a penalty for drifting away from
           how it behaved before. The balance between the two is the leash:"
       - formula: new chance ∝ old chance × e<sup>push × score</sup>
+  - title: The maths, in full
+    hint: where the leash comes from
+    advanced: true
+    body:
+      - text: "The scorer is trained with the loss from [Learning](#learn). A vote is a guess with two possible
+          answers, and softmax over two scores depends only on their gap. Write r for a score, and call
+          r<sub>A</sub> − r<sub>B</sub> the lead of answer A."
+      - formula: >-
+          P( A wins ) = 1 / ( 1 + e<sup>−lead</sup> )
+
+          loss = − ln P( chosen answer wins )
+      - text: "If the scorer rates both answers the same, the loss is ln 2 = 0.69. If it has the winner ahead by
+          1, the loss is 0.31. If it has the winner behind by 1, the loss is 1.31, and the nudge is larger."
+      - heading: The leash, written down
+      - text: "The model is asked to make one number as large as it can: the average score of what it writes,
+          minus a charge for moving away from its old self. The charge is the **KL divergence** between the
+          new chances and the old ones, times a strength β."
+      - formula: >-
+          goal = Σ<sub>c</sub> new<sub>c</sub> × r<sub>c</sub> − β × KL
+
+          KL = Σ<sub>c</sub> new<sub>c</sub> × ln( new<sub>c</sub> / old<sub>c</sub> )
+      - text: "At the best point, moving a sliver of chance from one answer to another must not change the goal.
+          That happens only when r<sub>c</sub> − β × ln( new<sub>c</sub> / old<sub>c</sub> ) is the same for
+          every answer, which gives the rule from the figure. The push in the figure is 1 / β."
+      - formula: new<sub>c</sub> ∝ old<sub>c</sub> × exp( r<sub>c</sub> / β )
+      - text: "With the figure’s numbers and β = 1, clear answers go from 35% to 52% and flattering ones from
+          10% to 27%. The average score rises from 0.325 to 0.878, at a distance of 0.27. At β = 0.25 the
+          score reaches 1.45, but the distance is 1.43 and 76% of answers flatter."
+      - visual: leash-curve
   - title: In real LLMs
     hint: learning from human feedback
     body:

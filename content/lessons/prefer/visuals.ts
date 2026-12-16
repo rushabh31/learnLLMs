@@ -4,6 +4,7 @@
  */
 import { UI, h, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 
 /** Squash any number into a chance between 0 and 1. */
 const sig = (x: number): number => 1 / (1 + Math.exp(-x));
@@ -297,6 +298,89 @@ export default defineVisuals({
     });
     f.body.appendChild(sl.el);
     UI.add(f.side, [bx, h('div.key.mt', h('span', { style: { '--c': 'var(--bad)' } }, 'tick = before the push'))]);
+    draw(0);
+  },
+
+  'leash-curve': (host) => {
+    const f = UI.fig(host, { do: 'Push harder and watch what each bit of score costs', tag: 'Real maths' });
+    const old = STYLES.map((st) => st.start);
+    const score = STYLES.map((st) => st.score);
+    const at = (push: number): { p: number[]; avg: number; dist: number } => {
+      const p = MX.tilt(old, score, push);
+      // at no push the distance can come out a rounding error below zero
+      return { p, avg: MX.average(p, score), dist: Math.max(0, MX.kl(p, old)) };
+    };
+    const ch = UI.chart({
+      w: 340,
+      h: 150,
+      x: [0, 1.5],
+      y: [0.2, 1.6],
+      xt: [0, 0.5, 1, 1.5],
+      yt: [0.5, 1, 1.5],
+      label: 'Average score against distance from the old model',
+    });
+    // not `xl` and `yl`: the kit sets them on the last tick and top right, where this rising curve ends under the dot
+    ch.text(1.5, 0.27, 'distance', '', 'end');
+    ch.text(0.05, 1.36, 'score', '');
+    ch.line(
+      Array.from({ length: 81 }, (_, i) => {
+        const { dist, avg } = at(i * 0.05);
+        return [dist, avg] as const;
+      }),
+    );
+    const start = at(0);
+    const dot = ch.dot(start.dist, start.avg);
+    const st = h('div.stat');
+    let now = 0;
+    let moving: Loop | null = null;
+
+    const draw = (push: number): void => {
+      const { p, avg, dist } = at(push);
+      set(
+        st,
+        h('div', h('b', avg.toFixed(3)), h('span', 'average score')),
+        h('div', h('b', dist.toFixed(2)), h('span', 'distance from its old self')),
+        h('div', h('b', pct(p[3])), h('span', 'flattering answers')),
+      );
+      moving?.stop();
+      const from = now;
+      moving = UI.tween(host, 300, (t) => {
+        now = from + (push - from) * t;
+        const q = at(now);
+        dot.setAttribute('cx', String(ch.sx(q.dist)));
+        dot.setAttribute('cy', String(ch.sy(q.avg)));
+      });
+      f.say(
+        push < 0.05
+          ? 'No push. The model writes as it did after chat training: an average score of <b>' + avg.toFixed(3) + '</b>, at distance 0.'
+          : 'Push <b>' +
+              push.toFixed(1) +
+              '</b>: the average score is <b>' +
+              avg.toFixed(3) +
+              '</b>, at a distance of <b>' +
+              dist.toFixed(2) +
+              '</b> from the old model. ' +
+              (p[3] >= p[0]
+                ? 'Most of the gain now comes from flattery.'
+                : push > 1.5
+                  ? 'The curve is flattening: each bit of score costs more distance.'
+                  : 'Early pushes are cheap: much score for little distance.'),
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'How hard to push (1 / β)',
+      min: 0,
+      max: 4,
+      step: 0.1,
+      value: 0,
+      fmt: (v) => v.toFixed(1),
+      lo: 'short leash',
+      hi: 'no leash',
+      on: draw,
+    });
+    f.body.appendChild(h('div.stack', sl.el, st));
+    f.side.appendChild(h('div.pad', ch.el));
     draw(0);
   },
 });

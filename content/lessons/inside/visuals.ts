@@ -2,6 +2,7 @@
 import * as LM from '@/model/engine';
 import { UI, h, set, pct, type VecRole, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import * as MX from '@/visuals/maths';
 import { model, words, q, label, subjHead, subjChips } from '@/visuals/shared';
 
 /** One stop on the trip through the model. */
@@ -405,6 +406,71 @@ export default defineVisuals({
 
     f.body.appendChild(bar);
     f.side.appendChild(out);
+    draw();
+  },
+
+  'softmax-shift': (host) => {
+    const f = UI.fig(host, { do: 'Pick a word and turn its score up or down', tag: 'real' });
+    const fw = model().forward(LM.context('the cat sat on the'));
+    const z = fw.logits[fw.T - 1];
+    // the six likeliest words at the start; the bars keep this order
+    const rows = LM.top(fw.probs[fw.T - 1], 6);
+    let word = 'mat';
+    const bars = UI.bars(f.side, { lw: '4.2em' });
+
+    const draw = (): void => {
+      const add = sl.value;
+      const c = LM.id[word];
+      const before = MX.shift(z, c, 0);
+      const after = MX.shift(z, c, add);
+      bars.set(rows.map((r) => ({ t: r.w, p: after[r.i], cls: r.i === c ? 'hot' : '' })));
+      const p0 = before[c],
+        p = after[c];
+      const k = (p / (1 - p) / (p0 / (1 - p0))).toFixed(2);
+      const rest =
+        ' multiplies its odds by <b>' +
+        k +
+        '</b>. Its chance goes from ' +
+        pct(p0) +
+        ' to <b>' +
+        pct(p) +
+        '</b>. The other words keep their proportions.';
+      const by = '<b>' + Math.abs(add).toFixed(1) + '</b>';
+      f.say(
+        add === 0
+          ? 'Nothing added yet. <b>' +
+              word +
+              '</b> has a score of <b>' +
+              z[c].toFixed(2).replace('-', '−') +
+              '</b> and a chance of <b>' +
+              pct(p0) +
+              '</b>. Slide, and watch every other word answer.'
+          : add > 0
+            ? 'Adding ' + by + ' to ' + word + '’s score' + rest
+            : 'Taking ' + by + ' from ' + word + '’s score' + rest,
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Add to its score',
+      min: -3,
+      max: 3,
+      step: 0.1,
+      value: 0,
+      fmt: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1),
+      on: draw,
+    });
+    const chips = UI.chips<string>(
+      ['mat', 'sofa', 'chair', 'box'],
+      word,
+      (v) => {
+        word = v;
+        sl.set(0);
+        draw();
+      },
+      { label: 'Word' },
+    );
+    f.body.appendChild(h('div.stack', chips, sl.el));
     draw();
   },
 });
