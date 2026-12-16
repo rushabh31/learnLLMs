@@ -1,0 +1,41 @@
+/* Figures of the lesson "Steady training". Every rule is scoped to one figure. */
+
+:is([data-fig='steady-shape'], [data-fig='steady-first']) .seeds {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:is([data-fig='steady-shape'], [data-fig='steady-first']) .seeds .row {
+  gap: 6px;
+}
+[data-fig='steady-limit'] .sizes {
+  display: grid;
+  gap: 3px;
+}
+[data-fig='steady-limit'] .sizes .pad-h {
+  margin-bottom: 2px;
+}
+[data-fig='steady-limit'] .sizes > div:not(.pad-h) {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 500 13.5px/20px var(--mono);
+  color: var(--ink2);
+}
+[data-fig='steady-limit'] .sizes b {
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-fig='steady-limit'] .sizes sup {
+  font-size: 11px;
+  line-height: 0;
+}
+[data-fig='steady-batch'] .stat.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-fig='steady-batch'] .bar-row {
+  grid-template-columns: 0 1fr 3.4em;
+}
+[data-fig='steady-batch'] .pad .note {
+  margin-top: 6px;
+}

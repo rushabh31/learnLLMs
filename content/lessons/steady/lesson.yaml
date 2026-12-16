@@ -1,19 +1,105 @@
 # Lesson: Steady training
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/steady.test.ts.
 
 title: Steady training
 subtitle: Warm-up, limits and the recipe
-heading: Steady training
-lead: This lesson is being written.
+heading: The same nudges, without the lurches
+lead: "To learn that the cat sat on the mat, a model takes thousands of small nudges. [Learning](#learn) had one dial
+  for them: the step size. Real training has a short list of dials, and most exist for one reason: to stop a run from
+  throwing itself off course."
 focus: set the recipe
 needs: [learn]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: Think of pushing a heavy cart. Shove hard from a standstill and it lurches, so you ease it into motion.
+      Training can do the same with its step size. Below, a fresh model learns our library, the cat sentence and all,
+      with three shapes for the step over time. Which will be calmest? Decide, then try all three.
+  - visual: { name: steady-shape, wide: true }
+  - heading: A recipe for the step size
+  - text: At the start the model’s numbers are random, so its first slopes are steep and say little. Starting with a
+      tiny step and letting it grow is called **warm-up**. Shrinking the step toward the end, so the model settles and
+      stops bouncing, is the **decay**. The whole shape over time is the **schedule**.
+  - heading: A limit on any single nudge
+  - text: Sometimes a slope comes out huge, and one huge nudge can undo everything learned so far. The cure is a cap. If
+      the slope’s size is over a limit, scale the slope down to the limit. This is **gradient clipping**. We use the
+      plain rule from [Learning](#learn) for this one figure, because it shows the raw effect.
+  - visual: steady-limit
+  - heading: How many sentences in a nudge?
+  - text: One nudge could listen to “the cat sat on the mat” alone, and move the model to suit the cat. So each nudge
+      listens to a handful of sentences, the **batch**. A small batch is a noisy opinion about which way is downhill. A
+      big one is steadier and needs more memory. One full trip through the library is a **pass**, or an **epoch**.
+  - visual: steady-batch
+takeaway: A good run eases in, limits any single nudge and slows down at the end. Most of the dials in a training recipe
+  are there to keep it steady.
+recap:
+  text: Ease in, cap the nudges, slow down at the end.
+more:
+  - title: The maths, gently
+    hint: three small rules
+    body:
+      - text: "Easing in: for the first W nudges, the step is a growing share of its top value. With W = 30, nudge 15
+          gets half the top step."
+      - formula: step = top × nudge / W
+      - text: "The limit: measure the slope’s size and call the limit c. If the size is over c, shrink every part of the
+          slope by the same factor. It points the same way as before, and is only shorter. Here g is the slope."
+      - formula: g ← g × c / size,  if size > c
+      - heading: One more dial
+      - text: "After each nudge, every number can also be pulled a little toward zero, so that no number grows without
+          a reason. This is **weight decay**. Our model was trained with it."
+  - title: The maths, in full
+    hint: why the first nudges are risky
+    advanced: true
+    body:
+      - text: "Our usual nudging rule, Adam from [Learning](#learn), divides each number’s average slope by that slope’s
+          typical size. On the very first nudge both come from the same single slope g, so they cancel, and only the
+          sign of g is left."
+      - formula: first nudge ≈ − step × sign( g )
+      - text: "Take a step of 0.06. On nudge one, a number with a slope of 0.000003 moves by **0.0598** and a number with a far larger slope
+          moves by **0.0600**. A steep slope and a faint one get almost the same full step."
+      - heading: The slow-down, as a curve
+      - text: After the warm-up, let done run from 0 to 1 over the rest of the run. The step starts at the top, is half
+          of it midway, and reaches 0 at the end.
+      - formula: |-
+          wave = 1 + cos( π × done )
+          step = top × wave / 2
+      - heading: Weight decay, kept separate
+      - text: "After each nudge, every number w is multiplied by a little less than 1. Keeping this apart from the slope,
+          so that Adam’s dividing does not touch it, is what the name **AdamW** refers to."
+      - formula: w ← w × ( 1 − step × decay )
+      - heading: Adding up before nudging
+      - text: "Suppose memory holds only 6 sentences. Add up the slopes of four batches of 6, and nudge once. It is the
+          nudge of one batch of 24: after it, none of our {{params}} numbers differs by even 10<sup>−12</sup>. This is
+          **gradient accumulation**."
+      - heading: How far the first nudges carry
+      - text: A constant step spends its full size while the slopes are still wild guesses. Easing in spends a fraction
+          of it. Measure how far the numbers have moved from where they started.
+      - visual: steady-first
+  - title: In real LLMs
+    hint: the rest of the recipe
+    body:
+      - text: "The [paper that introduced the Transformer](https://arxiv.org/abs/1706.03762) (2017) used both halves of a
+          schedule. Its learning rate rose in a straight line for the first 4,000 steps and fell after that."
+      - text: "Limiting the size of the slope was [proposed by Pascanu, Mikolov and Bengio](https://arxiv.org/abs/1211.5063)
+          as a way to deal with exploding slopes, in the older kind of network that reads a sentence one word at a time."
+      - heading: Keeping the vectors in range
+      - text: "Our model has none of this, but the Transformer shifts and rescales its vectors after every attention step and every
+          thinking layer. The rescaling is called [layer normalisation](https://arxiv.org/abs/1607.06450). A simpler and
+          cheaper variant is [RMSNorm](https://arxiv.org/abs/1910.07467)."
+      - heading: Shorter numbers
+      - text: "[Mixed precision training](https://arxiv.org/abs/1710.03740) stores most numbers at 16 bits while training,
+          which its authors say nearly halves the memory. A 32-bit copy of the model’s numbers takes the nudges, so tiny
+          ones are not lost. [Shrinking](#shrink) shows what fewer bits do to a number."
+      - heading: Other nudging rules
+      - text: "[AdamW](https://arxiv.org/abs/1711.05101) is Adam with the weight decay kept separate.
+          [Lion](https://arxiv.org/abs/2302.06675), which its authors found with a computer search over programs, mixes
+          the newest slope with a running average and keeps only the sign. Every number gets a step of the same size,
+          and there is one running average to store where Adam has two."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: A run starts from random numbers, with a large step size. Why ease the step in?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
-  answer: 2
-  why: One sentence carries the whole course.
+    - Early slopes are steep and unreliable, so large first nudges can throw the model off
+    - The first sentences in the library are harder to read
+    - Large steps use more memory at the start of a run
+  answer: 1
+  why: At the start every slope is a wild guess. Small first nudges let the model find a sensible region before it takes
+    full steps.
