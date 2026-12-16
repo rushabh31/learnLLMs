@@ -1,5 +1,5 @@
 /**
- * Visuals for the lesson "finetune" (fine-tuning): ft, lora.
+ * Visuals for the lesson "finetune" (fine-tuning): ft, lora, ft-dials, lora-fit.
  * The training here is real: the pretrained 3,643-number transformer is fine-tuned in the browser.
  */
 import * as LM from '@/model/engine';
@@ -7,6 +7,8 @@ import { UI, h, pct, s, set, type Loop, type Chart, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
 import { model } from '@/visuals/shared';
+import './figures.css';
+import { PASSES, RATES, dialRun, type Rate } from './recipe';
 
 type Mode = 'full' | 'lora' | 'mix';
 
@@ -291,6 +293,113 @@ export default defineVisuals({
     UI.add(f.body, [sl.el, st]);
     f.side.appendChild(h('div.pad.lora-pad', svg));
     draw();
+  },
+
+  /* Step size and number of passes: three real runs, trained once, then read off by the slider. */
+  'ft-dials': (host) => {
+    const f = UI.fig(host, { do: 'Choose a step size, then drag the passes', tag: 'real' });
+    const runs = new Map(RATES.map((r) => [r, dialRun(r)]));
+    let rate: Rate = RATES[1];
+    let p = 0;
+    let ready = false;
+    const ch = UI.chart({
+      w: 340,
+      h: 122,
+      x: [0, PASSES],
+      y: [0, 3.5],
+      xt: [0, 10, 30, PASSES],
+      yt: [0, 1, 2, 3],
+      label: 'Loss on the ship stories and on the old library, pass by pass',
+    });
+    captions(ch, 'passes', 'loss');
+    const st = h('div.stat');
+    const b = (x: string | number): string => '<b>' + x + '</b>';
+
+    const draw = (): void => {
+      const { ship, old } = runs.get(rate)!;
+      const L = (list: number[], k: number): string => b(list[k].toFixed(2));
+      ch.clear();
+      ch.g.appendChild(s('line', { class: 'ax', x1: ch.sx(p), x2: ch.sx(p), y1: ch.sy(0), y2: ch.sy(3.5) }));
+      // drawn only as far as the slider has been dragged, so the answer is not given away
+      const upTo = (list: number[]): Pt[] => list.slice(0, p + 1).map((v, i) => [i, v]);
+      ch.line(upTo(old), 'ln2');
+      ch.line(upTo(ship));
+      ch.dot(p, old[p], 4);
+      ch.dot(p, ship[p], 4);
+      set(
+        st,
+        h('div', h('b', ship[p].toFixed(2)), h('span', 'ship stories, solid')),
+        h('div', h('b', old[p].toFixed(2)), h('span', 'old library, dashed')),
+      );
+      if (!ready) return f.say('Training three copies…');
+      const passes = b(p) + (p === 1 ? ' pass' : ' passes');
+      let text: string;
+      if (p === 0) text = `Before any fine-tuning: ship loss ${L(ship, 0)}, old library ${L(old, 0)}.`;
+      else if (rate === 0.005)
+        text =
+          p <= 10
+            ? `After ${passes} the ship loss is ${L(ship, p)}. The old library has already slipped from ${old[0].toFixed(2)} to ${L(old, p)}.`
+            : `From pass ${b(10)} on, the ship loss barely moves (${L(ship, 10)}, now ${L(ship, p)}). The old library went from ${L(old, 10)} to ${L(old, p)}. These passes cost knowledge and bought almost nothing.`;
+      else if (rate === 0.001)
+        text =
+          p === PASSES
+            ? `A small step needs all ${b(p)} passes to reach ${L(ship, p)}, and the old library still slips to ${L(old, p)}. Going slowly does not protect what the model knew. Mixing in old stories does.`
+            : `A small step, after ${passes}: ship loss ${L(ship, p)}, old library ${L(old, p)}.`;
+      else
+        text =
+          p < 10
+            ? `A large step, after ${passes}: ship loss ${L(ship, p)}, and the old library is already at ${L(old, p)}.`
+            : `A large step learns the ship in ${b(2)} passes (${L(ship, 2)}) and wrecks the old library as fast: ${L(old, 2)} already, ${L(old, 10)} by pass 10.`;
+      f.say(text);
+    };
+
+    const sl = UI.slider({
+      label: 'Passes over the ship stories',
+      min: 0,
+      max: PASSES,
+      step: 1,
+      value: 0,
+      on: (v) => {
+        p = v;
+        draw();
+      },
+    });
+    const input = sl.el.querySelector('input')!;
+    /** one more pass of each of the three runs; false once they are all done */
+    const work = (): boolean => [...runs.values()].map((r) => r.pass()).some(Boolean);
+    const finish = (): void => {
+      while (work());
+      ready = true;
+      input.disabled = false;
+      draw();
+    };
+
+    UI.add(f.body, [
+      h(
+        'div.stack',
+        UI.chips<Rate>(
+          RATES,
+          rate,
+          (v) => {
+            rate = v;
+            draw();
+          },
+          { label: 'Step size' },
+        ),
+        sl.el,
+      ),
+    ]);
+    UI.add(f.side, [h('div.pad', ch.el), st]);
+    draw();
+    if (!UI.motion()) return finish();
+    input.disabled = true;
+    const loop = UI.loop(host, () => {
+      if (work()) return true;
+      finish();
+      return false;
+    });
+    // shortcut: leaving mid-run finishes the rest in one go (about a second), since a figure is built only once
+    loop.stopped = finish;
   },
 
   /* Train a real plug-in of the chosen rank on the ship stories, and compare the ranks tried so far. */

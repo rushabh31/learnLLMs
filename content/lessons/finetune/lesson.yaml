@@ -17,6 +17,13 @@ body:
       frozen and trains two thin strips beside it. Multiplied together, the strips make a table-sized
       correction out of very few numbers.
   - visual: lora
+  - heading: How long, and how hard?
+  - text: "Fine-tuning has two dials that matter most. One is the step size from [Learning](#learn). The other is how
+      many times the model reads the small set from start to finish. One full read is a **pass**. Which is worse: too
+      few passes, or too many? Decide, then drag."
+  - visual: ft-dials
+  - text: A plug-in works even on a model whose numbers have been stored roughly, to save space. The rough tables stay
+      frozen and only the plug-in learns. [Shrinking](#shrink) does it later in the course.
 takeaway: Fine-tuning is the same nudging, on a small focused set, starting from a pretrained model. It is
   cheap and powerful, and it can overwrite what the model knew.
 recap:
@@ -63,6 +70,16 @@ more:
           single graphics card. The plug-ins are a few megabytes and sit on top of a model of many gigabytes."
       - text: The forgetting you saw has a name, **catastrophic forgetting**, and mixing in older data is one of the
           standard cures.
+      - heading: The dials of a plug-in
+      - text: "A real plug-in has dials of its own. One is its rank. Another is a scale: the
+          [LoRA paper](https://arxiv.org/abs/2106.09685) multiplies the plug-in’s correction by α / r, where r is the
+          rank and α is a number you pick. Ours has no such scale."
+      - text: "The third is which tables get a plug-in. Ours sits on the output table only. The paper puts them on the
+          attention tables, and reports that in its tests on GPT-3 the question and hand-over tables together worked
+          best overall."
+      - text: "[QLoRA](https://arxiv.org/abs/2305.14314) goes one step further: the big model is frozen and stored with
+          4 bits for each number, and only LoRA plug-ins train. [Shrinking](#shrink) trains a plug-in on a 4-bit copy
+          of our model."
 check:
   question: After fine-tuning only on ship stories, the model forgot where dogs sit. What is a good fix?
   options:

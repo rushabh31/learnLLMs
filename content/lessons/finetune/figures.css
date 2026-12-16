@@ -1,0 +1,11 @@
+/* Figures added to the lesson "Fine-tuning". Every rule is scoped to one figure. */
+
+[data-fig='ft-dials'] .stack {
+  gap: 8px;
+}
+[data-fig='ft-dials'] .fig-side .pad {
+  padding: 6px;
+}
+[data-fig='ft-dials'] .stat {
+  margin-top: 6px;
+}
