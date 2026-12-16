@@ -196,7 +196,7 @@ test.describe('the top bar and the papers', () => {
     await open(page, L);
     await expect(tab(page, 'Course')).toHaveAttribute('aria-current', 'true');
     await tab(page, 'Papers').click();
-    await open(page, 'papers');
+    await page.locator('#papers.on').waitFor();
     expect(new URL(page.url()).pathname).toBe('/papers/');
     await expect(tab(page, 'Papers')).toHaveAttribute('aria-current', 'page');
     for (const sel of ['#menu-btn', '#bar-mid', '#segs']) await expect(page.locator(sel)).toBeHidden();
