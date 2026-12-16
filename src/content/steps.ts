@@ -12,6 +12,8 @@ export type StepKind = 'intro' | 'body' | 'take' | 'more' | 'check';
 export interface Step {
   kind: StepKind;
   optional: boolean;
+  /** which depth walks the step: 1 the lesson itself, 2 a `more:` section, 3 the `advanced: true` section */
+  level: 1 | 2 | 3;
   /** title of the `more:` section an optional step belongs to, or of the part of a paper a step is in */
   label?: string;
   /** the section is marked `advanced: true`: Continue from the other optional steps walks past it */
@@ -93,25 +95,30 @@ function split(body: readonly Block[], lesson?: Lesson, course?: Outline): Cut[]
 }
 
 export function toSteps(lesson: Lesson, course: Outline): Step[] {
-  const steps: Step[] = [{ kind: 'intro', optional: false, text: [] }];
-  for (const c of split(lesson.body, lesson, course)) steps.push({ kind: 'body', optional: false, ...c });
+  const steps: Step[] = [{ kind: 'intro', optional: false, level: 1, text: [] }];
+  for (const c of split(lesson.body, lesson, course)) steps.push({ kind: 'body', optional: false, level: 1, ...c });
   // the take step also holds the links into the optional steps, so it exists whenever they do
-  if (lesson.takeaway || lesson.more.length) steps.push({ kind: 'take', optional: false, text: [] });
-  for (const m of lesson.more)
-    for (const c of split(m.body, lesson, course))
-      steps.push({ kind: 'more', optional: true, label: m.title, ...(m.advanced ? { deep: true } : {}), ...c });
-  if (lesson.check) steps.push({ kind: 'check', optional: false, text: [] });
+  if (lesson.takeaway || lesson.more.length) steps.push({ kind: 'take', optional: false, level: 1, text: [] });
+  for (const m of lesson.more) for (const c of split(m.body, lesson, course)) steps.push(deeper(m, c));
+  if (lesson.check) steps.push({ kind: 'check', optional: false, level: 1, text: [] });
   return steps;
 }
 
+const deeper = (m: Lesson['more'][number], c: Cut): Step => ({
+  kind: 'more',
+  optional: true,
+  label: m.title,
+  ...(m.advanced ? { deep: true, level: 3 } : { level: 2 }),
+  ...c,
+});
+
 /** A paper as steps: the opening, its six parts in order (each screen labelled with its part), then the same ending as a lesson. */
 export function toPaperSteps(paper: Paper): Step[] {
-  const steps: Step[] = [{ kind: 'intro', optional: false, text: [] }];
-  for (const k of SECTIONS) for (const c of split(paper[k])) steps.push({ kind: 'body', optional: false, label: SECTION_TITLES[k], ...c });
-  steps.push({ kind: 'take', optional: false, text: [] });
-  for (const m of paper.more)
-    for (const c of split(m.body))
-      steps.push({ kind: 'more', optional: true, label: m.title, ...(m.advanced ? { deep: true } : {}), ...c });
-  steps.push({ kind: 'check', optional: false, text: [] });
+  const steps: Step[] = [{ kind: 'intro', optional: false, level: 1, text: [] }];
+  for (const k of SECTIONS)
+    for (const c of split(paper[k])) steps.push({ kind: 'body', optional: false, level: 1, label: SECTION_TITLES[k], ...c });
+  steps.push({ kind: 'take', optional: false, level: 1, text: [] });
+  for (const m of paper.more) for (const c of split(m.body)) steps.push(deeper(m, c));
+  steps.push({ kind: 'check', optional: false, level: 1, text: [] });
   return steps;
 }

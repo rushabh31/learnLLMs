@@ -9,13 +9,15 @@ import { loadCourse } from '../../src/content/load';
 const loaded = loadCourse(process.cwd()).course;
 if (!loaded) throw new Error('content has errors: run `npm run content:check`');
 export const course = loaded;
+/** `E2E_ONLY=shrink,calibrate` walks only the named pages, for work on a few lessons. */
+const only = process.env.E2E_ONLY?.split(',');
 /** Every page of the site, by the id of its view: the start, each lesson, the list of papers, each paper. */
 export const pages = [
   'home',
   ...course.lessons.map((l) => l.id),
   ...(course.papersPage ? ['papers'] : []),
   ...course.papers.map((p) => p.id),
-];
+].filter((id) => !only || only.includes(id));
 /** Pages that are one screen and have no pager. */
 export const single = (id: string): boolean => id === 'home' || id === 'papers';
 

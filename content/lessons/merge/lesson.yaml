@@ -1,0 +1,19 @@
+# Lesson: Merging
+# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+
+title: Merging
+subtitle: Two models into one
+heading: Merging
+lead: This lesson is being written.
+focus: merge models
+needs: [finetune]
+body:
+  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
+takeaway: This lesson is being written.
+check:
+  question: Which sentence does every lesson in this course start from?
+  options:
+    - The dog ate the bone
+    - The cat sat on the ___
+  answer: 2
+  why: One sentence carries the whole course.

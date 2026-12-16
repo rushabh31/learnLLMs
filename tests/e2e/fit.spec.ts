@@ -5,6 +5,7 @@
  * FIT_FIGS=0 leaves the figures themselves out (the walk still passes through them).
  */
 import { expect, test, type Page } from '@playwright/test';
+import { trackOf } from '../../src/content/load';
 import { course, exercise, FIGS, open, pages, press, screenKey, settle, single, walk } from './walk';
 
 /** Figures allowed to scroll inside their tray, as `lesson/figure`, and only on this project. Keep it short; the test fails above 4. */
@@ -290,9 +291,20 @@ test('fit home: the lesson list and the About panel', async ({ page }) => {
   for (const opener of [page.locator('#menu-btn'), page.locator('#home [data-open-toc]')]) {
     await opener.click();
     await settle(page);
-    await fits('#toc');
-    for (const l of course.lessons) await expect(page.locator(`#toc a[data-id="${l.id}"]`)).toBeInViewport({ ratio: 1 });
     await expect(page.locator('#toc .toc-close')).toBeFocused();
+    // one track at a time: every lesson of the chosen track is on screen
+    const tabs = page.locator('#toc [role="tab"]');
+    const tracks = [...new Set(course.lessons.map((l) => trackOf(course.meta, l.part)))];
+    expect(await tabs.count()).toBe(tracks.length > 1 ? tracks.length : 0);
+    for (const [k, track] of tracks.entries()) {
+      if (tracks.length > 1) await tabs.nth(k).click();
+      await fits('#toc');
+      for (const l of course.lessons) {
+        const row = page.locator(`#toc a[data-id="${l.id}"]`);
+        if (trackOf(course.meta, l.part) === track) await expect(row).toBeInViewport({ ratio: 1 });
+        else await expect(row).toBeHidden();
+      }
+    }
     await page.keyboard.press('Escape');
     await expect(page.locator('#toc')).toBeHidden();
     await expect(opener).toBeFocused();
@@ -302,6 +314,13 @@ test('fit home: the lesson list and the About panel', async ({ page }) => {
   await fits('#about');
   await page.keyboard.press('Escape');
   await expect(page.locator('#about')).toBeHidden();
+
+  // the same kind of panel, on a lesson: how deep to read
+  await open(page, course.lessons[0].id);
+  await page.locator('.view.on .pg-depth').click();
+  await fits('#depth');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#depth')).toBeHidden();
 });
 
 test('fit home: with progress saved', async ({ page }, info) => {

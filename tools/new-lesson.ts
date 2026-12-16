@@ -1,12 +1,13 @@
 /**
  * npm run new:lesson -- <id> --title "Short title" [--part 3] [--after <lesson-id>]
  *
- * Makes content/lessons/<id>/ with a starter lesson.yaml and visuals.ts, and adds the lesson to content/course.yaml.
+ * Makes content/lessons/<id>/ with a starter lesson.yaml, visuals.ts and figures.css, an empty tests/unit/lessons/<id>.test.ts,
+ * and adds the lesson to content/course.yaml.
  * Without --part or --after the lesson goes at the end of the last part.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { args, fail, find, lessonDir, lessonsOf, readCourse, validId, writeCourse } from './lib';
+import { args, fail, find, lessonDir, lessonsOf, readCourse, testFile, validId, writeCourse } from './lib';
 
 const { words, opt } = args();
 const id = words[0];
@@ -68,6 +69,7 @@ import * as LM from '@/model/engine';
 import { UI, h } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model } from '@/visuals/shared';
+import './figures.css';
 
 export default defineVisuals({
   '${visual}': (host) => {
@@ -101,8 +103,25 @@ export default defineVisuals({
 mkdirSync(lessonDir(id), { recursive: true });
 writeFileSync(join(lessonDir(id), 'lesson.yaml'), yaml);
 writeFileSync(join(lessonDir(id), 'visuals.ts'), ts);
+writeFileSync(
+  join(lessonDir(id), 'figures.css'),
+  `/* Styles of this lesson's figures, loaded only with them. Scope every rule by [data-fig='${id}-...']. Limit: 2 kB gzipped. */\n`,
+);
+if (!existsSync(testFile(id))) {
+  mkdirSync(join(testFile(id), '..'), { recursive: true });
+  writeFileSync(
+    testFile(id),
+    `/** The numbers the lesson "${id}" quotes about our model, and the formulas of its advanced section. */
+import { it } from 'vitest';
+
+it.todo('pin every number the prose quotes, computed through content/lessons/${id}/recipe.ts');
+`,
+  );
+}
 lessonsOf(parts[part]).items.splice(at, 0, doc.createNode(id));
 writeCourse(doc);
 
-console.log(`Made content/lessons/${id}/ (lesson.yaml, visuals.ts) and added "${id}" to part ${part + 1} of content/course.yaml.`);
+console.log(
+  `Made content/lessons/${id}/ (lesson.yaml, visuals.ts, figures.css), tests/unit/lessons/${id}.test.ts and added "${id}" to part ${part + 1} of content/course.yaml.`,
+);
 console.log('Next: write the lesson in lesson.yaml, then run "npm run dev" to see it and "npm run content:check" to check it.');

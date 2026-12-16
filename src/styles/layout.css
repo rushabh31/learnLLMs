@@ -254,6 +254,9 @@ html:not(.js) .bar {
   background: var(--line2);
   transition: background-color 0.3s;
 }
+.segs i[data-track] {
+  margin-left: 5px;
+}
 .segs i.done {
   background: var(--fill);
 }
@@ -269,13 +272,13 @@ html:not(.js) .bar {
   height: calc(var(--pager) + env(safe-area-inset-bottom));
   padding: 0 max(var(--gut), calc((100% - 1120px) / 2)) env(safe-area-inset-bottom);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   background: var(--paper);
   border-top: 1px solid var(--line2);
 }
-html:not(.js) .pager {
+html:not(.js) :is(.pager, .depth-pop) {
   display: none;
 }
 .pager .btn {
@@ -323,14 +326,87 @@ html:not(.js) .pager {
     translate: 0 -4px;
   }
 }
+/* the depth button: three bars, as many filled as the depth, and its name where there is room */
+.pg-depth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: 600 13.5px/1 var(--body);
+  color: var(--ink2);
+}
+.pg-depth.fresh {
+  animation: hint 1.6s var(--ease) 0.6s 3;
+}
+.pg-depth i {
+  display: flex;
+  gap: 2px;
+}
+.pg-depth b {
+  width: 4px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.pg-depth[data-depth='1'] b:first-child,
+.pg-depth[data-depth='2'] b:not(:last-child),
+.pg-depth[data-depth='3'] b {
+  background: var(--deep);
+}
+@media (max-width: 419px) {
+  .pg-depth {
+    width: 44px;
+    padding: 0;
+  }
+  .pg-depth span {
+    display: none;
+  }
+}
+.depth-opts {
+  display: grid;
+  gap: 6px;
+}
+.depth-opts button {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 7px 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  line-height: 1.25;
+}
+.depth-opts button[aria-checked='true'] {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+}
+.depth-opts span,
+.depth-note {
+  font-size: 13.5px;
+}
+/* One mark per step on the path. The marks and the space between them shrink to stay in one row (--n marks,
+   --p of them starting a part of a paper); only when even 3px marks cannot, they wrap. */
 .pg-pos {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 5px;
+  row-gap: 3px;
+  --gm: 3px;
+  --pm: 5px;
 }
 .pg-pos i {
-  width: 7px;
+  --room: calc(100cqi - 20px - var(--p, 0) * var(--pm));
+  --g: clamp(1px, var(--room) / (var(--n) - 1) - 3px, var(--gm));
+  width: clamp(3px, var(--room) / (var(--n) - 1) - var(--g), 7px);
+  margin-inline: calc(var(--g) / 2);
   height: 7px;
   border-radius: 999px;
   background: var(--line);
@@ -338,11 +414,20 @@ html:not(.js) .pager {
     width 0.3s var(--ease),
     background-color 0.3s;
 }
+.pg-pos i[data-part] {
+  margin-left: calc(var(--g) / 2 + var(--pm));
+}
+@media (max-width: 419px) {
+  .pg-pos {
+    --gm: 2px;
+    --pm: 1px;
+  }
+}
 .pg-pos i.done {
   background: var(--fill);
 }
 .pg-pos i.on {
-  width: 22px;
+  width: 16px;
   background: var(--mark);
   box-shadow: 0 0 0 0.5px var(--line);
 }
@@ -907,6 +992,27 @@ html:not(.js) .deeper {
   font-weight: 600;
   color: var(--deep);
 }
+.toc-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+.toc-tabs button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: 600 14.5px/1 var(--body);
+  color: var(--ink2);
+}
+.toc-tabs button[aria-selected='true'] {
+  background: var(--lav);
+  color: var(--ink);
+}
 .toc-close {
   display: grid;
   place-items: center;
@@ -1310,6 +1416,13 @@ html:not(.js) .home .step-fig {
 .noscript-list a {
   color: var(--deep);
 }
+.noscript-h {
+  margin-top: 28px;
+  font-size: 22px;
+}
+.noscript-h + .noscript-list {
+  margin-top: 12px;
+}
 
 /* ---------- papers ---------- */
 /* the list of papers: one screen, never scrolled; checkPapersPage in load.ts limits how much it may hold */
@@ -1500,27 +1613,6 @@ html:not(.js) .shelf {
   text-underline-offset: 0.18em;
   text-decoration-thickness: 1px;
 }
-/* one segment per step, grouped by part */
-.paper .pg-pos {
-  flex-wrap: nowrap;
-  gap: 3px;
-}
-.paper .pg-pos i {
-  flex: 0 1 7px;
-  min-width: 3px;
-  width: auto;
-}
-.paper .pg-pos i.on {
-  flex: 0 0 16px;
-}
-.paper .pg-pos i[data-part] {
-  margin-left: 5px;
-}
-@media (max-width: 379px) {
-  .paper .pg-pos i[data-part] {
-    margin-left: 3px;
-  }
-}
 /* six parts wrap on a phone, where a dash would be left hanging at the end of a line */
 @media (max-width: 559px) {
   .paper .map {
@@ -1534,8 +1626,6 @@ html:not(.js) .shelf {
   font-size: 13.5px;
   line-height: 1.3;
   color: var(--ink2);
-}
-.paper .needs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

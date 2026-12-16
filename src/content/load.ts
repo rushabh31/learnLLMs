@@ -7,6 +7,7 @@ import { join, relative } from 'node:path';
 import { parse as parseYaml, YAMLParseError } from 'yaml';
 import type { z } from 'zod';
 import * as LM from '../model/engine';
+import { toPaperSteps, toSteps } from './steps';
 import {
   courseSchema,
   homeSchema,
@@ -97,6 +98,57 @@ export function visualsIn(blocks: readonly Block[]): Extract<Block, { type: 'vis
 
 type Problem = Omit<Issue, 'file'>;
 
+/** The most screens a page can have: the pager draws one mark for each, in one row on a 390px phone. */
+export const MAX_STEPS = 24;
+/** A paper's six parts are all on the main path and cannot be split over two pages, so it gets a little more. */
+export const MAX_PAPER_STEPS = 28;
+/** What one tab of the lesson list can show on a phone without scrolling. */
+export const TRACK_LESSONS = 16;
+export const TRACK_PARTS = 5;
+
+/** The track a part belongs to. A course without `tracks` is one track with no name. */
+export const trackOf = (meta: CourseFile, part: number): string => meta.parts[part].track ?? meta.tracks?.[0] ?? '';
+
+/** What can be wrong with the tracks of course.yaml. */
+export function checkTracks(meta: CourseFile): Problem[] {
+  const problems: Problem[] = [];
+  const error = (message: string): void => void problems.push({ level: 'error', message });
+  const tracks = meta.tracks ?? [''];
+  const seen: string[] = [];
+  meta.parts.forEach((part, pi) => {
+    if (part.track && !meta.tracks?.includes(part.track)) error(`part ${pi + 1}: there is no track "${part.track}" in tracks`);
+    const t = trackOf(meta, pi);
+    if (t === seen.at(-1)) return;
+    if (seen.includes(t)) error(`part ${pi + 1}: the parts of the track "${t}" must be next to each other`);
+    seen.push(t);
+  });
+  if (seen.join('\n') !== tracks.filter((t) => seen.includes(t)).join('\n')) error('the parts are not in the order of tracks');
+  for (const t of tracks) {
+    const parts = meta.parts.filter((_, pi) => trackOf(meta, pi) === t);
+    const lessons = parts.reduce((n, p) => n + p.lessons.length, 0);
+    const name = t ? `the track "${t}"` : 'the course';
+    if (!parts.length) error(`${name} has no parts`);
+    if (lessons > TRACK_LESSONS)
+      error(`${name} has ${lessons} lessons; ${TRACK_LESSONS} is what the lesson list can show on a phone without scrolling`);
+    if (parts.length > TRACK_PARTS)
+      error(`${name} has ${parts.length} parts; ${TRACK_PARTS} is what the lesson list can show on a phone without scrolling`);
+  }
+  return problems;
+}
+
+/** What can be wrong with the sections and the length of one lesson. `earlier` holds the ids of the lessons before it. */
+export function checkLesson(lesson: Lesson, course: Pick<Course, 'meta' | 'lessons'>, earlier: ReadonlySet<string>): Problem[] {
+  const problems: Problem[] = [];
+  const error = (message: string): void => void problems.push({ level: 'error', message });
+  for (const n of lesson.needs) if (!earlier.has(n)) error(`needs: "${n}" is not a lesson that comes before this one`);
+  if (lesson.more.length > 3) error(`more: this lesson has ${lesson.more.length} sections; three is the most`);
+  if (lesson.more.filter((m) => m.advanced).length > 1) error('more: only one section of a lesson can be `advanced: true`');
+  const n = toSteps(lesson, course).length;
+  if (n > MAX_STEPS)
+    error(`this lesson has ${n} screens; ${MAX_STEPS} is the most the pager can mark on a phone. Shorten a section or split the lesson`);
+  return problems;
+}
+
 const schemaProblems = (e: z.ZodError): Problem[] =>
   e.issues.map((i) => ({ level: 'error', message: `${i.path.length ? i.path.join('.') + ': ' : ''}${i.message}` }));
 
@@ -117,6 +169,9 @@ export function checkPaper(
   const warn = (message: string): void => void problems.push({ level: 'warning', message });
 
   const all = paperBlocks(data);
+  const screens = toPaperSteps({ ...data, id: '', dir: '' }).length;
+  if (screens > MAX_PAPER_STEPS)
+    error(`this paper has ${screens} screens; ${MAX_PAPER_STEPS} is the most the pager can mark on a phone. Shorten a section`);
   for (const b of all) {
     if (b.type === 'recap' || b.type === 'quiz') error(`a paper cannot hold a ${b.type} block`);
     if (b.type === 'visual' && !visuals[b.name]) error(`visual "${b.name}" is not defined in any visuals.ts`);
@@ -290,8 +345,12 @@ export function loadCourse(root: string): LoadResult {
       if (!listed.has(d))
         warn(join(lessonsDir, d), `folder is not listed in content/course.yaml, so this lesson is not part of the course`);
     }
+    for (const p of checkTracks(meta)) error(courseFile, p.message);
     const ids = new Set(lessons.map((l) => l.id));
+    const earlier = new Set<string>();
     for (const l of lessons) {
+      for (const p of checkLesson(l, { meta, lessons }, earlier)) error(join(root, l.dir, 'lesson.yaml'), p.message);
+      earlier.add(l.id);
       for (const b of [...l.body, ...l.more.flatMap((m) => m.body)]) {
         if (b.type === 'quiz' && b.quiz.completes && !ids.has(b.quiz.completes))
           error(join(root, l.dir, 'lesson.yaml'), `quiz.completes: there is no lesson "${b.quiz.completes}"`);
@@ -352,6 +411,8 @@ export function loadCourse(root: string): LoadResult {
   const failed = issues.some((i) => i.level === 'error') || !meta || !home;
   const vars: Record<string, string> = {
     lessons: String(lessons.length),
+    // the lessons after the first track
+    more_lessons: String(meta ? lessons.filter((l) => trackOf(meta, l.part) !== trackOf(meta, 0)).length : 0),
     papers: String(papers.length),
     parts: String(meta?.parts.length ?? 0),
     params: num(new LM.Model(1).n),

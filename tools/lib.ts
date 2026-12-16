@@ -6,6 +6,7 @@ import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq 
 export const ROOT = process.cwd();
 export const COURSE = join(ROOT, 'content/course.yaml');
 export const lessonDir = (id: string): string => join(ROOT, 'content/lessons', id);
+export const testFile = (id: string): string => join(ROOT, 'tests/unit/lessons', `${id}.test.ts`);
 
 export function fail(message: string): never {
   console.error(message);

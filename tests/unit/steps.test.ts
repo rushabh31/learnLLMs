@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadCourse, type Lesson } from '../../src/content/load';
+import { loadCourse, MAX_PAPER_STEPS, MAX_STEPS, type Lesson } from '../../src/content/load';
 import { fillPage, renderCourse } from '../../src/content/render';
 import { SECTIONS, SECTION_TITLES, type Block } from '../../src/content/schema';
 import { toPaperSteps, toSteps, type Step } from '../../src/content/steps';
@@ -13,6 +13,7 @@ const lesson = (body: Block[], more: Lesson['more'] = []): Lesson => ({
   n: 3,
   part: 1,
   focus: null,
+  needs: [],
   dir: '',
   title: 'T',
   subtitle: 'S',
@@ -103,6 +104,15 @@ describe('toSteps', () => {
     expect(steps.filter((s) => s.kind === 'more').map((s) => !!s.deep)).toEqual([false, true, true, false]);
   });
 
+  it('gives every step its depth: the lesson 1, a more section 2, the advanced one 3', () => {
+    const more = [
+      { title: 'Gently', body: [text(10)] },
+      { title: 'In full', advanced: true, body: [text(10), heading, text(10)] },
+      { title: 'Real', body: [text(10)] },
+    ];
+    expect(toSteps(lesson([text(10)], more), course).map((s) => s.level)).toEqual([1, 1, 1, 2, 3, 3, 2, 1]);
+  });
+
   it('leaves out the take and check steps a lesson does not have', () => {
     const bare = { ...lesson([text(10)]), takeaway: undefined, check: undefined };
     expect(toSteps(bare, course).map((s) => s.kind)).toEqual(['intro', 'body']);
@@ -169,6 +179,34 @@ describe('the rendered steps', () => {
       const recaps = steps.filter((s) => s.solo?.type === 'recap').length;
       expect(placed.length, l.id).toBe(source.length + recaps);
     }
+  });
+
+  it('gives the steps of a real lesson their depth', () => {
+    const choose = real.lessons.find((l) => l.id === 'choose')!;
+    const levelOf = new Map(toSteps(choose, real).map((s) => [s.kind === 'more' ? s.label : 'main', s.level]));
+    expect(levelOf.get('main')).toBe(1);
+    expect(levelOf.get('The maths, gently')).toBe(2);
+    expect(levelOf.get('The maths, in full')).toBe(3);
+    expect(levelOf.get('In real LLMs')).toBe(2);
+    for (const s of toSteps(choose, real)) expect(s.level === 1).toBe(!s.optional);
+  });
+
+  it('writes the depth on every step, and its name above every deeper one', () => {
+    const view = viewOf('lessons/choose/');
+    expect(view.match(/data-level="[123]"/g)).toHaveLength(
+      toSteps(
+        real.lessons.find((l) => l.id === 'choose')!,
+        real,
+      ).length,
+    );
+    expect(view).toContain('Closer · The maths, gently');
+    expect(view).toContain('In full · The maths, in full');
+    expect(html).not.toContain('Optional ·');
+  });
+
+  it('keeps every page short enough for the pager to mark', () => {
+    for (const l of real.lessons) expect(toSteps(l, real).length, l.id).toBeLessThanOrEqual(MAX_STEPS);
+    for (const p of real.papers) expect(toPaperSteps(p).length, p.id).toBeLessThanOrEqual(MAX_PAPER_STEPS);
   });
 
   it('gives every step a number and every lesson a pager', () => {

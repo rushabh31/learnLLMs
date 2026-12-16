@@ -1,0 +1,19 @@
+# Lesson: Making pictures
+# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+
+title: Making pictures
+subtitle: From noise to an image
+heading: Making pictures
+lead: This lesson is being written.
+focus: make pictures
+needs: [see]
+body:
+  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
+takeaway: This lesson is being written.
+check:
+  question: Which sentence does every lesson in this course start from?
+  options:
+    - The dog ate the bone
+    - The cat sat on the ___
+  answer: 2
+  why: One sentence carries the whole course.

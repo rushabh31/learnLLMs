@@ -79,8 +79,27 @@ function done(id: string): void {
 /** what to give the focus back to when the list closes */
 let opener: HTMLElement | null = null;
 
+/** The list shows one track at a time, behind tabs. A course with one track has none. */
+const tabs = toc ? $$('[role="tab"]', toc) : [];
+
+function selectTrack(tab: HTMLElement | undefined): void {
+  if (!tab) return;
+  for (const t of tabs) {
+    t.setAttribute('aria-selected', String(t === tab));
+    t.tabIndex = t === tab ? 0 : -1;
+    const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+    if (panel) panel.hidden = t !== tab;
+  }
+}
+
 function openToc(open: boolean, from: HTMLElement | null = menuBtn): void {
   const was = toc?.classList.contains('open');
+  if (open && toc) {
+    // it opens on the track of this lesson, or of the one that is up next
+    const id = byId.has(current) ? current : nextUp()?.id;
+    const track = id ? $(`a[data-id="${id}"]`, toc)?.closest('.toc-track')?.id : undefined;
+    selectTrack(tabs.find((t) => t.getAttribute('aria-controls') === track) ?? tabs[0]);
+  }
   toc?.classList.toggle('open', open);
   menuBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
   document.documentElement.classList.toggle('toc-open', open);
@@ -151,7 +170,19 @@ export function start(): void {
   menuBtn?.addEventListener('click', () => openToc(!toc?.classList.contains('open')));
   $$('[data-open-toc]').forEach((b) => b.addEventListener('click', () => openToc(true, b)));
   toc?.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('a, .toc-close')) openToc(false);
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest('a, .toc-close')) openToc(false);
+    const tab = e.target.closest<HTMLElement>('[role="tab"]');
+    if (tab) selectTrack(tab);
+  });
+  toc?.addEventListener('keydown', (e) => {
+    const at = tabs.indexOf(e.target as HTMLElement);
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (at < 0 || !step) return;
+    e.preventDefault();
+    const tab = tabs[(at + step + tabs.length) % tabs.length];
+    selectTrack(tab);
+    tab.focus();
   });
   // on wide screens the list is a panel; a click on the dimmed page around it lands on <html>
   document.addEventListener('click', (e) => {

@@ -6,7 +6,8 @@ heading: How a machine learns to ==finish your sentence==
 lead: "Every large language model, from the first GPT to the assistants of today, does one thing: **it guesses
   the next word**. This course opens that machine with a single sentence and a real, tiny model that runs
   right here on your screen."
-about: No maths needed to start. It is there, gently, whenever you want it.
+about: "No maths needed to start. It is there, gently, whenever you want it. Every lesson can be read at three
+  depths. The button beside Back chooses: the idea, a closer look, or the formulas in full."
 start_label: Start lesson 1
 facts:
   - value: "{{params}}"
@@ -20,7 +21,7 @@ demo:
   visual: home-demo
 journey:
   heading: The journey
-  text: Five parts. Each lesson builds on the last, and all of them use the same sentence about the same cat.
+  text: "{{parts}} parts. Each lesson builds on the last, and all of them use the same sentence about the same cat."
 colophon: "The small model on this page is real: one transformer block with {{params}} numbers, trained on {{sentences}} tiny
   sentences, running in your browser. Figures marked **Real model** read their values from it as you play.
   Figures marked **Illustration** are simplified drawings of things too large to run on a phone. Facts about

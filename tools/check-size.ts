@@ -55,6 +55,13 @@ if (styles) {
   );
 } else report(false, 'stylesheet: dist/index.html has no <link rel="stylesheet" href="./...">');
 
+// a lesson's (or a paper's) own code and styles, downloaded when its first figure is shown
+for (const [what, re, maxKb] of [
+  ['figure code', /(^|[/\\])visuals-[^/\\]*\.js$/, 12],
+  ['figure styles', /(^|[/\\])visuals-[^/\\]*\.css$/, 2],
+] as const)
+  for (const f of files.filter((x) => re.test(x)).sort()) limit(what, f, maxKb);
+
 const loose = files.filter((f) => /(^|[/\\])newsreader-italic-wordmark[^/\\]*$/.test(f));
 report(
   loose.length === 0,

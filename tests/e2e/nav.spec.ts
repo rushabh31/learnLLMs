@@ -103,6 +103,196 @@ test('an advanced section is opened only by its own link', async ({ page }) => {
   expect(seen.size).toBe(await deep.count());
 });
 
+test.describe('the three depths', () => {
+  const id = 'choose';
+  const choose = async (page: Page, depth: 1 | 2 | 3): Promise<void> => {
+    await page.locator('.view.on .pg-depth').click();
+    await page.locator(`#depth [data-depth="${depth}"]`).click();
+    await expect(page.locator('#depth')).toBeHidden();
+  };
+  /** the numbers of the steps of a page whose level passes `keep` */
+  const numbers = (page: Page, keep: (level: number) => boolean): Promise<number[]> =>
+    page
+      .locator('.view.on .step')
+      .evaluateAll((els) => els.map((e) => [Number(e.getAttribute('data-step')), Number(e.getAttribute('data-level'))]))
+      .then((all) => all.filter(([, lv]) => keep(lv)).map(([n]) => n));
+  /** press Continue from the first step to the check, and return the steps that were shown */
+  const walkPath = async (page: Page, page_id: string): Promise<number[]> => {
+    await open(page, `${page_id}/1`);
+    const seen: number[] = [];
+    for (let k = 0; k < 80; k++) {
+      const step = page.locator('.view.on .step.on');
+      const n = Number(await step.getAttribute('data-step'));
+      if (seen.at(-1) !== n) seen.push(n);
+      if ((await step.getAttribute('data-kind')) === 'check') break;
+      await press(page, 'next');
+    }
+    return seen;
+  };
+
+  test('at Idea, the default, Continue walks the lesson itself', async ({ page }) => {
+    await open(page, id);
+    await expect(page.locator(`#${id} .pg-depth`)).toHaveAccessibleName('Depth: Idea');
+    expect(await walkPath(page, id)).toEqual(await numbers(page, (lv) => lv === 1));
+  });
+
+  test('at Closer, Continue from “In one line” opens the gentle steps and reaches the check without an advanced step', async ({ page }) => {
+    await open(page, id);
+    await choose(page, 2);
+    const take = Number(await page.locator(`#${id} .step[data-kind="take"]`).getAttribute('data-step'));
+    await open(page, `${id}/${take}`);
+    await press(page, 'next');
+    await expect(page.locator(`#${id} .step.on .opt`)).toHaveText('Closer · The maths, gently');
+    const path = await walkPath(page, id);
+    expect(path).toEqual(await numbers(page, (lv) => lv <= 2));
+    expect(path.length).toBeLessThan(await page.locator(`#${id} .step`).count());
+  });
+
+  test('at In full, Continue passes every step in order', async ({ page }) => {
+    await open(page, id);
+    await choose(page, 3);
+    expect(await walkPath(page, id)).toEqual(await numbers(page, () => true));
+  });
+
+  test('changing the depth keeps the reader on the step, redraws the marks and says so', async ({ page }) => {
+    await open(page, `${id}/2`);
+    const all = await page.locator(`#${id} .step`).count();
+    const main = (await numbers(page, (lv) => lv === 1)).length;
+    await expect(page.locator(`#${id} .pg-pos i`)).toHaveCount(main);
+    await choose(page, 3);
+    expect(await screenKey(page)).toBe(`#${id}/2 text`);
+    await expect(page.locator(`#${id} .pg-pos i`)).toHaveCount(all);
+    await expect(page.locator(`#${id} .pg-n`)).toHaveText(`Depth: In full. Step 2 of ${all}`);
+    await choose(page, 1);
+    await expect(page.locator(`#${id} .pg-pos i`)).toHaveCount(main);
+  });
+
+  test('Back from the first step of a section above the depth returns to “In one line”', async ({ page }) => {
+    await open(page, id);
+    await choose(page, 2);
+    const take = await page.locator(`#${id} .step[data-kind="take"]`).getAttribute('data-step');
+    const first = await page.locator(`#${id} .step[data-deep]`).first().getAttribute('data-step');
+    await open(page, `${id}/${first}`);
+    await expect(page.locator(`#${id} .step.on .opt`)).toHaveText('In full · The maths, in full');
+    await expect(page.locator(`#${id} .pg-n`)).toHaveText('Optional step');
+    await press(page, 'back');
+    expect(await screenKey(page)).toBe(`#${id}/${take} text`);
+  });
+
+  test('the up and down arrows move between the three choices, and Escape closes', async ({ page }) => {
+    await open(page, id);
+    await page.locator(`#${id} .pg-depth`).click();
+    await expect(page.locator('#depth [data-depth="1"]')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#depth [data-depth="2"]')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#depth [data-depth="3"]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#depth')).toBeHidden();
+    expect(await screenKey(page)).toBe(`#${id}/1 text`);
+  });
+
+  test('the choice survives a reload, and holds on another lesson and on a paper', async ({ page }) => {
+    await open(page, id);
+    await choose(page, 3);
+    await page.reload();
+    await settle(page);
+    await expect(page.locator(`#${id} .pg-depth`)).toHaveAccessibleName('Depth: In full');
+    for (const other of [L, ...course.papers.slice(0, 1).map((p) => p.id)]) {
+      await open(page, other);
+      await expect(page.locator(`#${other} .pg-depth`)).toHaveAccessibleName('Depth: In full');
+      await expect(page.locator(`#${other} .pg-pos i`)).toHaveCount(await page.locator(`#${other} .step`).count());
+    }
+  });
+
+  test('a link opens the same step at every depth', async ({ page }) => {
+    await open(page, id);
+    const deep = await page.locator(`#${id} .step[data-deep]`).first().getAttribute('data-step');
+    for (const depth of [1, 2, 3] as const) {
+      await choose(page, depth);
+      await page.goto('about:blank');
+      await open(page, `${id}/${deep}`);
+      expect(await screenKey(page)).toBe(`#${id}/${deep} text`);
+      await expect(page.locator(`#${id} .pg-depth`)).toHaveAttribute('data-depth', String(depth));
+    }
+  });
+
+  test('on a paper at Idea, “What it left open” is on the path', async ({ page }) => {
+    const paper = course.papers[0];
+    test.skip(!paper, 'no papers');
+    await open(page, paper.id);
+    const left = page.locator(`#${paper.id} .step:has(.opt:text-is("What it left open"))`);
+    expect(await left.count()).toBeGreaterThan(0);
+    for (const s of await left.all()) await expect(s).toHaveAttribute('data-level', '1');
+  });
+
+  test('the hint plays on the first visit only', async ({ page }) => {
+    await open(page, id);
+    await expect(page.locator(`#${id} .pg-depth`)).toHaveClass(/fresh/);
+    await page.reload();
+    await settle(page);
+    await expect(page.locator(`#${id} .pg-depth`)).not.toHaveClass(/fresh/);
+  });
+
+  test('at In full the marks of the longest pages are one row on a 390px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    for (const p of [L, ...course.papers.slice(0, 1).map((x) => x.id)]) {
+      await open(page, p);
+      await choose(page, 3);
+      await open(page, `${p}/2`);
+      const res = await page.locator(`#${p} .pg-pos`).evaluate((pos) => ({
+        rows: new Set([...pos.children].map((i) => (i as HTMLElement).offsetTop)).size,
+        over: pos.scrollWidth - pos.clientWidth,
+      }));
+      expect(res, p).toEqual({ rows: 1, over: 0 });
+    }
+  });
+});
+
+test.describe('the lesson list', () => {
+  const tab = (page: Page, name: string) => page.locator('#toc').getByRole('tab', { name });
+
+  test('opens on the track of the lesson that is open', async ({ page }) => {
+    await open(page, L);
+    await page.locator('#menu-btn').click();
+    await expect(tab(page, 'Foundations')).toHaveAttribute('aria-selected', 'true');
+    await open(page, course.lessons.at(-1)!.id);
+    await page.locator('#menu-btn').click();
+    await expect(tab(page, 'Scientist')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(`#toc a[data-id="${course.lessons.at(-1)!.id}"]`)).toBeVisible();
+  });
+
+  test('on the start page it opens on the track of the lesson that is up next', async ({ page }) => {
+    const first = course.lessons.filter((l) => !course.meta.parts[l.part].track);
+    await page.addInitScript(
+      (done) => localStorage.setItem('llmj2', done),
+      JSON.stringify({ done: Object.fromEntries(first.map((l) => [l.id, 1])), last: '' }),
+    );
+    await open(page, 'home');
+    await page.locator('#menu-btn').click();
+    await expect(tab(page, 'Scientist')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('the left and right arrows move between the two tabs', async ({ page }) => {
+    await open(page, L);
+    await page.locator('#menu-btn').click();
+    await tab(page, 'Foundations').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab(page, 'Scientist')).toBeFocused();
+    await expect(tab(page, 'Scientist')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tab(page, 'Foundations')).toHaveAttribute('aria-selected', 'true');
+    expect(await screenKey(page)).toBe(`#${L}/1 text`);
+  });
+
+  test('a lesson that builds on others says so on its first screen', async ({ page }) => {
+    const l = course.lessons.find((x) => x.needs.length)!;
+    await open(page, l.id);
+    for (const id of l.needs) await expect(page.locator(`#${l.id} .needs a[href="../../lessons/${id}/"]`)).toBeVisible();
+  });
+});
+
 test('the last Continue opens the next lesson, the first Back the previous one', async ({ page }) => {
   const i = course.lessons.findIndex((l) => l.id === L);
   const after = course.lessons[i + 1];
@@ -374,6 +564,14 @@ test.describe('without JavaScript', () => {
     await expect(page.locator(`#${L} .pager`)).toBeHidden();
     const after = course.lessons[course.lessons.findIndex((l) => l.id === L) + 1];
     await expect(page.locator(`#${L} .noscript-next a`)).toHaveAttribute('href', `../../lessons/${after.id}/`);
+  });
+
+  test('there is no depth button, and every deeper section is in the article under its label', async ({ page }) => {
+    await page.goto(url('choose'));
+    await expect(page.locator('#choose .pg-depth')).toBeHidden();
+    await expect(page.locator('#depth')).toBeHidden();
+    for (const label of ['Closer · The maths, gently', 'In full · The maths, in full', 'Closer · In real LLMs'])
+      await expect(page.locator('#choose .opt', { hasText: label }).first()).toBeVisible();
   });
 
   test('both tabs are links on a lesson and on a paper', async ({ page }) => {

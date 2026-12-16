@@ -4,6 +4,7 @@
  * change the step. How many faces a step has is decided in CSS (--faces in layout.css).
  */
 import { $, $$ } from '../ui/dom';
+import { depth, wireDepth } from './depth';
 import { mountVisuals } from './visuals';
 
 let view: HTMLElement | null = null;
@@ -12,24 +13,24 @@ let onDone: (lessonId: string) => void = () => {};
 const stepsOf = (v: HTMLElement): HTMLElement[] => $$('.step', v);
 const current = (): HTMLElement | null => (view ? $('.step.on', view) : null);
 const faces = (step: HTMLElement): number => (getComputedStyle(step).getPropertyValue('--faces').trim() === '2' ? 2 : 1);
-const main = (step: HTMLElement | undefined): boolean => !!step && !step.hasAttribute('data-optional');
-/** A step of an `advanced: true` section. Only its own "Go deeper" link opens it; the other steps walk past it. */
-const deep = (step: HTMLElement | undefined): boolean => !!step && step.hasAttribute('data-deep');
+/** 1 for the lesson itself, 2 for a "more" section, 3 for the `advanced: true` section. Written into the page at build time. */
+const level = (step: HTMLElement | undefined): number => Number(step?.dataset.level ?? 1);
 const link = (i: number): string => '#' + (i + 1);
 
-/** Point Back and Continue at the right places, and move the dots. */
-function paintPager(v: HTMLElement, step: HTMLElement): void {
+/** Point Back and Continue at the right places, and draw the marks of the path. `said` is announced before the step number. */
+function paintPager(v: HTMLElement, step: HTMLElement, said = ''): void {
   const pager = $('.pager', v);
   if (!pager) return;
   const all = stepsOf(v);
   const i = all.indexOf(step);
-  // from a main step we stay on the main path; from an optional step we take whatever comes next,
-  // except that only an advanced step leads into an advanced step
-  const ok = (s: HTMLElement): boolean => (main(step) ? main(s) : deep(step) || !deep(s));
+  // Continue walks the chosen depth, and as deep as the step it is pressed on: a section opened by its link is read to its end
+  const chosen = depth();
+  const own = level(step);
+  const ok = (s: HTMLElement): boolean => level(s) <= Math.max(chosen, own);
   const next = all.findIndex((s, k) => k > i && ok(s));
-  // Back from the first advanced step returns to the summary it was opened from
-  const first = deep(step) && !deep(all[i - 1]);
-  const prev = all.findLastIndex((s, k) => k < i && (first ? main(s) : ok(s)));
+  // Back from the first step of a section that was opened by its link returns to the summary
+  const first = own > chosen && level(all[i - 1]) < own;
+  const prev = all.findLastIndex((s, k) => k < i && (first ? level(s) === 1 : ok(s)));
   // where the first Back and the last Continue lead was written into the page at build time
   const go = $<HTMLAnchorElement>('.pg-next', pager);
   if (go) {
@@ -40,12 +41,25 @@ function paintPager(v: HTMLElement, step: HTMLElement): void {
   const back = $<HTMLAnchorElement>('.pg-back', pager);
   if (back) back.href = prev >= 0 ? link(prev) : (v.dataset.prev ?? './');
 
-  const path = all.filter(main);
-  // optional steps hang off the "In one line" step, so its dot stays the current one
-  const at = main(step) ? path.indexOf(step) : path.findIndex((s) => s.dataset.kind === 'take');
+  const path = all.filter((s) => level(s) <= chosen);
+  // a step off the path hangs off the "In one line" step, so that mark stays the current one
+  const on = path.includes(step);
+  const at = on ? path.indexOf(step) : path.findIndex((s) => s.dataset.kind === 'take');
+  const pos = $('.pg-pos', pager);
+  if (pos && pos.children.length !== path.length) {
+    pos.replaceChildren(
+      ...path.map((s, k) => {
+        const mark = document.createElement('i');
+        if (k && s.hasAttribute('data-group')) mark.dataset.part = '';
+        return mark;
+      }),
+    );
+    pos.style.setProperty('--n', String(path.length));
+    pos.style.setProperty('--p', String($$('[data-part]', pos).length));
+  }
   $$('.pg-pos i', pager).forEach((dot, k) => (dot.className = k < at ? 'done' : k === at ? 'on' : ''));
   const n = $('.pg-n', pager);
-  if (n) n.textContent = main(step) ? `Step ${at + 1} of ${path.length}` : 'Optional step';
+  if (n) n.textContent = said + (on ? `Step ${at + 1} of ${path.length}` : 'Optional step');
 }
 
 /** Show step `n` (counted from 1, clamped) of a view. Returns the step number actually shown. */
@@ -94,6 +108,11 @@ const KEYS: Record<string, number> = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1
 
 export function wireSteps(done: (lessonId: string) => void): void {
   onDone = done;
+  // a new depth changes the path around the reader, never the step they are on
+  wireDepth((name) => {
+    const step = current();
+    if (view && step) paintPager(view, step, `Depth: ${name}. `);
+  });
 
   document.addEventListener('click', (e) => {
     const a = e.target instanceof Element ? e.target.closest('.pg-next, .pg-back') : null;

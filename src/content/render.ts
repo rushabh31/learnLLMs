@@ -7,7 +7,7 @@
  * the way from each page up to the top of the site ("./", "../" or "../../"), so the site works from any folder.
  */
 import { Marked } from 'marked';
-import type { Course, Lesson, Paper } from './load';
+import { trackOf, type Course, type Lesson, type Paper } from './load';
 import { SECTIONS, SECTION_TITLES, type Block, type Question, type Source } from './schema';
 import { toPaperSteps, toSteps, type Solo, type Step } from './steps';
 
@@ -22,6 +22,13 @@ const ICON = {
   sun: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75" /><path d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M12.6 3.4l-1.25 1.25M4.65 11.35L3.4 12.6" /></svg>',
   moon: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 9.6A5.75 5.75 0 0 1 6.4 2.75a5.75 5.75 0 1 0 6.85 6.85z" /></svg>',
 } as const;
+
+/** The three depths a page can be read at: the name on the pager button, and what it adds. */
+const DEPTHS = [
+  ['Idea', 'Plain words and things to touch.'],
+  ['Closer', 'Adds the gentle maths and how real models do it.'],
+  ['In full', 'Adds the real formulas, with our model’s own numbers.'],
+] as const;
 
 export const ROOT = '%root%';
 /** Where a lesson and a paper live, from the top of the site. */
@@ -113,7 +120,11 @@ export function renderCourse(course: Course): Rendered {
   const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
   const pillText = (l: Lesson): string => `Lesson ${l.n} · ${esc(l.title)}`;
   const lessonOf = (id: string): Lesson => lessons.find((l) => l.id === id)!;
-  const needsOf = (p: Paper): Lesson[] => p.needs.map(lessonOf).sort((a, b) => a.n - b.n);
+  const needsOf = (p: Pick<Paper, 'needs'>): Lesson[] => p.needs.map(lessonOf).sort((a, b) => a.n - b.n);
+  const needsRow = (needs: readonly Lesson[]): string =>
+    needs.length
+      ? `<p class="needs">Easier after ${needs.map((l) => `<a class="pill" href="${ROOT}${lessonPath(l.id)}">${pillText(l)}</a>`).join('')}</p>`
+      : '';
 
   /* ---------- blocks ---------- */
 
@@ -221,39 +232,44 @@ export function renderCourse(course: Course): Rendered {
           return d.check ? question(d.check, d.key, b()) : '';
         default:
           return [
-            s.label ? `<p class="opt">${s.optional ? 'Optional · ' : ''}${inline(s.label)}</p>` : '',
+            s.label ? `<p class="opt">${s.level === 3 ? 'In full · ' : s.level === 2 ? 'Closer · ' : ''}${inline(s.label)}</p>` : '',
             ...s.text.map((x) => block(x, d.lesson, b())),
             s.solo ? block(s.solo, d.lesson, b()) : '',
           ].join('\n');
       }
     };
+    // on a paper the marks are grouped by part: a step that starts a new part says so, for the script that redraws them
+    const starts = (s: Step, before: Step | undefined): boolean =>
+      d.cls.includes('paper') && !!before && s.kind + s.label !== before.kind + before.label;
     const html = d.steps
       .map((s, k) => {
         const text = inside(s);
         return `
-    <section class="step${k ? '' : ' on'}" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}"${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
+    <section class="step${k ? '' : ' on'}" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}" data-level="${s.level}"${starts(s, d.steps[k - 1]) ? ' data-group' : ''}${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
       ${text.trim() ? `<div class="step-text">${text}</div>` : ''}
       ${s.fig ? `<div class="step-fig">${block(s.fig, d.lesson, b())}</div>` : ''}
     </section>`;
       })
       .join('');
     const main = d.steps.filter((s) => !s.optional);
-    // on a paper the marks are grouped by part: data-part is where a new part starts
-    const marks = main
-      .map((s, k) =>
-        d.cls.includes('paper') && k && s.kind + s.label !== main[k - 1].kind + main[k - 1].label ? '<i data-part></i>' : '<i></i>',
-      )
-      .join('');
+    const marks = main.map((s, k) => (starts(s, main[k - 1]) ? '<i data-part></i>' : '<i></i>'));
+    const parts = marks.filter((m) => m !== '<i></i>').length;
     return `
 <section class="view ${d.cls} on" id="${d.id}" data-steps="${d.steps.length}" data-key="${d.key}" data-prev="${d.prev}" data-next="${d.next}" data-next-label="${esc(d.nextLabel)}">
   <div class="stage">${html}
   </div>
   <nav class="pager" aria-label="Steps of this page">
     <a class="pg-back btn ghost" href="${d.prev}" aria-label="Back">${ICON.back}<span>Back</span></a>
-    <span class="pg-pos" aria-hidden="true">${marks}</span>
+    <button class="pg-depth" type="button" popovertarget="depth" data-depth="1" aria-label="Depth: ${DEPTHS[0][0]}"><i aria-hidden="true"><b></b><b></b><b></b></i><span>${DEPTHS[0][0]}</span></button>
+    <span class="pg-pos" aria-hidden="true" style="--n:${main.length};--p:${parts}">${marks.join('')}</span>
     <span class="pg-n" aria-live="polite">Step 1 of ${main.length}</span>
     <a class="pg-next btn go" href="${d.steps.length > 1 ? '#2' : d.next}">Continue</a>
   </nav>
+  <div id="depth" popover class="about depth-pop" role="dialog" aria-labelledby="depth-h">
+    <h2 id="depth-h">How deep do you want to go?</h2>
+    <div class="depth-opts" role="radiogroup" aria-labelledby="depth-h">${DEPTHS.map(([name, what], k) => `<button type="button" role="radio" aria-checked="${!k}" data-depth="${k + 1}"><b>${name}</b><span>${what}</span></button>`).join('')}</div>
+    <p class="depth-note">Your choice is kept for every lesson and paper. You can change it at any step.</p>
+  </div>
   <noscript><p class="noscript-next"><a href="${d.next}">${esc(d.nextLabel)}</a></p></noscript>${d.extra ?? ''}
 </section>`;
   };
@@ -277,6 +293,7 @@ export function renderCourse(course: Course): Rendered {
       where: `<div class="where">
         <p class="where-t">Lesson ${l.n} <span>Part ${l.part + 1}, ${esc(lower(part.title))}</span></p>
         <ol class="map" aria-label="Where this lesson sits in the pipeline">${pipeline}</ol>
+        ${needsRow(needsOf(l))}
       </div>`,
       takeaway: l.takeaway,
       more: l.more,
@@ -324,7 +341,7 @@ export function renderCourse(course: Course): Rendered {
         where: `<div class="where">
         <p class="where-t">Paper <span><a href="${esc(p.paper.url)}" target="_blank" rel="noopener">${inline(p.title)}</a>. ${esc(byline(p))}</span></p>
         <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><a href="#${steps.findIndex((s) => s.kind === 'body' && s.label === SECTION_TITLES[k]) + 1}">${esc(lower(SECTION_TITLES[k]))}</a></li>`).join('')}</ol>
-        ${needs.length ? `<p class="needs">Easier after ${needs.map((l) => `<a class="pill" href="${ROOT}${lessonPath(l.id)}">${pillText(l)}</a>`).join('')}</p>` : ''}
+        ${needsRow(needs)}
       </div>`,
         takeaway: p.takeaway,
         more: p.more,
@@ -383,17 +400,29 @@ export function renderCourse(course: Course): Rendered {
   const row = (l: Lesson): string =>
     `<a href="${ROOT}${lessonPath(l.id)}" data-id="${l.id}"><span class="n">${two(l.n)}</span><span class="t">${esc(l.title)}</span><span class="d"></span></a>`;
 
-  const toc = `
-<div class="toc-top"><b>${inline(home.journey.heading)}</b><a class="toc-home" href="${ROOT}">Start page</a><button class="toc-close" type="button" aria-label="Close the lesson list">${ICON.close}</button></div>
-${meta.parts
-  .map(
-    (p, pi) =>
-      `<section class="toc-part"><h3><span>Part ${pi + 1}</span> ${esc(p.title)}</h3><div class="toc-rows">${lessons
-        .filter((l) => l.part === pi)
-        .map(row)
-        .join('')}</div></section>`,
-  )
-  .join('\n')}`;
+  const tracks = [...new Set(meta.parts.map((_, pi) => trackOf(meta, pi)))];
+  const tocParts = (track: string): string =>
+    meta.parts
+      .map((p, pi) =>
+        trackOf(meta, pi) === track
+          ? `<section class="toc-part"><h3><span>Part ${pi + 1}</span> ${esc(p.title)}</h3><div class="toc-rows">${lessons
+              .filter((l) => l.part === pi)
+              .map(row)
+              .join('')}</div></section>`
+          : '',
+      )
+      .filter(Boolean)
+      .join('\n');
+  const close = `<button class="toc-close" type="button" aria-label="Close the lesson list">${ICON.close}</button>`;
+  // one track: the list under its heading. More: one track at a time, and the tabs take the heading's place.
+  const toc =
+    tracks.length < 2
+      ? `
+<div class="toc-top"><b>${inline(home.journey.heading)}</b><a class="toc-home" href="${ROOT}">Start page</a>${close}</div>
+${tocParts(tracks[0])}`
+      : `
+<div class="toc-top"><span class="toc-tabs" role="tablist" aria-label="Tracks">${tracks.map((t, k) => `<button type="button" role="tab" aria-selected="${!k}" tabindex="${k ? -1 : 0}" aria-controls="toc-${k}" id="toc-t${k}">${esc(t)}</button>`).join('')}</span>${close}</div>
+${tracks.map((t, k) => `<div class="toc-track" id="toc-${k}" role="tabpanel" aria-labelledby="toc-t${k}"${k ? ' hidden' : ''}>${tocParts(t)}</div>`).join('\n')}`;
 
   /* ---------- the start page: one screen ---------- */
 
@@ -425,7 +454,15 @@ ${meta.parts
     <button class="btn" type="button" popovertarget="about" popovertargetaction="hide">Close</button>
   </div>
   <noscript>
-    <ol class="noscript-list">${lessons.map((l) => `<li><a href="${ROOT}${lessonPath(l.id)}">${l.n}. ${esc(l.title)}</a></li>`).join('')}</ol>
+    ${tracks
+      .map(
+        (t, k) =>
+          `${k ? `<h2 class="noscript-h">${esc(t)}</h2>` : ''}<ol class="noscript-list">${lessons
+            .filter((l) => trackOf(meta, l.part) === t)
+            .map((l) => `<li><a href="${ROOT}${lessonPath(l.id)}">${l.n}. ${esc(l.title)}</a></li>`)
+            .join('')}</ol>`,
+      )
+      .join('\n')}
     ${papersPage ? `<p class="noscript-next"><a href="${ROOT}${PAPERS_PATH}">${esc(papersPage.title)}</a></p>` : ''}
   </noscript>
 </section>`;
@@ -473,7 +510,11 @@ ${meta.parts
       view: paperView(p),
     })),
   ];
-  return { shared: { site, toc, segs: lessons.map(() => '<i></i>').join(''), icons: ICON, papers: !!papersPage }, pages };
+  // the first tick of a new track stands a little apart
+  const segs = lessons
+    .map((l, i) => (i && trackOf(meta, l.part) !== trackOf(meta, lessons[i - 1].part) ? '<i data-track></i>' : '<i></i>'))
+    .join('');
+  return { shared: { site, toc, segs, icons: ICON, papers: !!papersPage }, pages };
 }
 
 /**

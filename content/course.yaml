@@ -3,12 +3,14 @@
 # How this file works: docs/content-guide.md
 
 title: learnLLMs
-description: A hands-on course in {{lessons}} short lessons that explains large language models from zero,
+description: "A hands-on course in {{lessons}} short lessons that explains large language models from zero,
   built around one sentence, 'The cat sat on the ___', and a real tiny transformer that runs and trains in the
   browser. Covers next-word guessing, tokens, embeddings, attention, the transformer block, sampling, loss and
-  learning, pretraining, scale, fine-tuning and LoRA, chat training, learning from human preferences,
-  reasoning with reinforcement learning, images and multimodal models, and the full recipe behind today's
-  assistants.
+  learning, pretraining, scale, fine-tuning and LoRA, chat training, learning from human preferences, reasoning
+  with reinforcement learning, images and multimodal models, and the full recipe behind today's assistants, then
+  goes on as a model builder would: clean data, steady training, evaluation, quantization, merging and looking
+  inside."
+tracks: [ Foundations, Scientist ]
 parts:
   - title: What a language model does
     pipeline:
@@ -69,3 +71,19 @@ parts:
       - see
       - today
       - recap
+  - title: Training at full size
+    track: Scientist
+    pipeline: [ clean the library, set the recipe, spread the work, watch the run ]
+    lessons: [ clean, steady, parallel, monitor ]
+  - title: Better answers from better data
+    track: Scientist
+    pipeline: [ make examples, learn from pairs ]
+    lessons: [ craft, pairs ]
+  - title: Testing and shrinking
+    track: Scientist
+    pipeline: [ set an exam, choose a judge, use fewer bits, round with care ]
+    lessons: [ exam, judges, shrink, calibrate ]
+  - title: New directions
+    track: Scientist
+    pipeline: [ merge models, make pictures, look inside, think longer ]
+    lessons: [ merge, draw, inspect, search ]

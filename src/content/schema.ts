@@ -150,6 +150,8 @@ export const lessonSchema = z.strictObject({
   lead: text,
   /** which steps of the part's pipeline this lesson is about: one name, or [first, last] */
   focus: z.union([text, z.tuple([text, text])]).optional(),
+  /** earlier lessons that help first, shown as "Easier after" on the first screen */
+  needs: z.array(slug).default([]),
   body,
   /** the "In one line" summary */
   takeaway: text.optional(),
@@ -271,10 +273,14 @@ export const courseSchema = z.strictObject({
   title: text,
   /** one or two sentences for search engines and link previews */
   description: text,
+  /** the tracks of the course, in order: the tabs of the lesson list. A part without `track` belongs to the first */
+  tracks: z.array(text).min(1).optional(),
   parts: z
     .array(
       z.strictObject({
         title: text,
+        /** one of `tracks`; left out, the part belongs to the first track */
+        track: text.optional(),
         /** the steps drawn under each lesson heading in this part */
         pipeline: z.array(text).min(2),
         /** lesson folder names, in reading order */

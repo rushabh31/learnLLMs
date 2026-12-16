@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
-import { checkPaper, checkPapersPage, loadCourse, visualNames } from '../../src/content/load';
+import { checkLesson, checkPaper, checkPapersPage, checkTracks, loadCourse, visualNames, type Lesson } from '../../src/content/load';
 import { fillPage, plain, renderCourse } from '../../src/content/render';
-import { lessonSchema, papersSchema } from '../../src/content/schema';
+import { lessonSchema, papersSchema, type CourseFile } from '../../src/content/schema';
 
 const { course, issues } = loadCourse(process.cwd());
 
@@ -60,6 +60,72 @@ describe('the rules for a lesson file', () => {
   it('rejects an answer that points at no option', () => {
     const check = { question: 'Q?', options: ['a', 'b'], answer: 3, why: 'w' };
     expect(lessonSchema.safeParse({ ...ok, check }).success).toBe(false);
+  });
+});
+
+describe('the shape of the course', () => {
+  const part = (n: number, track?: string) => ({
+    title: 'P',
+    track,
+    pipeline: ['a', 'b'],
+    lessons: Array.from({ length: n }, (_, i) => `l${i}`),
+  });
+  const meta = (parts: ReturnType<typeof part>[]): CourseFile => ({
+    title: '',
+    description: '',
+    tracks: ['One', 'Two'],
+    parts,
+  });
+  const messages = (m: ReturnType<typeof meta>): string =>
+    checkTracks(m)
+      .map((p) => p.message)
+      .join('\n');
+
+  it('accepts two tracks, and a course with none', () => {
+    expect(messages(meta([part(3), part(2, 'Two')]))).toBe('');
+    expect(messages({ ...meta([part(3)]), tracks: undefined })).toBe('');
+  });
+
+  it('reports a track that is not declared', () => {
+    expect(messages(meta([part(3), part(2, 'Three')]))).toContain('there is no track "Three"');
+  });
+
+  it('reports a track that is split', () => {
+    expect(messages(meta([part(3), part(2, 'Two'), part(1)]))).toContain('must be next to each other');
+  });
+
+  it('reports more lessons or parts than the lesson list can show', () => {
+    expect(messages(meta([part(17), part(2, 'Two')]))).toContain('has 17 lessons; 16 is');
+    expect(messages(meta([...Array.from({ length: 6 }, () => part(1)), part(2, 'Two')]))).toContain('has 6 parts; 5 is');
+  });
+
+  const lesson = course!.lessons.find((l) => l.id === 'learn')!;
+  const check = (over: Partial<Lesson>, earlier: string[] = ['guess']): string =>
+    checkLesson({ ...lesson, ...over }, course!, new Set(earlier))
+      .map((p) => p.message)
+      .join('\n');
+  const section = (title: string, advanced = false) => ({ title, advanced, body: [{ type: 'text' as const, md: 'x' }] });
+
+  it('accepts a shipped lesson, and a needs entry that comes before it', () => {
+    expect(check({ needs: ['guess'] })).toBe('');
+  });
+
+  it('reports a needs entry that does not come earlier', () => {
+    expect(check({ needs: ['recap'] })).toContain('"recap" is not a lesson that comes before this one');
+  });
+
+  it('reports a fourth section and a second advanced one', () => {
+    expect(check({ more: ['a', 'b', 'c', 'd'].map((t) => section(t)) })).toContain('4 sections; three is the most');
+    expect(check({ more: [section('a', true), section('b', true)] })).toContain('only one section');
+  });
+
+  it('reports more screens than the pager can mark', () => {
+    const body = Array.from({ length: 30 }, () => ({ type: 'heading' as const, md: 'H' }));
+    expect(check({ body, more: [] })).toContain('24 is the most');
+  });
+
+  it('counts the lessons after the first track', () => {
+    expect(course!.vars.more_lessons).toBe('14');
   });
 });
 
