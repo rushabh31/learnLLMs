@@ -16,6 +16,12 @@ body:
       a checker marks only the final answer, and whatever led to a correct answer becomes more likely next
       time. This is **reinforcement learning**.
   - visual: rl
+  - heading: A group of tries, and small safe steps
+  - text: Two habits make this work in practice. First, the model makes a group of tries at the same problem, and each
+      try is judged against the group’s average, like a class marked on a curve. Better than the rest goes up, worse
+      goes down. Second, no single round may change the model much, however well it went. Before you run it, decide.
+      If one try in eight gets lucky, how much should that be allowed to change the model?
+  - visual: rl-group
 takeaway: "Reasoning models write their working as tokens, and learn by trial and reward: attempts that end in
   a correct answer are reinforced."
 recap:
@@ -24,7 +30,7 @@ more:
   - title: The maths, gently
     hint: reward in place of an answer key
     body:
-      - text: "It is the nudge from lesson 7 with one change. There is no “right next word” any more, so the nudge is
+      - text: "It is the nudge from [Learning](#learn) with one change. There is no “right next word” any more, so the nudge is
           scaled by how well the attempt went compared with the average:"
       - formula: nudge ∝ ( reward − average reward ) × slope of ln P( what it did )
       - text: "Better than average: what it did becomes more likely. Worse than average: less likely. This rule is
@@ -51,6 +57,20 @@ more:
           averages to 0, so subtracting b does not change where the nudges lead. It makes them less noisy,
           and it lets a failed attempt teach something. Either way, the average nudge is short enough to read."
       - formula: average nudge = p<sub>c</sub> × ( R<sub>c</sub> − J )
+      - heading: The group as the average
+      - text: The baseline b can be measured instead of guessed. Make G tries at the same problem and use their average
+          reward. A try’s **advantage** is its reward minus that average.
+      - formula: A<sub>i</sub> = R<sub>i</sub> − ( R<sub>1</sub> + … + R<sub>G</sub> ) / G
+      - text: With 8 tries and one sofa, the average is **0.125**. The sofa try’s advantage is **+0.875**, and each of
+          the other seven gets **−0.125**. If nobody says sofa, every advantage is 0 and the round teaches nothing.
+      - heading: A limit on each step
+      - text: After a few nudges on the same group, a try’s chance is no longer what it was when the tries were made.
+          Their ratio says how far the model has moved.
+      - formula: ratio = p<sub>a</sub> now / p<sub>a</sub> when tried
+      - text: Once a rewarded try’s ratio passes 1 + ε, that try stops pushing, and a punished one stops below 1 − ε. In
+          our figure ε = 0.2, a fifth, checked before each of a round’s four nudges. PPO’s published rule does the same
+          to the slope. It never counts a gain beyond the limit.
+      - heading: One try, by hand
       - text: "Try it on our own model. After “the cat sat on the”, suppose a checker rewards only *sofa*, which
           the model says 21% of the time, so J = 0.21. An attempt that says sofa lifts sofa’s score by 0.62
           and lowers mat’s by 0.39. An attempt that says mat earns nothing, yet it still
@@ -62,6 +82,13 @@ more:
       - text: Since 2024, “reasoning” models and “extended thinking” modes spend extra tokens on working before they
           reply. Tasks that a program can verify, such as maths and code, are ideal for this kind of training,
           because the checker never gets tired.
+      - text: "Two methods give the two habits their names. **PPO** (2017) is the limit: it removes the reward for moving a try’s chance to more than 1 + ε times, or less than 1 − ε times,
+          what it was. Of the three values of ε its authors compared on simulated
+          robot tasks, 0.2 scored best ([Schulman et al., section 3 and table 1](https://arxiv.org/abs/1707.06347))."
+      - text: "PPO usually trains a second model to guess what reward to expect, and uses that as the baseline. **GRPO**
+          (2024) drops it and uses the
+          average of a group of answers to the same question, as our figure does. It also divides by how spread out the
+          group’s rewards are ([DeepSeekMath, section 4.1](https://arxiv.org/abs/2402.03300))."
 check:
   question: How does a language model “think”?
   options:

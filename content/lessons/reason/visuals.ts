@@ -7,6 +7,8 @@ import { UI, h, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
 import { model } from '@/visuals/shared';
+import './figures.css';
+import { CTX, G, LIMIT, WANT, round as groupRound, rounds as groupRounds, start, type Round as GroupRound } from './recipe';
 
 /** Text the model just wrote, shown with the yellow marker. */
 const mark = (t: string): HTMLElement => h('span.nw-w', t);
@@ -272,6 +274,101 @@ export default defineVisuals({
       st,
     ]);
     UI.add(f.side, [tries, bx]);
+    reset();
+  },
+
+  'rl-group': (host) => {
+    const f = UI.fig(host, { do: 'Run a round of eight tries, with and without the limit', tag: 'real' });
+    let limit: 'off' | 'on' = 'off';
+    let run = start();
+    let history: GroupRound[] = [];
+    const b = (x: string | number): string => '<b>' + x + '</b>';
+    const signed = (x: number): string => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
+
+    const tiles = h('div.group');
+    const barBox = h('div');
+    const bars = UI.bars(barBox, { lw: '4.2em' });
+    const st = h('div.stat');
+
+    const sentence = (): string => {
+      const r = history.at(-1);
+      const p0 = model().next(CTX)[WANT];
+      if (!r) return `Sofa has ${b(pct(p0))}. A checker rewards only sofa. ${G === 8 ? 'Eight' : G} tries make a group.`;
+      const k = Math.round(r.mean * G);
+      if (k === 0)
+        return 'No try said sofa, so the group’s average is 0 and every try is exactly average. Nothing to learn from this round, and nothing changed.';
+      if (k === G)
+        return 'All eight said sofa. They are all exactly average again, so the model stops changing. It has learned what the checker wants.';
+      const firstHit = history.findIndex((x) => x.mean > 0) === history.length - 1;
+      if (firstHit && k === 1) {
+        if (limit === 'off')
+          return `One try in eight said sofa. It beat the group’s average of ${b(r.mean.toFixed(2))} by ${b((1 - r.mean).toFixed(2))}, and with nothing to hold it back, sofa jumped from ${pct(r.before)} to ${b(pct(r.after))}.`;
+        const free = groupRounds(0, history.length).at(-1)!;
+        return `One try said sofa. A try stops pushing once its chance has grown by a fifth, checked between nudges. Sofa reached ${b(pct(r.after))}. Without the limit: ${b(pct(free.after))}.`;
+      }
+      return (
+        `Round ${b(history.length)}: ${b(k)} of ${G} said sofa. Sofa ${b(pct(r.after))}. ` +
+        (limit === 'on' ? 'Each round is a small step, and the steps keep pointing the same way.' : 'With no limit, nothing slows it down.')
+      );
+    };
+
+    const paint = (): void => {
+      const r = history.at(-1);
+      set(
+        tiles,
+        Array.from({ length: G }, (_, i) => {
+          if (!r) return h('div.g', h('b', '·'), h('span', '–'));
+          const hit = r.tries[i] === WANT;
+          return h('div.g' + (hit ? '.hit' : ''), h('b', (hit ? '✓ ' : '') + LM.vocab[r.tries[i]]), h('span', signed(r.adv[i])));
+        }),
+      );
+      bars.set(UI.topItems(run.pol.next(CTX), 5, 'sofa', ['sofa']));
+      set(
+        st,
+        h('div', h('b', history.length), h('span', 'round')),
+        h('div', h('b', r ? r.mean.toFixed(2) : '–'), h('span', 'group average')),
+        h('div', h('b', pct(run.pol.next(CTX)[WANT])), h('span', 'sofa')),
+      );
+      f.say(sentence());
+    };
+
+    const reset = (): void => {
+      run = start();
+      history = [];
+      paint();
+    };
+
+    UI.add(f.body, [
+      h(
+        'div.stack',
+        UI.seg<'off' | 'on'>(
+          [
+            ['off', 'No limit'],
+            ['on', 'Limit on'],
+          ],
+          limit,
+          (v) => {
+            limit = v;
+            reset();
+          },
+          { label: 'Limit on each round' },
+        ),
+        h(
+          'div.row',
+          UI.btn(
+            'Run a round',
+            () => {
+              history.push(groupRound(run, limit === 'on' ? LIMIT : 0));
+              paint();
+            },
+            'go',
+          ),
+          UI.btn('Start again', reset, 'ghost'),
+        ),
+        tiles,
+      ),
+    ]);
+    UI.add(f.side, [barBox, st]);
     reset();
   },
 

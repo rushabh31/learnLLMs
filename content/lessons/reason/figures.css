@@ -1,0 +1,43 @@
+/* Figures of the lesson "Reasoning". Every rule is scoped to one figure. */
+
+[data-fig='rl-group'] .group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+[data-fig='rl-group'] .g {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font: 500 12px/1.1 var(--mono);
+}
+[data-fig='rl-group'] .g b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-fig='rl-group'] .g span {
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+[data-fig='rl-group'] .g.hit {
+  background: var(--mark);
+  border-color: var(--mark);
+  color: var(--on-mark);
+}
+[data-fig='rl-group'] .g.hit span {
+  color: var(--on-mark);
+}
+
+[data-fig='rl-group'] .bars {
+  gap: 1px;
+}
+[data-fig='rl-group'] .bar-row {
+  min-height: 18px;
+}
+[data-fig='rl-group'] .stat {
+  margin-top: 2px;
+}
