@@ -327,7 +327,7 @@ test.describe('the lesson list', () => {
     await expect(tab(page, 'Scientist')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('the left and right arrows move between the two tabs', async ({ page }) => {
+  test('the left and right arrows move between contents tabs', async ({ page }) => {
     await open(page, L);
     await page.locator('#menu-btn').click();
     await tab(page, 'Foundations').focus();
@@ -401,7 +401,7 @@ test('progress made on one page shows on every other page', async ({ page }) => 
   await expect(page.locator(`#toc a[data-id="${course.lessons[2].id}"]`)).toHaveAttribute('aria-current', 'page');
 });
 
-test('a source chip opens the paper’s own words, inside the screen, and Escape closes them', async ({ page }) => {
+test('a source chip opens the cited evidence inside the screen, and Escape closes it', async ({ page }) => {
   const paper = course.papers[0];
   test.skip(!paper, 'no papers');
   await open(page, paper.id);
@@ -414,10 +414,13 @@ test('a source chip opens the paper’s own words, inside the screen, and Escape
   const pop = page.locator(`#src-${name}`);
   await expect(pop).toBeVisible();
   await expect(pop).toContainText(src.where);
-  await expect(pop).toContainText(src.quote);
+  await expect(pop).toContainText(src.quote ?? src.summary!);
+  await expect(pop).toHaveAccessibleName(new RegExp(src.summary ? 'Paraphrase' : 'Quotation'));
+  await expect(pop.locator('a')).toHaveAttribute('href', src.url ?? paper.paper.url);
+  await expect(pop.locator('blockquote')).toHaveCount(src.quote ? 1 : 0);
   // a named dialog that takes the focus, so a screen reader reads it out
   await expect(pop).toHaveRole('dialog');
-  await expect(pop).toHaveAccessibleDescription(src.quote);
+  await expect(pop).toHaveAccessibleDescription(src.quote ?? src.summary!);
   await expect(pop.getByRole('button', { name: 'Close' })).toBeFocused();
   const box = (await pop.boundingBox())!;
   const view = page.viewportSize()!;
@@ -442,15 +445,43 @@ test.describe('the top bar and the papers', () => {
     await page.locator('#papers.on').waitFor();
     expect(new URL(page.url()).pathname).toBe('/papers/');
     await expect(tab(page, 'Papers')).toHaveAttribute('aria-current', 'page');
-    for (const sel of ['#menu-btn', '#bar-mid', '#segs']) await expect(page.locator(sel)).toBeHidden();
+    await expect(page.locator('#menu-btn')).toBeVisible();
+    for (const sel of ['#bar-mid', '#segs']) await expect(page.locator(sel)).toBeHidden();
   });
 
   test('from a paper, the Course tab opens the start page', async ({ page }) => {
     await open(page, course.papers[0].id);
-    for (const sel of ['#menu-btn', '#bar-mid', '#segs']) await expect(page.locator(sel)).toBeHidden();
+    await expect(page.locator('#menu-btn')).toBeVisible();
+    for (const sel of ['#bar-mid', '#segs']) await expect(page.locator(sel)).toBeHidden();
     await tab(page, 'Course').click();
     await page.locator('#home.on').waitFor();
     expect(new URL(page.url()).pathname).toBe('/');
+  });
+
+  test('contents opens on Papers and restores focus after Escape', async ({ page }) => {
+    for (const p of course.papers) {
+      await open(page, p.id);
+      const menu = page.getByRole('button', { name: 'Contents' });
+      await menu.click();
+      const contents = page.getByRole('dialog', { name: 'Contents' });
+      await expect(contents.getByRole('tab', { name: 'Papers' })).toHaveAttribute('aria-selected', 'true');
+      await expect(contents.locator(`a[data-id="papers/${p.id}"]`)).toHaveAttribute('aria-current', 'page');
+      await page.keyboard.press('PageDown');
+      expect(await screenKey(page)).toBe(`#${p.id}/1 text`);
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeFocused();
+    }
+  });
+
+  test('a reader can go straight from a lesson to any paper', async ({ page }) => {
+    await open(page, L);
+    await page.getByRole('button', { name: 'Contents' }).click();
+    const contents = page.getByRole('dialog', { name: 'Contents' });
+    await contents.getByRole('tab', { name: 'Papers' }).click();
+    const links = contents.locator('a[data-id^="papers/"]');
+    await expect(links).toHaveCount(course.papers.length);
+    await links.last().click();
+    await expect(page.locator(`#${course.papers.at(-1)!.id}.on`)).toBeVisible();
   });
 
   test('a part named on a paper’s first screen opens that part', async ({ page }) => {
@@ -646,6 +677,19 @@ test.describe('without JavaScript', () => {
       await page.goto(url(id));
       for (const name of ['Course', 'Papers']) await expect(page.locator('.tabs').getByRole('link', { name })).toBeVisible();
     }
+  });
+
+  test('each shelf page can be opened with JavaScript disabled', async ({ page }) => {
+    test.skip(!course.papersPage);
+    await page.goto('/papers/');
+    const radios = page.locator('input[name="shelf"]');
+    for (let i = 0; i < (await radios.count()); i++) {
+      const radio = radios.nth(i);
+      await page.locator(`label[for="${await radio.getAttribute('id')}"]`).click();
+      await expect(radio).toBeChecked();
+      await expect(page.locator('.shelf-page:visible')).toHaveCount(1);
+    }
+    await expect(page.locator('.plist a')).toHaveCount(course.papers.length);
   });
 
   test('a paper is one long article with all its words', async ({ page }) => {

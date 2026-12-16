@@ -218,6 +218,7 @@ export function renderCourse(course: Course): Rendered {
     nextLabel: string;
     /** added after the steps, inside the view */
     extra?: string;
+    watchFigure?: string;
   }
 
   const stepsView = (d: Doc): string => {
@@ -244,7 +245,9 @@ export function renderCourse(course: Course): Rendered {
           return d.check ? question(d.check, d.key, b()) : '';
         default:
           return [
-            s.label ? `<p class="opt">${s.level === 3 ? 'In full · ' : s.level === 2 ? 'Closer · ' : ''}${inline(s.label)}</p>` : '',
+            s.label && !(d.watchFigure && s.fig?.name === d.watchFigure && !s.text.length)
+              ? `<p class="opt">${s.level === 3 ? 'In full · ' : s.level === 2 ? 'Closer · ' : ''}${inline(s.label)}</p>`
+              : '',
             ...s.text.map((x) => block(x, d.lesson, b())),
             s.solo ? block(s.solo, d.lesson, b()) : '',
           ].join('\n');
@@ -258,7 +261,7 @@ export function renderCourse(course: Course): Rendered {
         const concept = s.kind === 'intro' ? d.lesson?.concept : undefined;
         const text = inside(s);
         return `
-    <section class="step${k ? '' : ' on'}" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}" data-level="${s.level}"${starts(s, d.steps[k - 1]) ? ' data-group' : ''}${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
+    <section id="${k + 1}" class="step${k ? '' : ' on'}" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}" data-level="${s.level}"${starts(s, d.steps[k - 1]) ? ' data-group' : ''}${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
       ${text.trim() ? `<div class="step-text">${text}</div>` : ''}
       ${s.fig ? `<div class="step-fig">${block(s.fig, d.lesson, b())}</div>` : ''}
       ${
@@ -339,12 +342,19 @@ export function renderCourse(course: Course): Rendered {
     try {
       const needs = needsOf(p);
       const steps = toPaperSteps(p);
+      const translation = p.id === 'attention-is-all-you-need';
+      const watch = p.watch;
+      const watchStep = watch ? steps.findIndex((s) => !s.optional && s.fig?.name === watch.visual) + 1 : 0;
+      const preview = translation
+        ? '<span class="watch-map"><span>The cat sleeps <b>→ Reader → Memory</b></span><span><mark>Die ___</mark> <b>→ Writer → Next word</b></span></span>'
+        : '';
+
       const popovers = Object.entries(p.sources)
         .map(
           ([name, src]) => `
   <div id="src-${name}" popover class="about src-pop" role="dialog" aria-labelledby="src-${name}-w" aria-describedby="src-${name}-q">
-    <p class="src-w" id="src-${name}-w">${src.url ? esc(src.where) : `${esc(src.where)} of the paper says`}</p>
-    <blockquote id="src-${name}-q">${esc(src.quote)}</blockquote>
+    <p class="src-w" id="src-${name}-w">${esc(src.where)} ${src.summary ? '· Paraphrase' : '· Quotation'}</p>
+    ${src.quote ? `<blockquote id="src-${name}-q">${esc(src.quote)}</blockquote>` : `<p id="src-${name}-q">${esc(src.summary ?? '')}</p>`}
     <p><a href="${esc(src.url ?? p.paper.url)}" target="_blank" rel="noopener">${src.url ? 'Open the source' : 'Open the paper'}</a></p>
     <button class="btn" type="button" popovertarget="src-${name}" popovertargetaction="hide" autofocus>Close</button>
   </div>`,
@@ -360,6 +370,7 @@ export function renderCourse(course: Course): Rendered {
         <p class="where-t">Paper <span><a href="${esc(p.paper.url)}" target="_blank" rel="noopener">${inline(p.title)}</a>. ${esc(byline(p))}</span></p>
         <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><a href="#${steps.findIndex((s) => s.kind === 'body' && s.label === SECTION_TITLES[k]) + 1}">${esc(lower(SECTION_TITLES[k]))}</a></li>`).join('')}</ol>
         ${needsRow(needs)}
+        ${watch && watchStep ? `<a class="paper-watch" href="#${watchStep}">${preview}<b>${esc(watch.label)} →</b></a>` : ''}
       </div>`,
         takeaway: p.takeaway,
         more: p.more,
@@ -370,86 +381,105 @@ export function renderCourse(course: Course): Rendered {
         next: ROOT + PAPERS_PATH,
         nextLabel: 'All papers',
         extra: popovers,
+        watchFigure: watch?.visual,
       });
     } finally {
       sources = null;
     }
   };
 
-  /* ---------- the list of papers: one screen; checkPapersPage keeps it short enough ---------- */
+  /* ---------- the papers shelf, with two cards or up to six planned rows per screen ---------- */
 
   const papersList = (page: NonNullable<Course['papersPage']>): string => {
     let n = 0;
     const b = (): string => `data-b="papers-${++n}"`;
-    return `
-<section class="view papers on" id="papers" data-key="papers">
-  <div class="stage"><div class="step on" tabindex="-1" data-kind="index">
-    <div class="step-text">
-      <h1>${inline(page.heading)}</h1>
-      <p class="lead" ${b()}>${inline(page.lead)}</p>
-      <div class="papers-controls">
-        ${depthButton}
-        <div class="paper-relay" role="img" aria-label="Attention links the blank to words in the sentence">
-          <span>cat</span><span>sat</span>
-          <svg viewBox="0 0 72 32" aria-hidden="true"><path d="M1 4C35 4 39 16 71 16M1 28C35 28 39 16 71 16"/></svg>
-          <span>___</span>
-        </div>
-      </div>
-    </div>
-    <div class="shelf">
-      <div class="plist">${papers
+    const groups: { label: string; name: string; html: string }[] = [];
+    for (let i = 0; i < papers.length; i += 2) {
+      const pair = papers.slice(i, i + 2);
+      const end = i + pair.length;
+      const range = pair.length === 1 ? String(end) : `${i + 1}–${end}`;
+      const html = pair
         .map((p) => {
           const pills = needsOf(p)
             .map((l) => `<span class="pill">${pillText(l)}</span>`)
             .join('');
           return `<a href="${ROOT}${paperPath(p.id)}" data-id="papers/${p.id}" ${b()}><span class="t">${inline(p.title)}</span><span class="by">${esc(byline(p))}</span><span class="s">${inline(p.subtitle)}</span>${pills ? `<span class="pills">${pills}</span>` : ''}<span class="d"></span></a>`;
         })
-        .join('')}</div>
-      ${
-        page.planned.length
-          ? `<h2 class="shelf-h">Planned next</h2>
-      <ul class="planned">${page.planned
+        .join('');
+      groups.push({
+        label: range,
+        name: pair.length === 1 ? `Paper ${end}` : `Papers ${i + 1} to ${end}`,
+        html: `<div class="plist">${html}</div>`,
+      });
+    }
+    for (let i = 0; i < page.planned.length; i += 6) {
+      const html = page.planned
+        .slice(i, i + 6)
         .map((x) => {
           const l = lessonOf(x.lesson);
           return `<li ${b()}><span class="y">${x.year}</span><span class="t">${esc(x.name)}</span><span class="pill quiet" title="${esc(l.title)}">Lesson ${l.n}</span></li>`;
         })
-        .join('')}</ul>`
-          : ''
-      }
+        .join('');
+      const label = page.planned.length <= 6 ? 'Planned' : `Planned ${i / 6 + 1}`;
+      groups.push({ label, name: label, html: `<h2 class="shelf-h">Planned next</h2><ul class="planned">${html}</ul>` });
+    }
+    return `
+<section class="view papers on" id="papers" data-key="papers">
+  <div class="stage"><div class="step on" tabindex="-1" data-kind="index">
+    <div class="step-text">
+      <h1>${inline(page.heading)}</h1>
+      <p class="lead" ${b()}>${inline(page.lead)}</p>
+      ${depthButton}
+    </div>
+    <div class="shelf" role="group" aria-label="Paper list pages">
+      ${groups.length < 2 ? (groups[0]?.html ?? '') : groups.map((g, i) => `<span class="shelf-choice"><input type="radio" name="shelf" id="shelf-${i}" aria-label="${g.name}"${i ? '' : ' checked'}><label for="shelf-${i}">${g.label}</label></span><div class="shelf-page">${g.html}</div>`).join('')}
     </div>
   </div></div>
   ${depthPopover}
 </section>`;
   };
 
-  /* ---------- the lesson list ---------- */
+  /* ---------- shared contents ---------- */
 
+  const statuses =
+    '<span class="d"><span class="sr-only"> Completed</span></span><span class="up"><span class="sr-only"> Up next</span></span>';
   const row = (l: Lesson): string =>
-    `<a href="${ROOT}${lessonPath(l.id)}" data-id="${l.id}"><span class="n">${two(l.n)}</span><span class="t">${esc(l.title)}</span><span class="d"></span></a>`;
+    `<a href="${ROOT}${lessonPath(l.id)}" data-id="${l.id}"><span class="n">${two(l.n)}</span><span class="t">${esc(l.title)}${statuses}</span></a>`;
 
   const tracks = [...new Set(meta.parts.map((_, pi) => trackOf(meta, pi)))];
-  const tocParts = (track: string): string =>
-    meta.parts
+  const panels = tracks.map((track) => ({
+    label: track,
+    html: meta.parts
       .map((p, pi) =>
         trackOf(meta, pi) === track
-          ? `<section class="toc-part"><h3><span>Part ${pi + 1}</span> ${esc(p.title)}</h3><div class="toc-rows">${lessons
+          ? `<section class="toc-part"><h3><span>Part ${pi + 1}</span>${esc(p.title)}</h3><div class="toc-rows">${lessons
               .filter((l) => l.part === pi)
               .map(row)
               .join('')}</div></section>`
           : '',
       )
-      .filter(Boolean)
-      .join('\n');
-  const close = `<button class="toc-close" type="button" aria-label="Close the lesson list">${ICON.close}</button>`;
-  // one track: the list under its heading. More: one track at a time, and the tabs take the heading's place.
+      .join(''),
+  }));
+  if (papers.length && papersPage) {
+    const published = papers
+      .map(
+        (p) =>
+          `<a href="${ROOT}${paperPath(p.id)}" data-id="papers/${p.id}"><span class="n">${p.paper.year}</span><span class="t">${esc(p.topic ?? p.title)}${p.topic && p.topic !== p.title ? `<span class="sr-only"> · ${esc(p.title)}</span>` : ''}${statuses}</span></a>`,
+      )
+      .join('');
+    const planned = papersPage.planned.map((x) => `<li><span class="n">${x.year}</span>${esc(x.name)}</li>`).join('');
+    panels.push({
+      label: 'Papers',
+      html: `<section class="toc-part"><h3>Research papers <a href="${ROOT}${PAPERS_PATH}">All papers</a></h3><div class="toc-rows toc-papers">${published}</div></section>
+      ${planned ? `<section class="toc-part"><h3>Planned next</h3><ul class="toc-planned">${planned}</ul></section>` : ''}`,
+    });
+  }
+  const close = `<button class="toc-close" type="button" aria-label="Close contents" autofocus>${ICON.close}</button>`;
   const toc =
-    tracks.length < 2
-      ? `
-<div class="toc-top"><b>${inline(home.journey.heading)}</b><a class="toc-home" href="${ROOT}">Start page</a>${close}</div>
-${tocParts(tracks[0])}`
-      : `
-<div class="toc-top"><span class="toc-tabs" role="tablist" aria-label="Tracks">${tracks.map((t, k) => `<button type="button" role="tab" aria-selected="${!k}" tabindex="${k ? -1 : 0}" aria-controls="toc-${k}" id="toc-t${k}">${esc(t)}</button>`).join('')}</span>${close}</div>
-${tracks.map((t, k) => `<div class="toc-track" id="toc-${k}" role="tabpanel" aria-labelledby="toc-t${k}"${k ? ' hidden' : ''}>${tocParts(t)}</div>`).join('\n')}`;
+    panels.length === 1
+      ? `<div class="toc-top"><b>${inline(home.journey.heading)}</b>${close}</div>${panels[0].html}`
+      : `<div class="toc-top"><span class="toc-tabs" role="tablist" aria-label="Contents">${panels.map(({ label }, k) => `<button type="button" role="tab" aria-selected="${!k}" tabindex="${k ? -1 : 0}" aria-controls="toc-${k}" id="toc-t${k}">${esc(label)}</button>`).join('')}</span>${close}</div>
+${panels.map(({ label, html }, k) => `<div class="toc-track" id="toc-${k}" role="tabpanel" aria-labelledby="toc-t${k}"${label === 'Papers' && k === tracks.length ? ' data-papers' : ''}${k ? ' hidden' : ''}>${html}</div>`).join('')}`;
 
   /* ---------- the start page: one screen ---------- */
 

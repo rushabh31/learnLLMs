@@ -258,6 +258,19 @@ for (const id of pages) {
       await exercise(page, id, FIGS || id === 'home', check);
     });
 
+    if (id === 'papers') {
+      for (const label of await page.locator('.shelf label').all()) {
+        await label.click();
+        await settle(page);
+        await check();
+        const [depth, choice] = await Promise.all([page.locator('#papers .pg-depth').boundingBox(), label.boundingBox()]);
+        expect(
+          depth!.x + depth!.width <= choice!.x || choice!.x + choice!.width <= depth!.x || depth!.y + depth!.height <= choice!.y,
+          'depth control clears the shelf selector',
+        ).toBe(true);
+      }
+    }
+
     expect([...problems]).toEqual([]);
     const all = await page.locator(`#${id} [data-b]`).evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-b')!))]);
     expect([...seen].sort(), 'every block is on some reachable screen').toEqual(all.sort());
@@ -282,9 +295,11 @@ test('fit home: the lesson list and the About panel', async ({ page }) => {
       return {
         inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight,
         over: e.scrollHeight - e.clientHeight,
+        across: e.scrollWidth - e.clientWidth,
       };
     });
     expect(box.inside, `${selector} is inside the window`).toBe(true);
+    expect(box.across, `${selector} does not scroll horizontally`).toBeLessThanOrEqual(1);
     expect(box.over, `${selector} does not scroll`).toBeLessThanOrEqual(1);
   };
 
@@ -295,15 +310,26 @@ test('fit home: the lesson list and the About panel', async ({ page }) => {
     // one track at a time: every lesson of the chosen track is on screen
     const tabs = page.locator('#toc [role="tab"]');
     const tracks = [...new Set(course.lessons.map((l) => trackOf(course.meta, l.part)))];
-    expect(await tabs.count()).toBe(tracks.length > 1 ? tracks.length : 0);
+    const paperTab = course.papers.length && course.papersPage ? 1 : 0;
+    const count = tracks.length + paperTab;
+    expect(await tabs.count()).toBe(count > 1 ? count : 0);
     for (const [k, track] of tracks.entries()) {
-      if (tracks.length > 1) await tabs.nth(k).click();
+      if (count > 1) await tabs.nth(k).click();
       await fits('#toc');
       for (const l of course.lessons) {
         const row = page.locator(`#toc a[data-id="${l.id}"]`);
         if (trackOf(course.meta, l.part) === track) await expect(row).toBeInViewport({ ratio: 1 });
         else await expect(row).toBeHidden();
       }
+    }
+    if (paperTab) {
+      await tabs.last().click();
+      if (course.papers.length <= 4 && course.papersPage!.planned.length <= 3) {
+        await fits('#toc');
+        for (const row of await page.locator('#toc [data-papers] :is(.toc-papers a, .toc-planned li)').all())
+          await expect(row).toBeInViewport({ ratio: 1 });
+      }
+      expect(await page.locator('#toc .toc-planned a').count()).toBe(0);
     }
     await page.keyboard.press('Escape');
     await expect(page.locator('#toc')).toBeHidden();

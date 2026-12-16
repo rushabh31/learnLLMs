@@ -1,0 +1,94 @@
+title: "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale"
+topic: Vision Transformer
+subtitle: How a Transformer reads image patches
+heading: How could a reader recognise a cat?
+lead: Follow a cat’s ear from coloured pixels into the Vision Transformer [[patches]].
+watch: { label: Follow a patch, visual: vit-reader }
+paper:
+  authors: [Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn, Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg Heigold, Sylvain Gelly, Jakob Uszkoreit, Neil Houlsby]
+  year: 2020
+  venue: ICLR 2021
+  url: https://arxiv.org/abs/2010.11929
+  version: arXiv version 2, 3 June 2021
+  checked: "2026-12-16"
+needs: [see, vectors, context]
+sources:
+  patches:
+    where: Equation 1
+    summary: A shared linear projection turns flattened patches into rows. A learned class row is prepended, and learned position vectors are added.
+  encoder:
+    where: Section 3.1
+    summary: Each encoder layer normalizes before attention and before the feed-forward network. The final class row supplies the classifier.
+  bias:
+    where: Section 3.1
+    summary: The encoder has global self-attention. Compared with a CNN, ViT has fewer image-specific assumptions about nearby pixels and shifts.
+  resolution:
+    where: Section 3.2
+    summary: Fine-tuning at a higher resolution increases the patch count. The learned position grid is resized with two-dimensional interpolation.
+  scores:
+    where: Table 2
+    summary: ImageNet accuracy after fine-tuning is reported as mean and standard deviation across three runs. ViT-L/16 improves with JFT-300M pretraining over ImageNet-21k pretraining.
+  evaluation-size:
+    where: Section 4.1
+    summary: The Table 2 ImageNet runs fine-tuned at 512-pixel resolution for ViT-L/16 and 518 for ViT-H/14.
+  training:
+    where: Section 4.3
+    summary: Models pretrained on modest datasets performed worse than the compared ResNets. Larger ViTs benefited most from larger pretraining sets.
+  pairwise:
+    where: Equation 6
+    summary: A head forms a score for every query and key pair, then uses normalized weights to combine value vectors.
+  shape:
+    where: Section 3.1
+    summary: Patch width, colour channels and embedding width determine the shape of the shared projection. Table 1 gives encoder widths for Base, Large and Huge.
+question:
+  - heading: How does a picture become a sequence?
+  - text: Look for the ears in our blocky cat. You can connect them to the face even though they sit in different parts of the picture. The computer starts with a rectangle of colour values. How can it bring those clues together?
+  - text: The Vision Transformer makes one row from each small square in the picture. You can follow one of those squares through the model [[patches]].
+obstacle:
+  - heading: Pixels make a very long list
+  - text: Full attention compares each row with all the others [[pairwise]]. If every pixel had its own row, even a small photo would give the model many comparisons. Grouping neighbours into patches gives it fewer rows to mix [[patches]].
+  - visual: vit-grid
+idea:
+  - heading: Give a small square one row
+  - text: Cut the picture into equal squares. Read each square’s colour values in a fixed order and apply the same learned projection to each. The resulting vector is the image token. A learned position vector gives it a clue about where its square came from [[patches]].
+  - text: Two copies of a patch have the same projected values before position is added. With separate position vectors the encoder can tell where each copy came from [[patches]].
+works:
+  - heading: Follow an ear into the classifier
+  - visual: vit-reader
+  - heading: One row represents the whole picture
+  - text: The model starts with a learned class token. Attention can mix information from patch rows into this row, as well as letting patches look at one another. Each layer normalizes its input before attention and again before its per-row network, with skip connections around both [[encoder]].
+  - text: After the encoder, the updated class row goes to a classifier. Its scores represent classes for the whole picture. The route above is an illustration and its drawn connections are invented [[encoder]].
+found:
+  - heading: Change the pretraining source
+  - text: Pretraining builds a model on an earlier image collection. Fine-tuning adapts its weights to the target task. Compare two pretrained versions of ViT-L/16 after fine-tuning on ImageNet [[scores]]. The authors fine-tuned at higher resolutions than they used for pretraining [[evaluation-size]].
+  - visual: vit-transfer
+limits:
+  - heading: How much must the model learn from data?
+  - text: Convolution builds in shared local filters. ViT’s encoder can look across the whole image immediately, with fewer built-in assumptions about the geometry of a picture [[bias]].
+  - text: With the smallest pretraining dataset in this study, the tested larger ViTs fell behind the smaller ViTs and the compared ResNets [[training]]. The two sources above differ in their images as well as their sizes, so the accuracy gap by itself does not isolate image count.
+  - text: Increasing resolution while keeping the patch width fixed gives more patch rows. During higher-resolution fine-tuning, the authors resize the learned position grid to fit [[resolution]].
+takeaway: A Vision Transformer turns a picture into patch rows and lets attention mix them into a learned class row. Both how finely you cut the picture and how you train the model matter.
+more:
+  - title: The maths, gently
+    hint: change one pixel and follow its contribution
+    body:
+      - text: Read a two-by-two patch left to right, then top to bottom. Our toy projection forms two sums from the same four brightness values. Try changing the top-right pixel and watch its contribution travel into both sums.
+      - visual: vit-projection
+  - title: The maths, in full
+    hint: connect patch width to matrix shape
+    advanced: true
+    body:
+      - text: A patch of width **P** with **C** colour channels flattens to **P²C** inputs. For RGB and 16-pixel patches this is 768. The shared projection has shape **(P²C) × D**, where **D** is the encoder width. The picture supplies **N** embedded rows. Prepending the class row gives **(N + 1) × D** [[shape]] [[patches]].
+      - text: For a fixed 224-pixel square and patches of width 16, there are 14 rows and 14 columns of patches. One attention head compares all 197 query rows against all 197 key rows, giving 38,809 score entries. This is a matrix size, with no timing claim [[pairwise]].
+check:
+  question: You double the picture’s width and height while keeping its patch width. What changes before the encoder?
+  options:
+    - Every patch becomes a vector with twice as many values.
+    - There are four times as many patch rows, and still one class row.
+    - There are two class rows so each half can report its own answer.
+  answer: 2
+  hints:
+    - The patch width, channels and projection stay fixed. Count the patches across and down.
+    - ""
+    - The model prepends one learned row for the entire picture. Count only the picture patches again.
+  why: Doubling each side doubles the number of patches in both directions. Each of these patches still uses the same projection.

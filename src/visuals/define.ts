@@ -9,8 +9,8 @@ export interface VisualContext {
   done(lessonId: string): void;
 }
 
-/** Builds one visual inside `host`. Called once, the first time its lesson is opened. */
-export type Visual = (host: HTMLElement, ctx: VisualContext) => void;
+/** Builds one visual inside `host`. The app awaits an async visual before marking its step ready. */
+export type Visual = (host: HTMLElement, ctx: VisualContext) => void | Promise<void>;
 
 export type VisualSet = Readonly<Record<string, Visual>>;
 

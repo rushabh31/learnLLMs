@@ -163,6 +163,19 @@ describe('the rules for a paper file', () => {
     expect(problems(ok)).toEqual([]);
   });
 
+  it('accepts a cited paraphrase or quotation and requires exactly one', () => {
+    const summary = { where: 'Abstract', summary: 'In our own words.' };
+    expect(problems({ ...ok, sources: { abs: summary } })).toEqual([]);
+    for (const abs of [{ where: 'Abstract' }, { ...summary, quote: 'Copied.' }]) {
+      reports({ ...ok, sources: { abs } }, /^sources\.abs: give exactly one of quote or summary$/);
+    }
+  });
+
+  it('links an opener action to a main-path figure only', () => {
+    expect(problems({ ...ok, watch: { label: 'Watch', visual: 'p-fig' } })).toEqual([]);
+    reports({ ...ok, watch: { label: 'Watch', visual: 'missing' } }, /^watch\.visual:/);
+  });
+
   it('reports a number with no source', () => {
     reports({ ...ok, found: text('It scored 28.4.') }, /^text: a number without a source/);
     expect(problems({ ...ok, found: text('It scored 28.4 [[abs]]. Ours has 2 heads [[ours]].') })).toEqual([]);
@@ -207,16 +220,8 @@ describe('the rules for the list of papers', () => {
     expect(problems([row('tokens')], ['https://example.org/a'])).toEqual(['planned.0: this paper is written: remove it from planned']);
   });
 
-  it('reports a list that no longer fits one screen', () => {
-    expect(problems(Array(6).fill(row('tokens')), ['https://example.org/p'])).toEqual([]);
-    expect(problems(Array(7).fill(row('tokens')), ['https://example.org/p'])).toEqual([
-      'the list of papers no longer fits one screen (1 papers, 7 planned): remove planned entries. From three papers on, the list needs pages, which are not built yet',
-    ]);
-    // two cards leave no room for a row, and a third card has none
-    const two = ['https://example.org/p', 'https://example.org/q'];
-    expect(problems([], two)).toEqual([]);
-    expect(problems([row('tokens')], two)).toHaveLength(1);
-    expect(problems([], [...two, 'https://example.org/r'])).toHaveLength(1);
+  it('accepts content for several shelf pages', () => {
+    expect(problems(Array(7).fill(row('tokens')), ['https://example.org/p', 'https://example.org/q', 'https://example.org/r'])).toEqual([]);
   });
 
   it('reports nothing for the shipped list', () => {

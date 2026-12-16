@@ -133,7 +133,7 @@ export function wireSteps(done: (lessonId: string) => void): void {
     const dir = KEYS[e.key];
     if (!dir || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]')) return;
-    if ($('.toc.open, :popover-open, dialog[open]')) return;
+    if ($(':popover-open, dialog[open]')) return;
     if (press(dir)) e.preventDefault();
   });
 

@@ -1,0 +1,108 @@
+title: "LoRA: Low-Rank Adaptation of Large Language Models"
+topic: LoRA
+watch: { label: Follow both routes, visual: lora-path }
+subtitle: How a narrow update adapts a large model
+heading: Teach a model a new task with a small update
+lead: LoRA keeps the original weights fixed and learns a correction that fits into two smaller matrices [[method]]. Follow a toy cat vector down both routes.
+paper:
+  authors:
+    - Edward Hu
+    - Yelong Shen
+    - Phillip Wallis
+    - Zeyuan Allen-Zhu
+    - Yuanzhi Li
+    - Shean Wang
+    - Lu Wang
+    - Weizhu Chen
+  year: 2021
+  venue: ICLR 2022
+  url: https://arxiv.org/abs/2106.09685v2
+  version: arXiv version 2, 16 October 2021
+  checked: "2026-12-16"
+needs: [finetune, vectors]
+sources:
+  copies:
+    where: Section 1
+    summary: Full fine-tuning changes all weights. A shared pretrained model with task-specific updates avoids storing a whole new model for every task.
+  method:
+    where: Section 4.1
+    summary: Freeze W and train A and B. B starts at zero, A starts randomly, and the contribution of BA is scaled by alpha over rank.
+  add:
+    where: Equation 3
+    summary: The input goes through both the pretrained matrix and the low-rank factors. The two products add to give the output.
+  merge:
+    where: Section 4.1
+    summary: At deployment, the scaled update can be added to the frozen weights ahead of time.
+  attention:
+    where: Section 4.2
+    summary: The paper studies adapting attention projections while freezing the feed-forward weights.
+  batching:
+    where: Section 4.2
+    summary: A merged weight matrix is specific to an adapter. Batching requests for different tasks together becomes harder when each uses a different merged matrix.
+  scores:
+    where: Table 4
+    summary: GPT-3 175B LoRA variants use fewer trainable weights than full tuning and give different validation accuracy trade-offs on WikiSQL and MultiNLI-matched.
+  uncertainty:
+    where: Section 5.5
+    summary: Because GPT-3 training is expensive, typical variability over seeds is reported by task rather than per model entry.
+  rank:
+    where: Section 7.2
+    summary: The effect of rank depends on the chosen projections and the task. Low ranks are competitive in several tested settings.
+question:
+  - heading: How much of the model needs to change?
+  - text: Imagine adapting a language model to turn adoption notes about cats into database queries. You may want the original model for another task tomorrow. How can you teach the new task and share the same starting model?
+obstacle:
+  - heading: A full copy for every task adds up
+  - text: With full [fine-tuning](#finetune), every weight can change. Saving the resulting weights for several tasks takes several whole models’ worth of storage [[copies]]. Which part could we share?
+idea:
+  - heading: Freeze the original and learn an adjustment
+  - text: LoRA keeps the original matrix W fixed. The new route reads the same input, squeezes it through A, expands it through B and adds the correction to the original output. Training changes only A and B for that adapted matrix. A starts with random values and B with zeros, so the model starts with zero correction [[method]] [[add]].
+  - text: The authors applied LoRA to attention projections in the Transformer while leaving its feed-forward weights frozen [[attention]].
+works:
+  - heading: Follow one input along both routes
+  - text: We invented a two-number [vector](#vectors) for “cat”. Here W copies the input as-is, A takes the difference, and the learned preset sends twice the difference to the first output and subtracts the difference from the second. Use Next or Play to follow the sum. Loading the preset replaces B with fixed example numbers.
+  - visual: lora-path
+  - text: With the preset loaded, compare Adapter on and Merged. The latter folds the correction into a copy of W before reading the input [[merge]].
+  - heading: Count the weights the new route learns
+  - text: For a square projection of width 64, full tuning learns 64 × 64 numbers. With LoRA, A and B each contain 64 × r. A can pass only r numbers to B, so their combined update has rank at most r. Compare rank limits and counts below. The frozen W still supplies the full base computation [[method]].
+  - visual: lora-rank
+found:
+  - heading: Less to train, different results by task
+  - text: Compare GPT-3 175B on two validation sets. WikiSQL checks the logical form of generated database queries. MNLI-matched checks sentence relationships in familiar genres. Table 4 reports accuracy and trainable counts for each setup [[scores]].
+  - visual: lora-results
+  - text: With 4.7M trainable weights, LoRA is 0.4 points below full tuning on WikiSQL and 2.2 points above it on MNLI-matched [[scores]]. The paper reports typical fluctuation of around ±0.5 and ±0.1 points, respectively, across random seeds [[scores]] [[uncertainty]]. A single small gap should be read in that context.
+limits:
+  - heading: The budget and the deployment both matter
+  - text: Low ranks worked well in several of the authors’ tests. Rank and which projections you adapt can both affect results [[rank]]. The count above tells you how many weights can learn, while the benchmark measures quality for particular choices.
+  - text: A merged copy can use the original single multiplication at inference [[merge]]. Requests that need different merged adapters use different weight matrices, which complicates putting them in the same batch [[batching]].
+takeaway: LoRA learns a thin correction beside a shared base. The correction’s size controls the trainable budget, and it can be folded into the base for one task at inference.
+more:
+  - title: The maths, gently
+    hint: change the cat vector and check both outputs
+    body:
+      - text: Start with x = [2, 1]. A computes 2 − 1 = 1. Then B expands 1 into [2, −1]. Add it to W’s output [2, 1] to get [4, 0]. Change the second input to 2 and predict the new correction before looking. [[ours]]
+      - visual: lora-worked
+      - text: At rank one this tiny two-by-two example has four original weights and four adapter weights. Use the rank figure to see how the comparison changes for a width of 64. [[ours]]
+  - title: The maths, in full
+    hint: derive the merged update and the break-even rank
+    advanced: true
+    body:
+      - text: W maps k inputs to d outputs. A maps k to r and B maps r to d. In the paper the correction is multiplied by α/r. The toy sets α = r = 1 [[method]].
+      - formula: |-
+          h = Wx + (α/r)B(Ax)
+            = (W + (α/r)BA)x
+      - text: Each column of BA is a combination of at most r columns of B. That limits the rank of the correction, even if the original W has full rank. The trained factors hold rk + dr entries. Set this equal to dk to obtain the break-even rank dk/(d + k), or 32 for a 64 × 64 matrix. Try rank 32 and rank 64 in the figure above. [[method]]
+      - text: For the worked example, the first row of W + BA is [3, −2] and the second is [−1, 2]. At x = [2, 1] these give 6 − 2 = 4 and −2 + 2 = 0. Set the worked figure to In full to see both routes evaluated row by row. [[ours]]
+      - text: Read [Section 4 of the paper](https://arxiv.org/pdf/2106.09685v2) for the equation and merging discussion. Continue with [Fine-tuning](#finetune) for the broader adaptation problem or [Vectors](#vectors) to practise reading the inputs. [[method]]
+check:
+  question: What changes when you double the rank?
+  options:
+    - Twice the trainable weights. W stays frozen.
+    - Four times the trainable weights.
+    - The original path goes away.
+  answer: 1
+  hints:
+    - ""
+    - Each factor doubles its own entry count. Add the two counts.
+    - The factors contribute a correction. Which path supplies the base output?
+  why: Each factor has 64 × r entries, and their combined count is 128r. The original path supplies the base output at both ranks. [[ours]]

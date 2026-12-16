@@ -1,0 +1,46 @@
+import { expect, test } from 'vitest';
+import { catPatches, flattenCatPatch, patchShape, project, transfer } from '../../content/papers/vision-transformer/maths';
+
+test('patch counts and dense attention entries include the class row', () => {
+  expect([patchShape(32), patchShape(16), patchShape(8)]).toEqual([
+    { side: 7, patches: 49, rows: 50, entries: 2500 },
+    { side: 14, patches: 196, rows: 197, entries: 38809 },
+    { side: 28, patches: 784, rows: 785, entries: 616225 },
+  ]);
+});
+
+test('one pixel changes both projected coordinates with their own weights', () => {
+  expect(project([1, 0, 1, 0]).map((row) => row.sum)).toEqual([0, 2]);
+  expect(project([1, 0.5, 1, 0]).map((row) => row.sum)).toEqual([0.5, 1.5]);
+});
+
+test('Table 2 comparisons retain the same-model transfer gap and distinct third model', () => {
+  expect(transfer[1].mean - transfer[0].mean).toBeCloseTo(2.46);
+  expect(transfer.map((row) => row.sd)).toEqual([0.02, 0.03, 0.04]);
+  expect(transfer[2].model).toBe('ViT-H/14');
+});
+
+test('the mosaic yields all sixteen complete row-major pixel rows', () => {
+  const flattened = Array.from({ length: 16 }, (_, index) => flattenCatPatch(index).join(''));
+  expect(flattened).toEqual([
+    '0001',
+    '1011',
+    '0111',
+    '0010',
+    '0101',
+    '1121',
+    '1112',
+    '1010',
+    '0100',
+    '1311',
+    '3111',
+    '1000',
+    '0000',
+    '1111',
+    '1111',
+    '0000',
+  ]);
+  expect(flattened[catPatches.ear]).toBe('1011');
+  expect(flattened[catPatches.eye]).toBe('1112');
+  expect(flattened[catPatches.ground]).toBe('0000');
+});

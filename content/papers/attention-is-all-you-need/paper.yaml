@@ -8,6 +8,10 @@
 # "What came after" is the one place that goes past the paper, and its sources carry a `url`.
 
 title: Attention Is All You Need
+topic: Attention Is All You Need
+watch:
+  label: Watch a translation
+  visual: aiayn-architecture
 subtitle: The paper that introduced the transformer
 heading: The paper that let words look straight at each other
 lead: Eight researchers introduced the **Transformer** in 2017 [[venue]]. See how attention lets it read
@@ -207,10 +211,11 @@ sources:
 
 question:
   - heading: Read together, write in order?
-  - text: Take our example, “the cat” → “die Katze”. A translator can see both English words before writing
-      either German word. How can a model read them together and still write the German words in order?
+  - text: Take our example, “The cat sleeps” → “Die Katze schläft”. A translator can see all three English words before writing
+      any German words. How can a model read them together and still write the German words in order?
   - text: The authors tested this on English to German and English to French translation [[task]].
       They replaced the sequence of hand-offs in recurrent models with [attention](#context) [[proposal]].
+  - visual: aiayn-architecture
 
 obstacle:
   - heading: One word at a time is a relay

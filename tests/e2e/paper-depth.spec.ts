@@ -119,7 +119,7 @@ test('the translation check gives a clue for each misconception', async ({ page 
 
 test('the translation comparison keeps the French base result and reports its deficit', async ({ page }) => {
   const results = await figure(page, 'results');
-  await results.getByRole('button', { name: 'English to French' }).click();
+  await results.getByRole('button', { name: 'English → French' }).click();
   const base = results.getByRole('button', { name: 'Paper, base' });
   await base.click();
   await expect(results.locator('.fig-say')).toContainText('38.1');
@@ -169,7 +169,9 @@ test('wave pairs share the position and fill the corresponding two stamp cells',
   await chooseDepth(page, 3);
   await expect(slow).toHaveAttribute('aria-pressed', 'true');
   await expect(slider).toHaveValue('0');
-  await expect(waves.locator('.pub-cells .chosen')).toHaveText(['5', '6']);
+  await expect(waves.locator('.pub-cells .chosen')).toHaveCount(2);
+  await expect(waves.locator('.pub-cells i:nth-child(5)')).toHaveClass('chosen');
+  await expect(waves.locator('.pub-cells i:nth-child(6)')).toHaveClass('chosen');
   await expect(waves.getByText('○ Sine 0.00')).toBeVisible();
   await expect(waves.getByText('□ Cosine +1.00')).toBeVisible();
 });
@@ -185,5 +187,5 @@ test('the abstract links both wordings to the same selected mechanism', async ({
   await abstract.getByRole('button', { name: 'The paper’s words', exact: true }).click();
   await expect(abstract.getByRole('button', { name: 'convolutions', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(abstract.getByRole('img', { name: 'Local window' })).toBeVisible();
-  await expect(abstract.locator('.depth-full')).toContainText('Section 4');
+  await expect(abstract.locator('.fig-say')).toContainText('Section 4');
 });

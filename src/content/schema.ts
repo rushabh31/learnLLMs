@@ -202,10 +202,13 @@ const source = z
     /** a place in the paper ("Section 3.2.1", "Table 2", "Table 3, row (A)"), or free text when `url` names another source */
     where: text,
     /** the source's own words, copied exactly, so anyone can check the claim */
-    quote: text.max(320, 'keep a quote under 320 characters'),
+    quote: text.max(320, 'keep a quote under 320 characters').optional(),
+    /** the author's plain-language paraphrase of the source */
+    summary: text.max(320, 'keep a summary under 320 characters').optional(),
     /** only for a source that is not the paper itself */
     url: z.url().optional(),
   })
+  .refine((s) => !!s.quote !== !!s.summary, { message: 'give exactly one of quote or summary' })
   .refine((s) => !!s.url || WHERE.test(s.where), {
     message:
       'write the place as "Section 3.2", "Table 2", "Figure 1", "Equation 1", "Footnote 4", "Abstract", "Conclusion", "Title page" or "Appendix"',
@@ -239,6 +242,10 @@ export const paperSchema = z.strictObject({
   needs: z.array(slug).default([]),
   /** every place in the paper that the text points to with [[name]] */
   sources: z.record(slug, source),
+  /** optional short name for Contents */
+  topic: text.optional(),
+  /** preview action on the opener pointing to a main-path figure */
+  watch: z.strictObject({ label: text, visual: slug }).optional(),
   question: body,
   obstacle: body,
   idea: body,

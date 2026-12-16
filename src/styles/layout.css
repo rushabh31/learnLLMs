@@ -228,8 +228,8 @@ html:not(.js) .bar {
     padding: 0 6px;
   }
 }
-/* the lesson count, the ticks and the lesson list are about the course */
-[data-section='papers'] :is(.menu-btn, .bar-mid, .segs) {
+/* The lesson count and its ticks belong to Course. */
+[data-section='papers'] :is(.bar-mid, .segs) {
   display: none;
 }
 [data-section='papers'] .icon-btn {
@@ -949,205 +949,185 @@ html:not(.js) .deeper {
   margin-top: 2px;
 }
 
-/* ---------- lesson list: a full sheet on small screens, a panel on larger ones ---------- */
+/* Contents uses the same index rhythm for lessons and papers. */
 .toc {
-  position: fixed;
-  z-index: 40;
   inset: 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: var(--paper);
+  color: var(--ink);
   overflow-y: auto;
   overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: calc(8px + env(safe-area-inset-top)) var(--gut) calc(10px + env(safe-area-inset-bottom));
-  display: none;
 }
-.toc.open {
-  display: block;
-  animation: sheet 0.28s var(--ease);
+.toc-body {
+  min-height: 100%;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
-@keyframes sheet {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+.toc::backdrop {
+  background: rgb(0 0 0 / 0.28);
 }
 .toc-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 40px;
-}
-.toc-top b {
-  font: 500 22px/1.2 var(--display);
-  letter-spacing: -0.015em;
-}
-.toc-home {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--deep);
+  gap: 4px;
+  padding-block: max(6px, env(safe-area-inset-top)) 4px;
+  background: var(--paper);
 }
 .toc-tabs {
-  display: inline-flex;
+  display: flex;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
 }
-.toc-tabs button {
-  min-height: 34px;
+.toc-tabs button,
+.shelf label {
   padding: 0 12px;
+  min-height: 34px;
   border: 0;
   border-radius: 999px;
   background: none;
   font: 600 14.5px/1 var(--body);
   color: var(--ink2);
 }
-.toc-tabs button[aria-selected='true'] {
+.toc-tabs button[aria-selected='true'],
+.shelf input:checked + label {
   background: var(--lav);
   color: var(--ink);
 }
 .toc-close {
   display: grid;
   place-items: center;
-  width: 44px;
+  min-width: 40px;
   height: 40px;
   margin-left: auto;
   border: 0;
-  background: transparent;
-  border-radius: 999px;
-}
-.toc .toc-close svg {
-  width: 20px;
-  height: 20px;
+  border-radius: 50%;
+  background: none;
 }
 .toc-part {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .toc-part h3 {
-  font: 600 13px/1.3 var(--body);
-  color: var(--ink2);
-  margin: 0 0 4px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 0;
+  font: 500 21px/1.2 var(--display);
+}
+.toc-part h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.toc-part h3 :is(span, a) {
+  color: var(--deep);
+  font: 600 13px/1.15 var(--body);
+}
+.toc-part h3 a {
+  order: 1;
 }
 .toc-rows {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 4px 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.toc-rows a {
-  position: relative;
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 16px;
+.toc-rows a,
+.toc-planned li {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 40px;
+  gap: 8px;
+  min-height: 46px;
   padding: 3px 8px;
-  font-size: 14.5px;
-  line-height: 1.15;
-  background: var(--card);
-  border: 1px solid var(--line2);
-  border-radius: 12px;
+  font: 500 16px/1.15 var(--body);
+  border-radius: var(--r-sm);
   text-decoration: none;
-  transition: border-color 0.15s;
+}
+.toc .n {
+  font: 500 12px/1 var(--mono);
+  color: var(--ink2);
 }
 .toc-rows a:hover {
-  border-color: var(--fill);
+  background: var(--panel);
 }
-.toc-rows a .n {
-  font: 500 12px/1 var(--mono);
-  color: var(--ink3);
-  font-variant-numeric: tabular-nums;
+.toc-rows a[aria-current] {
+  background: var(--mark-soft);
+  box-shadow: inset 3px 0 var(--mark);
 }
-.toc-rows a .t {
-  font-weight: 600;
+.toc-rows .d,
+.toc-rows .up {
+  display: none;
 }
-/* done mark: an empty ring that fills in */
-.toc-rows a .d {
-  position: relative;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  transition:
-    background-color 0.3s,
-    border-color 0.3s;
+.toc-rows .done .d::after {
+  content: '✓';
 }
-.toc-rows a.done .d {
-  background: var(--fill);
-  border-color: var(--fill);
+.toc-rows .next .up::after {
+  content: '→';
 }
-.toc-rows a.done .d::after {
-  content: '';
+.toc-rows :is(.done .d, .next .up) {
+  display: inline;
+  padding-inline-start: 5px;
+  color: var(--deep);
+}
+.sr-only {
   position: absolute;
-  left: 4.5px;
-  top: 2px;
-  width: 3.5px;
-  height: 7px;
-  border: solid var(--card);
-  border-width: 0 2px 2px 0;
-  transform: rotate(40deg);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.toc-rows a.on {
-  background: var(--mark);
-  color: var(--on-mark);
-  border-color: transparent;
+.toc-papers {
+  grid-template-columns: 1fr;
 }
-.toc-rows a.on .n {
-  color: var(--on-mark);
+.toc-planned li {
+  min-height: 30px;
+  color: var(--ink2);
 }
-.toc-rows a.on .d {
-  border-color: color-mix(in srgb, var(--on-mark) 45%, transparent);
-}
-.toc-rows a.next .t::after {
-  content: 'Up next';
-  position: absolute;
-  top: -6px;
-  right: 10px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--mark);
-  color: var(--on-mark);
-  border: 1px solid color-mix(in srgb, var(--on-mark) 25%, transparent);
-  font: 600 11px/1.35 var(--body);
-}
-@media (min-width: 600px) and (max-height: 520px) {
+@media (max-width: 599px), (max-height: 600px) {
   .toc-part {
-    display: grid;
-    grid-template-columns: 10.5em minmax(0, 1fr);
-    align-items: center;
-    margin-top: 5px;
+    margin-top: 8px;
   }
   .toc-part h3 {
-    margin: 0;
-  }
-  .toc-rows {
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    font-size: 17px;
   }
   .toc-rows a {
+    min-height: 40px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 599px) {
+  .toc-rows:not(.toc-papers) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .toc-tabs button {
+    padding-inline: 7px;
     font-size: 13.5px;
   }
 }
 @media (min-width: 760px) and (min-height: 521px) {
   .toc {
-    inset: 24px;
-    margin: auto;
-    width: min(880px, calc(100vw - 48px));
-    height: fit-content;
+    inset: 24px 0 auto;
+    margin-inline: auto;
+    width: min(820px, calc(100vw - 48px));
+    height: auto;
     max-height: calc(100dvh - 48px);
-    border-radius: 20px;
-    padding: 14px 20px 20px;
-    border: 1px solid var(--line2);
+    border-radius: var(--r);
     box-shadow: var(--lift);
   }
-  html.toc-open::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 39;
-    background: color-mix(in srgb, var(--paper) 40%, rgb(0 0 0 / 0.3));
+  .toc-body {
+    padding-inline: 20px;
   }
 }
 
@@ -1193,7 +1173,7 @@ html:not(.js) .deeper {
   text-underline-offset: 0.18em;
   text-decoration-thickness: 1px;
 }
-html:not(.js) .lk[data-open-toc] {
+html:not(.js) :is(.lk[data-open-toc], .menu-btn) {
   display: none;
 }
 .js .home .step.on:has(> .step-text):has(> .step-fig) {
@@ -1433,6 +1413,7 @@ a.pill {
 }
 .js .papers .step.on {
   display: grid;
+  grid-auto-rows: max-content;
   grid-template-columns: minmax(0, 1fr);
   align-content: safe center;
   gap: 16px;
@@ -1441,6 +1422,14 @@ a.pill {
   font-size: clamp(30px, 8cqi, 56px);
   line-height: 1;
   letter-spacing: -0.03em;
+}
+.js .papers .step-text {
+  min-height: min-content;
+}
+@container stage (max-height: 620px) {
+  .js .papers .plist a {
+    padding-block: 8px;
+  }
 }
 .papers .lead {
   font-size: 17px;
@@ -1455,6 +1444,42 @@ a.pill {
   width: 100%;
   max-width: 640px;
   margin-inline: auto;
+}
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: start;
+  align-content: start;
+}
+.shelf > :is(.plist, .planned, .shelf-page) {
+  width: 100%;
+}
+.shelf-choice {
+  position: relative;
+  order: -1;
+}
+.shelf input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.shelf label {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: 1px solid var(--line);
+}
+.shelf input:focus-visible + label {
+  outline: 2px solid var(--deep);
+  outline-offset: 2px;
+}
+.shelf-choice:not(:has(:checked)) + .shelf-page {
+  display: none;
 }
 html:not(.js) .shelf {
   margin-top: 18px;
@@ -1558,9 +1583,17 @@ html:not(.js) .shelf {
 }
 @media (min-width: 600px) and (max-height: 520px) {
   .js .papers .step.on {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 22px;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .papers .step-text {
+    max-width: none;
+  }
+  .papers .step-text > h1 + .lead {
+    margin-top: 5px;
+  }
+  .plist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @container stage (min-width: 960px) {
@@ -1568,7 +1601,7 @@ html:not(.js) .shelf {
     gap: 52px;
   }
 }
-@container stage (max-height: 440px) {
+@container stage (max-height: 480px) {
   .js .papers h1 {
     font-size: 28px;
   }
@@ -1585,10 +1618,15 @@ html:not(.js) .shelf {
 /* the first screen of a paper: what it is, who wrote it, its parts, and which lessons help */
 .where-t a {
   display: inline-block;
-  padding-block: 5px;
+  padding-block: 4px;
+  max-width: calc(100% - 0.5em);
+  overflow-wrap: anywhere;
   color: var(--deep);
 }
 .paper .map li a {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
   padding: 7px 0;
   color: var(--deep);
   text-decoration: underline;
@@ -1791,8 +1829,9 @@ html:not(.js) .pg-depth {
   line-height: 1.35;
   color: var(--ink2);
 }
-.papers .pg-depth {
-  margin-top: 10px;
+.js .papers .pg-depth {
+  display: flex;
+  margin-top: 6px;
 }
 
 /* Sentence tiles feed the highlighted guess. Details share the same live model run. */
@@ -1883,51 +1922,38 @@ html:not(.js) .pg-depth {
   display: none;
 }
 
-.papers-controls {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  margin-top: 10px;
-}
-.papers-controls .pg-depth {
-  margin-top: 0;
-}
-.paper-relay {
-  min-width: 0;
+.paper-watch {
   display: grid;
-  grid-template-columns: auto 36px auto;
-  grid-template-rows: repeat(2, 1fr);
-  gap: 2px 0;
-  align-items: center;
-  padding: 4px 7px;
-  border-radius: 10px;
+  gap: 5px;
+  width: fit-content;
+  min-height: 32px;
+  align-content: center;
+  margin-top: 5px;
+  padding: 6px 9px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
   background: var(--panel);
+  color: var(--deep);
+  font-size: 14px;
+  text-decoration: none;
+}
+.paper-watch:hover {
+  border-color: var(--fill);
+}
+.watch-map {
+  display: grid;
+  gap: 3px;
   color: var(--ink);
-  font: 500 11px/1 var(--mono);
+  font: 500 12px/1.3 var(--mono);
 }
-.paper-relay span {
-  grid-column: 1;
-  padding: 3px 5px;
-  border-radius: 4px;
-  background: var(--card);
-  box-shadow: var(--rest);
+.watch-map b {
+  color: var(--deep);
+  font-weight: 500;
 }
-.paper-relay svg {
-  grid-column: 2;
-  grid-row: 1 / -1;
-  width: 36px;
-  fill: none;
-  stroke: var(--deep);
-  stroke-width: 1.5px;
+.watch-map mark {
+  border-radius: 3px;
+  padding-inline: 3px;
 }
-.paper-relay span:last-child {
-  grid-column: 3;
-  grid-row: 1 / -1;
-  background: var(--mark);
-  color: var(--on-mark);
-  box-shadow: none;
-}
-
 @container stage (max-width: 360px) {
   .js .home .step.on:has(> .step-text):has(> .step-fig) {
     gap: 9px;
@@ -2000,6 +2026,25 @@ html:not(.js) .pg-depth {
   }
 }
 
+@container stage (max-width: 500px) and (max-height: 650px) {
+  .js .paper .step[data-kind='intro'] .where {
+    margin-top: 10px;
+    padding-top: 7px;
+  }
+  .js .paper .step[data-kind='intro'] .lead {
+    font-size: 16px;
+    line-height: 1.35;
+    margin-top: 8px;
+  }
+  .js .paper .map {
+    margin-top: 4px;
+    row-gap: 0;
+  }
+  .js .paper .map li a {
+    padding-block: 5px;
+  }
+}
+
 /* Small portrait screens give the index and paper introductions tighter typesetting. */
 @container stage (max-width: 330px) and (max-height: 540px) {
   .js .papers .step.on {
@@ -2015,12 +2060,12 @@ html:not(.js) .pg-depth {
     line-height: 1.35;
     margin-top: 8px;
   }
-  .js .papers-controls {
-    margin-top: 7px;
-  }
   .js .papers .plist a {
-    padding: 8px 10px;
-    column-gap: 4px;
+    padding: 6px 8px;
+    gap: 1px 4px;
+  }
+  .js .papers .plist .t {
+    font-size: 17px;
   }
   .js .papers .plist .pills {
     grid-column: 1 / -1;

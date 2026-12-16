@@ -18,7 +18,7 @@ const current = view?.dataset.key ?? 'home';
 const ROOT = document.documentElement.dataset.root ?? './';
 const lessonUrl = (id: string, step = 1): string => `${ROOT}lessons/${id}/${step > 1 ? '#' + step : ''}`;
 
-const toc = $('#toc');
+const toc = $<HTMLDialogElement>('#toc')!;
 const segs = $('#segs');
 const barMid = $('#bar-mid');
 const menuBtn = $('#menu-btn');
@@ -30,13 +30,12 @@ const nextUp = (): (typeof LESSONS)[number] | undefined => LESSONS.find((l) => !
 function paint(): void {
   const up = nextUp();
   $$('a[data-id]').forEach((a) => {
-    const id = a.dataset.id ?? '';
+    const id = a.dataset.id!;
     a.classList.toggle('done', isDone(id));
-    const here = !!a.closest('.toc') && id === current;
-    a.classList.toggle('on', here);
+    const inToc = a.closest('.toc');
+    const here = inToc && id === current;
     if (here) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-    a.classList.toggle('next', !!a.closest('.toc') && up?.id === id);
+    a.classList.toggle('next', !!inToc && !here && up?.id === id);
   });
   if (segs) {
     $$('i', segs).forEach((e, i) => {
@@ -80,7 +79,7 @@ function done(id: string): void {
 let opener: HTMLElement | null = null;
 
 /** The list shows one track at a time, behind tabs. A course with one track has none. */
-const tabs = toc ? $$('[role="tab"]', toc) : [];
+const tabs = $$('[role="tab"]', toc);
 
 function selectTrack(tab: HTMLElement | undefined): void {
   if (!tab) return;
@@ -92,21 +91,13 @@ function selectTrack(tab: HTMLElement | undefined): void {
   }
 }
 
-function openToc(open: boolean, from: HTMLElement | null = menuBtn): void {
-  const was = toc?.classList.contains('open');
-  if (open && toc) {
-    // it opens on the track of this lesson, or of the one that is up next
-    const id = byId.has(current) ? current : nextUp()?.id;
-    const track = id ? $(`a[data-id="${id}"]`, toc)?.closest('.toc-track')?.id : undefined;
-    selectTrack(tabs.find((t) => t.getAttribute('aria-controls') === track) ?? tabs[0]);
-  }
-  toc?.classList.toggle('open', open);
-  menuBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
-  document.documentElement.classList.toggle('toc-open', open);
-  if (open) {
-    opener = from;
-    $('.toc-close', toc ?? document)?.focus();
-  } else if (was) opener?.focus({ preventScroll: true });
+function openToc(from: HTMLElement | null): void {
+  const id = byId.has(current) ? current : nextUp()?.id;
+  const track = $(`a[data-id="${id}"]`, toc)?.closest('.toc-track')?.id;
+  selectTrack(current.startsWith('papers') ? tabs.at(-1) : (tabs.find((t) => t.getAttribute('aria-controls') === track) ?? tabs[0]));
+  opener = from;
+  toc.showModal();
+  menuBtn?.setAttribute('aria-expanded', 'true');
 }
 
 /* ---------- which step: #3 is the third step of this page ---------- */
@@ -135,15 +126,11 @@ function oldAddress(hash: string): boolean {
 
 function route(first = false): void {
   if (!view || oldAddress(location.hash.slice(1))) return;
-  $$('.check[data-check]', view).forEach((host) => {
+  $$('.check:is([data-check], [data-quiz])', view).forEach((host) => {
     if (host.dataset.on) return;
     host.dataset.on = '1';
-    wireCheck(host, done);
-  });
-  $$('.quiz[data-quiz]', view).forEach((host) => {
-    if (host.dataset.on) return;
-    host.dataset.on = '1';
-    buildQuiz(host, done);
+    if (host.dataset.quiz) buildQuiz(host, done);
+    else wireCheck(host, done);
   });
   const shown = show(view, Number(location.hash.slice(1)), 1, !first);
   if (view.classList.contains('lesson')) visit(current, shown);
@@ -167,15 +154,15 @@ function wireTheme(): void {
 }
 
 export function start(): void {
-  menuBtn?.addEventListener('click', () => openToc(!toc?.classList.contains('open')));
-  $$('[data-open-toc]').forEach((b) => b.addEventListener('click', () => openToc(true, b)));
-  toc?.addEventListener('click', (e) => {
+  menuBtn?.addEventListener('click', () => openToc(menuBtn));
+  $$('[data-open-toc]').forEach((b) => b.addEventListener('click', () => openToc(b)));
+  toc.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
-    if (e.target.closest('a, .toc-close')) openToc(false);
+    if (e.target === toc || e.target.closest('a, .toc-close')) toc.close();
     const tab = e.target.closest<HTMLElement>('[role="tab"]');
     if (tab) selectTrack(tab);
   });
-  toc?.addEventListener('keydown', (e) => {
+  toc.addEventListener('keydown', (e) => {
     const at = tabs.indexOf(e.target as HTMLElement);
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (at < 0 || !step) return;
@@ -184,12 +171,9 @@ export function start(): void {
     selectTrack(tab);
     tab.focus();
   });
-  // on wide screens the list is a panel; a click on the dimmed page around it lands on <html>
-  document.addEventListener('click', (e) => {
-    if (e.target === document.documentElement) openToc(false);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') openToc(false);
+  toc.addEventListener('close', () => {
+    menuBtn?.setAttribute('aria-expanded', 'false');
+    opener?.focus({ preventScroll: true });
   });
   wireTheme();
   wireSteps(done);

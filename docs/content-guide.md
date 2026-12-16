@@ -155,16 +155,18 @@ YAML has two habits worth knowing. Text that contains a colon followed by a spac
 
 ## Papers
 
+Start with the [paper authoring guide](paper-authoring.md) for the storyboard, visual design at each depth and review checklist. The technical reference below covers the files and fields.
+
 A paper explainer is one folder in `content/papers/`. The folder name is the paper's id and its web address: `content/papers/my-paper/` is read at `/papers/my-paper/`. Every folder with a `paper.yaml` is a paper, so there is no list to add it to. The list page sorts them by year, then title; `papers.yaml` holds its `title`, `heading` and `lead`, and the papers that are planned but not written.
 
 ### Planned papers
 
 ```yaml
 planned:
-  - { name: LoRA, year: 2021, url: 'https://arxiv.org/abs/2106.09685', lesson: finetune }
+  - { name: Adam, year: 2014, url: 'https://arxiv.org/abs/1412.6980', lesson: learn }
 ```
 
-Each entry is one row under "Planned next", sorted by year. `name` is the short name people use, `year` is the year of the first arXiv version, `url` is where you checked both (it is not shown) and `lesson` is the id of the lesson it goes with. `planned` can be left out. The check refuses an unknown lesson, an entry for a paper that is already written, and more than fits one screen (one paper and six planned rows, or two papers and none). When you write a planned paper, remove its row.
+Each entry is one row under "Planned next", sorted by year. `name` is the short name people use, `year` is the year of the first arXiv version, `url` is where you checked both (it is not shown) and `lesson` is the id of the lesson it goes with. `planned` can be left out. The check refuses an unknown lesson and a planned URL that matches a published paper. The shelf sets two published cards or six planned rows per page. When you write a planned paper, remove its row.
 
 What goes in each part, how to source it and which figures to draw is in `docs/brand.md`, "Papers". This section is how the file works.
 
@@ -210,7 +212,7 @@ check: # the question that marks the paper done
   why: Shown after the right answer is picked.
 ```
 
-Everything is required except `paper.venue`, `needs` and `more`. All six parts must have something in them, and `idea` or `works` must hold at least one visual. Blocks are the ones listed under "Blocks", without `recap` and `quiz`.
+Everything is required except `paper.venue`, `needs`, `more`, `topic` and `watch`. Use `topic` for a shorter Contents title when the official title is long. Define `watch: { label: "Try the idea", visual: example-figure }` to link the opener to a figure on the main path. The figure gets its own screen. Long linked paper titles wrap inside the opening panel. All six parts must have something in them, and `idea` or `works` must hold at least one visual. Blocks are the ones listed under "Blocks", without `recap` and `quiz`.
 
 Paper readers have the same three depths as lesson readers. Continue follows the six main sections at Idea. Closer includes ordinary `more:` sections, and In full also includes the section marked `advanced: true`. The summary links open any optional section at any depth, including its figures. Changing depth there preserves the current screen and figure settings.
 
@@ -224,14 +226,14 @@ Its figures keep three sources of evidence distinct.
 
 ### Sources and markers
 
-- A source has a `where` and a `quote` (320 characters at most). `where` is a place in the paper: `Abstract`, `Title page`, `Conclusion`, `Appendix`, `Appendix B`, or one of `Section`, `Table`, `Figure`, `Equation`, `Footnote`, `Algorithm` with its number (`Section 3.2`), optionally with a row (`Table 3, row (E)`).
+- A source has a `where` and exactly one of `quote` (verbatim) or `summary` (a paraphrase in plain words). Each has a limit of 320 characters. `where` is a place in the paper: `Abstract`, `Title page`, `Conclusion`, `Appendix`, `Appendix B`, or one of `Section`, `Table`, `Figure`, `Equation`, `Footnote`, `Algorithm` with its number (`Section 3.2`), optionally with a row (`Table 3, row (E)`).
 - For something that is not in the paper itself, add `url:` with the other source's address. `where` is then free text.
 - Source names are lower-case with dashes. `ours` is taken.
 
-| Write      | You get                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------- |
-| `[[name]]` | a chip with the source's `where`. Tapping it shows the quote. `name` must be listed under `sources`. |
-| `[[ours]]` | nothing on the page. It tells the check that a number beside it is from our own small model.         |
+| Write      | You get                                                                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[[name]]` | a chip with the source's `where`. Tapping it shows the labelled quotation or paraphrase and a link to its source. `name` must be listed under `sources`. |
+| `[[ours]]` | nothing on the page. It tells the check that a number beside it is from our own small model.                                                             |
 
 The check fails on a lead, takeaway, check question (with its options and `why`), paragraph, heading or list item that has a digit and no marker. Numbers that come from a `{{variable}}` do not count. Besides the variables listed under "Writing text", there are `{{papers}}` (how many papers there are), `{{width}}` (numbers per word in our model, 16), `{{heads}}` (its heads, 2), `{{headwidth}}` (numbers per head, 8) and `{{switches}}` (the width of its thinking layer, 32).
 

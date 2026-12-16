@@ -171,7 +171,10 @@ export function checkPaper(
   const warn = (message: string): void => void problems.push({ level: 'warning', message });
 
   const all = paperBlocks(data);
-  const screens = toPaperSteps({ ...data, id: '', dir: '' }).length;
+  const steps = toPaperSteps({ ...data, id: '', dir: '' });
+  const screens = steps.length;
+  if (data.watch && !steps.some((s) => !s.optional && s.fig?.name === data.watch?.visual))
+    error('watch.visual: choose a figure on the main path');
   if (screens > MAX_PAPER_STEPS)
     error(`this paper has ${screens} screens; ${MAX_PAPER_STEPS} is the most the pager can mark on a phone. Shorten a section`);
   for (const b of all) {
@@ -228,11 +231,6 @@ export function checkPapersPage(data: PapersFile, papers: readonly Pick<PaperFil
     if (!lessonIds.has(x.lesson)) error(`planned.${i}.lesson: there is no lesson "${x.lesson}"`);
     if (papers.some((p) => p.paper.url === x.url)) error(`planned.${i}: this paper is written: remove it from planned`);
   });
-  // only what was measured on a short, wide screen (678x466): one card and six rows, or two cards and no rows
-  if (papers.length > 2 || data.planned.length > (papers.length > 1 ? 0 : 6))
-    error(
-      `the list of papers no longer fits one screen (${papers.length} papers, ${data.planned.length} planned): remove planned entries. From three papers on, the list needs pages, which are not built yet`,
-    );
   return problems;
 }
 

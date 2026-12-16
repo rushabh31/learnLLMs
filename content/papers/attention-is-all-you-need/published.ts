@@ -229,12 +229,15 @@ export const stack: Visual = (host) => {
     );
     math.textContent = `${m.width} ÷ ${m.heads} = ${m.width / m.heads} per head · ${UI.big(m.params)} parameters · ours ${UI.num(ours.params)}`;
     const summary = `${m.heads} heads share ${UI.num(m.width)} numbers per word in each layer.`;
+    const walk = host.closest('.view')?.querySelector('.paper-watch a')?.getAttribute('href');
+    const back = walk ? ` <a href="${walk}">Watch a translation</a>.` : '';
     f.say({
-      idea: summary,
-      closer: paper
-        ? 'The writer looks back at its own words, then reads the reader’s output.'
-        : 'Our single layer looks back, then transforms each word.',
-      full: paper ? `About ${UI.big(m.params / ours.params)} times our model’s parameters.` : summary,
+      idea: summary + back,
+      closer:
+        (paper
+          ? 'The writer looks back at its own words, then reads the reader’s output.'
+          : 'Our single layer looks back, then transforms each word.') + back,
+      full: (paper ? `About ${UI.big(m.params / ours.params)} times our model’s parameters.` : summary) + back,
     });
   };
   let stop: ReturnType<typeof UI.tween> | undefined;
@@ -349,18 +352,13 @@ export const results: Visual = (host) => {
     leader.setAttribute('dx', '-9');
     leader.setAttribute('dy', de ? '10' : '4');
     set(box, ch.el);
-    key.textContent = ranked
-      .map(
-        (p) =>
-          `${p.kind === 'several' ? '□' : '○'} ${p.name.replace(' Ensemble', '').replace(' + PosUnk', '').replace(' + RL', '')}${p.cost ? '' : ' (cost unknown)'}`,
-      )
-      .join('  ');
+    key.textContent = '□ Ensemble · ○ Single system';
     math.textContent = `${signed(b - d)} BLEU · ${(selected.cost! / prior.cost!).toPrecision(2)}× the prior leader’s cost`;
-    const summary = `In ${de ? 'German' : 'French'}, ${size} scores ${b > d ? 'higher' : 'lower'} at <b>${b}</b> BLEU. The prior leader scored <b>${d}</b>.`;
+    const summary = `In ${de ? 'German' : 'French'}, ${size} scores ${b > d ? 'higher' : 'lower'} at <b>${b}</b> BLEU. The ${prior.name} scored <b>${d}</b>.`;
     f.say({
       idea: summary,
       closer: `Each cost tick is ten times the work. ${prior.name} led the earlier systems.`,
-      full: `${size === 'big' ? 'Big' : 'Base'} scored <b>${b}</b> vs. the leader’s <b>${d}</b>.`,
+      full: `${size === 'big' ? 'Big' : 'Base'} scored <b>${b}</b> vs. ${prior.name}’s <b>${d}</b>.`,
     });
   };
   UI.add(f.body, [
@@ -601,10 +599,11 @@ const TERMS = [
 export const abstract: Visual = (host) => {
   const f = UI.fig(host, { do: 'Tap a phrase to see what it describes', tag: 'From the abstract', say: 'right' });
   const drawing = s('svg', { class: 'chart pub-term-diagram', width: '100%', viewBox: '0 0 320 67', role: 'img' });
-  const mechanism = h('p.note.depth-closer');
+  const mechanism = h('p.note');
   const btns: HTMLButtonElement[][] = [];
 
   const pick = (k: number, animate = false): void => {
+    selected = k;
     const [term, plain, label, how, where] = TERMS[k];
     for (const group of btns) group.forEach((e, i) => e.setAttribute('aria-pressed', String(i === k)));
     const x = (i: number): number => 40 + 60 * i;
@@ -620,6 +619,9 @@ export const abstract: Visual = (host) => {
     const edges = routes.map(([a, b]) =>
       s('path', { d: `M${x(a)} 47 Q${(x(a) + x(b)) / 2} ${k === 1 ? 27 - (b - a) * 11 : 18} ${x(b)} 47`, class: 'pub-link' }),
     );
+    const level = depth();
+    const height = level === 3 ? 104 : level === 2 ? 85 : 67;
+    drawing.setAttribute('viewBox', `0 0 320 ${height}`);
     drawing.setAttribute('aria-label', label);
     set(
       drawing,
@@ -642,12 +644,45 @@ export const abstract: Visual = (host) => {
             range(5).map((i) => s('circle', { cx: x(i), cy: 47, r: 7, class: i === (k === 3 ? 2 : 4) ? 'pub-picked' : 'pub-hollow' })),
           ),
     );
+    if (level >= 2) {
+      const labels = [
+        ['English words', 'Context', 'German prefix'],
+        ['Available keys', 'Selected query'],
+        ['First word', 'Intermediate states', 'Last word'],
+        ['Outside window', 'Centre word', 'Outside window'],
+      ][k];
+      labels.forEach((caption, i) =>
+        drawing.append(
+          s(
+            'text',
+            {
+              x: labels.length === 2 ? [88, 244][i] : [57, 160, 266][i],
+              y: 74,
+              'text-anchor': 'middle',
+            },
+            caption,
+          ),
+        ),
+      );
+    }
+    if (level === 3) {
+      const specific = [
+        'Reader K and V → writer attention',
+        'Compare scores → blend values',
+        'Each state consumes the previous state',
+        'Extra layers extend the window’s reach',
+      ][k];
+      drawing.append(s('text', { x: 160, y: 96, 'text-anchor': 'middle' }, specific));
+      const fullRoutes = ['M103 61 v19 H217 v-19', 'M40 56 v24 H280 v-24', 'M40 54 v28 h240 v-28', 'M40 54 v26 h240 v-26'];
+      drawing.append(s('path', { d: fullRoutes[k], class: 'pub-guide' }));
+    }
     if (animate && UI.motion())
       drawing.querySelectorAll('.pub-link').forEach((edge) => {
         edge.setAttribute('pathLength', '1');
         edge.animate({ strokeDasharray: ['1 1', '1 1'], strokeDashoffset: [1, 0] }, 260);
       });
     mechanism.textContent = how;
+    mechanism.hidden = level !== 2;
     f.say({ idea: `<b>${term}</b> means ${plain} here.`, closer: `The paper calls this “${term}”.`, full: where });
   };
 
@@ -687,5 +722,7 @@ export const abstract: Visual = (host) => {
     plain,
   ]);
   UI.add(f.side, [drawing, mechanism]);
+  let selected = 0;
+  host.querySelector('.fig-say')?.addEventListener('learn-depth', () => pick(selected));
   pick(0);
 };

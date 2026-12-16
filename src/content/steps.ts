@@ -115,8 +115,17 @@ const deeper = (m: Lesson['more'][number], c: Cut): Step => ({
 /** A paper as steps: the opening, its six parts in order (each screen labelled with its part), then the same ending as a lesson. */
 export function toPaperSteps(paper: Paper): Step[] {
   const steps: Step[] = [{ kind: 'intro', optional: false, level: 1, text: [] }];
-  for (const k of SECTIONS)
-    for (const c of split(paper[k])) steps.push({ kind: 'body', optional: false, level: 1, label: SECTION_TITLES[k], ...c });
+  for (const k of SECTIONS) {
+    const label = SECTION_TITLES[k];
+    for (const c of split(paper[k])) {
+      if (paper.watch && c.fig?.name === paper.watch.visual && c.text.length) {
+        steps.push({ kind: 'body', optional: false, level: 1, label, text: c.text });
+        steps.push({ kind: 'body', optional: false, level: 1, label, text: [], fig: c.fig });
+      } else {
+        steps.push({ kind: 'body', optional: false, level: 1, label, ...c });
+      }
+    }
+  }
   steps.push({ kind: 'take', optional: false, level: 1, text: [] });
   for (const m of paper.more) for (const c of split(m.body)) steps.push(deeper(m, c));
   steps.push({ kind: 'check', optional: false, level: 1, text: [] });

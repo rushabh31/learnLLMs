@@ -8,6 +8,10 @@ import { abstract, headcount, relay, results, stack, waves } from './published';
 import { direct, eq1, order } from './real';
 
 export default defineVisuals({
+  'aiayn-architecture': async (host, ctx) => {
+    const { architecture } = await import('./architecture');
+    architecture(host, ctx);
+  },
   'aiayn-relay': relay,
   'aiayn-direct': direct,
   'aiayn-order': order,

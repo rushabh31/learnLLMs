@@ -24,7 +24,7 @@ function load(owner: string): Promise<VisualSet> {
 
 function fail(host: HTMLElement, name: string, err: unknown): void {
   host.classList.add('fig', 'fig-failed');
-  host.textContent = 'This visual could not load. The lesson text around it still makes sense without it.';
+  host.textContent = 'This visual could not load.';
   console.error('visual ' + name, err);
   visualErrors.push(name + ': ' + (err instanceof Error ? err.message : String(err)));
 }
@@ -51,22 +51,21 @@ export async function mountVisuals(step: HTMLElement, done: (lessonId: string) =
       const name = host.dataset.fig ?? '';
       try {
         // the folder under content/ whose visuals.ts builds it, written into the page at build time
-        const owner = host.dataset.src;
-        if (!owner) throw new Error('no visual called ' + name);
+        const owner = host.dataset.src ?? '';
         const build = (await load(owner))[name];
-        if (!build) throw new Error(`content/${owner}/visuals.ts does not define ${name}`);
+        if (!build) throw new Error('Missing visual in ' + owner);
         if (host.offsetParent === null) {
           // the learner moved on while the code was downloading; build it when they come back
           delete host.dataset.on;
           return;
         }
-        host.dataset.on = '1';
         const ctx: VisualContext = {
           props: host.dataset.props ? (JSON.parse(host.dataset.props) as Record<string, unknown>) : {},
           lesson: view?.dataset.key ?? '',
           done,
         };
-        build(host, ctx);
+        await build(host, ctx);
+        host.dataset.on = '1';
       } catch (err) {
         host.dataset.on = '1';
         fail(host, name, err);

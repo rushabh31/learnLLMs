@@ -632,14 +632,15 @@ Then `takeaway`, optional `more` sections and one `check` question. No recap lis
 ### The first screen, and the list
 
 - **The first screen of a paper** names the six parts as links to the first screen of each part, and the lessons in `needs` as pills: "Easier after", then "Lesson N · Title". The numbers come from the course order and are never typed. In the pager, the marks are grouped by part.
-- **The list of papers (`/papers/`) is one screen.** A written paper is a card with its lesson pills. A paper that is not written yet is a compact row under "Planned next": name, year, lesson number, and no description, because that would be a claim with no source.
+- **The list of papers (`/papers/`) has two published cards per screen and up to six planned rows per screen.** Published cards carry their lesson pills. A planned row lists the year, name and lesson number. The page selector works with a keyboard and without JavaScript.
 - **The year of a planned paper is the year of its first arXiv version**, checked at the address in its `url`.
-- **The list has a budget**: one paper and up to six planned rows, or two papers and no planned rows. That is what was measured to fit a short, wide screen. `npm run content:check` refuses more. From three papers on, the list needs pages, which are not built yet.
+- **Contents** opens a shared index on the current lesson track or the Papers tab. Course and Papers in the header link straight to the section landing pages. The index fits one lesson track or the four published and three planned papers on supported screens. Its controls stay visible when the list scrolls on smaller screens or as new papers are added.
+- A paper may add a `watch` action to open a main-path figure directly from its first screen. The Transformer paper previews its reader and writer before opening the translation demonstration.
 
 ### Every claim carries its source
 
-- `sources:` maps a short name to the place in the paper (`where`) and the paper's own words (`quote`, 320 characters at most).
-- `[[name]]` after a claim becomes a small chip. Tapping it shows the place and the quote.
+- `sources:` maps a short name to the place in the paper (`where`) and exactly one of its own words (`quote`) or a plain-language paraphrase (`summary`). Both are capped at 320 characters.
+- `[[name]]` after a claim becomes a small chip. Tapping it shows the place, whether the text is a quotation or a paraphrase, and a link to the paper.
 - `[[ours]]` marks a number of our own model and shows nothing. That number is still pinned by a unit test, or comes from a `{{variable}}`.
 - `npm run content:check` refuses a paragraph, heading or list item that has a digit and no marker. It cannot see a claim without a digit, so those are yours to source.
 - Sources are written first, from the paper's text. The page is written from the sources.
@@ -651,7 +652,7 @@ Then `takeaway`, optional `more` sections and one `check` question. No recap lis
 
 ### Figures in a paper
 
-- Up to **6 on the main path, at most 2 in any one part**, plus up to 2 in each `more` section.
+- Give the opening walkthrough its own screen. Use up to **6 other figures on the main path, at most 2 in any one part**, plus up to 2 in each `more` section. Follow the [paper authoring guide](paper-authoring.md) for the storyboard and review.
 - Our own model wherever it can show the claim: `tag: 'real'`. The paper's scores are `'Published results'`, its sizes are `'Published sizes'`. A drawing is `'sketch'`, a formula computed live is `'Real maths'`.
 - **Draw your own figures. Never copy the paper's**, neither its figures nor the look of its tables. A figure that shows the paper's numbers ends with a `.note` naming the table.
 - A number from the paper is typed once, in a constant at the top of the file, with a comment naming the table or section.

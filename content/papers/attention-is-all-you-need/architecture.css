@@ -1,0 +1,215 @@
+.arch .fig-main {
+  gap: 8px;
+}
+.arch .fig-body,
+.arch .fig-side {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.arch-picker {
+  display: grid;
+  gap: 3px;
+}
+.arch-picker select {
+  min-height: 34px;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+.arch-controls,
+.arch-local {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.arch-local [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--deep);
+}
+.arch-map {
+  display: grid;
+  gap: 3px;
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+.arch-map div {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 12px 55px 12px 43px;
+  align-items: center;
+  gap: 3px;
+}
+.arch-map i {
+  font-style: normal;
+}
+.arch-map mark {
+  margin-inline-start: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--mark);
+  color: var(--on-mark);
+}
+.arch-stage {
+  width: 100%;
+  display: block;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--lav);
+}
+.arch-stage text {
+  fill: var(--ink);
+  text-anchor: middle;
+  font: 10px var(--body);
+}
+.arch-stage .arch-mark + text {
+  fill: var(--on-mark);
+}
+.arch-cell {
+  fill: var(--card);
+  stroke: var(--line);
+}
+.arch-mark {
+  fill: var(--mark);
+}
+.arch-bar {
+  fill: var(--deep);
+}
+.arch-neg {
+  fill: var(--ink2);
+}
+.arch-fill {
+  transform-box: fill-box;
+  transform-origin: left;
+}
+.arch-flow,
+.arch-wave,
+.arch-axis {
+  stroke: var(--deep);
+  fill: none;
+  stroke-linecap: round;
+}
+.arch-axis {
+  opacity: 0.45;
+}
+@container pane (max-width: 599px) {
+  .arch .fig-main {
+    grid-template-areas: 'side' 'body' 'say';
+  }
+  .arch .fig-body {
+    grid-area: body;
+  }
+  .arch .fig-side {
+    grid-area: side;
+  }
+  .arch .fig-say {
+    grid-area: say;
+  }
+}
+
+.arch .arch-controls .btn,
+.arch .arch-local .btn {
+  min-height: 36px;
+  padding-inline: 8px;
+  font-size: 0.85rem;
+}
+.arch .arch-controls .btn[hidden] {
+  display: none;
+}
+
+.arch-map {
+  position: relative;
+  gap: 7px;
+}
+.arch-map div {
+  grid-template-columns: 34px minmax(0, 1fr) 10px 61px 8px 49px;
+  gap: 2px;
+}
+.arch-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.arch-chip span,
+.arch-block,
+.arch-memory,
+.arch-choice {
+  background: var(--card);
+  border-radius: 4px;
+  padding: 2px 4px;
+  text-align: center;
+}
+.arch-block.arch-active {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+.arch-bridge {
+  position: absolute;
+  inset-inline-end: 47px;
+  inset-block-start: 12px;
+  font-size: 1.1rem;
+  color: var(--deep);
+}
+.arch-stage {
+  max-height: none;
+  height: min(28cqh, 150px);
+}
+@container pane (min-width: 600px) {
+  .arch .fig-main {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'body side' 'say side';
+  }
+  .arch .fig-body {
+    grid-area: body;
+  }
+  .arch .fig-side {
+    grid-area: side;
+  }
+  .arch .fig-say {
+    grid-area: say;
+  }
+  .arch-stage {
+    height: min(45cqh, 265px);
+  }
+}
+@container pane (max-width: 420px) and (max-height: 485px) {
+  .arch-stage {
+    height: min(26cqh, 126px);
+  }
+  .arch .fig-main,
+  .arch .fig-body,
+  .arch .fig-side {
+    gap: 4px;
+  }
+  .arch .arch-controls .btn,
+  .arch .arch-local .btn {
+    min-height: 33px;
+  }
+}
+
+.arch-picker {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.arch-picker .note {
+  white-space: nowrap;
+}
+.arch-map .arch-chip {
+  min-width: 0;
+}
+.arch-chip span {
+  text-wrap: balance;
+}
+.arch-map .arch-memory {
+  min-width: 49px;
+}
+
+.arch-stage :is(.depth-closer, .depth-full) text {
+  font-size: 11px;
+  font-weight: 600;
+}

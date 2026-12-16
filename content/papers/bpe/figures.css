@@ -1,0 +1,179 @@
+:is([data-fig='bpe-case'], [data-fig='bpe-read'], [data-fig='bpe-results'], [data-fig='bpe-budget']) {
+  .bpe-guide,
+  .bpe-diagram,
+  .bpe-detail {
+    display: grid;
+    gap: 5px;
+  }
+  .bpe-buttons,
+  .bpe-tiles,
+  .bpe-rail,
+  .bpe-tallies {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .bpe-buttons button {
+    padding-inline: 8px;
+  }
+  .bpe-buttons button[aria-pressed] {
+    transition: none;
+  }
+  .bpe-buttons .btn.ghost[aria-pressed='true'] {
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+  .bpe-buttons button:disabled {
+    opacity: 0.62;
+    cursor: default;
+  }
+  .bpe-inspect {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .bpe-inspect select {
+    font: inherit;
+    max-width: 100%;
+  }
+  .bpe-row {
+    display: grid;
+    grid-template-columns: 61px minmax(0, 1fr);
+    align-items: center;
+    gap: 3px;
+  }
+  .bpe-row > b,
+  .bpe-inspect,
+  .bpe-detail,
+  .bpe-step,
+  .bpe-counts,
+  .bpe-scale {
+    font-size: 12px;
+  }
+  .bpe-counts:empty {
+    display: none;
+  }
+  .bpe-tile,
+  .bpe-rail span,
+  .bpe-tallies span {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 4px;
+  }
+  .bpe-tile {
+    position: relative;
+    min-width: 18px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .bpe-end {
+    border-style: dashed;
+  }
+  .bpe-pair {
+    background: var(--mark);
+    color: var(--on-mark);
+    outline: 1px solid currentColor;
+  }
+  .bpe-rail {
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+    font-size: 12px;
+  }
+  .bpe-ghost {
+    display: none;
+  }
+  .bpe-track {
+    height: 11px;
+    background: var(--line);
+  }
+  .bpe-measure {
+    height: 100%;
+    display: block;
+    background: var(--mark);
+    border: 1px solid var(--ink);
+  }
+  .bpe-plot-row > div:first-child,
+  .bpe-scale {
+    display: flex;
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-fig='bpe-case'], [data-fig='bpe-read'], [data-fig='bpe-budget']) {
+    .bpe-rule-new {
+      animation: bpe-file 400ms ease-out both;
+    }
+    .bpe-ghost {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      animation: bpe-fade 400ms both;
+    }
+    .bpe-ghost span {
+      padding-inline: 2px;
+      background: var(--mark);
+      color: var(--on-mark);
+      animation: bpe-join 400ms ease-out both;
+      --separation: -6px;
+    }
+    .bpe-ghost span + span {
+      --separation: 6px;
+    }
+  }
+}
+@keyframes bpe-fade {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes bpe-join {
+  from {
+    transform: translateX(var(--separation));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes bpe-file {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+[data-fig='bpe-case'] {
+  .bpe-edit {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .bpe-edit .bpe-inspect {
+    align-content: center;
+  }
+  .fig-main {
+    gap: 4px;
+  }
+  .bpe-diagram,
+  .bpe-detail,
+  .bpe-guide {
+    gap: 2px;
+  }
+  .bpe-tallies {
+    gap: 2px;
+  }
+  .bpe-tallies span {
+    padding-block: 0;
+    font-size: 11px;
+  }
+}
