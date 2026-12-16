@@ -18,8 +18,8 @@ A good figure here answers one question the learner already has, lets them chang
    - Call `f.say('...')` on every change with one sentence that says what just happened, using the actual numbers.
    - Real numbers come from `model()` in `@/visuals/shared` and from `@/model/engine`. To train, use `model().clone()` or `new LM.Model(seed)`; never change the shared model.
    - Animation and training loops use `UI.loop(host, fn)` so they stop when the learner leaves.
-4. **Look**: reuse classes from `src/styles/parts.css`. New, figure-specific rules go in `src/styles/lessons.css` under the lesson's comment heading, using the variables from `tokens.css`. Yellow (`--mark`) only for "being looked at or chosen". No hard-coded colours, no emoji, no icon fonts.
-5. **Access**: every control is a real `<button>` or `<input>` with a text label; targets at least 44px on touch; nothing is told by colour alone; respect `prefers-reduced-motion` (the base styles already shorten transitions).
+4. **Look**: reuse classes from `src/styles/parts.css`. New, figure-specific rules go in the matching `src/styles/lessons-a.css` to `lessons-d.css`, using the variables from `tokens.css`. Yellow (`--mark`) only for "being looked at or chosen". No hard-coded colours, no emoji, no icon fonts.
+5. **Access**: every control is a real `<button>` or `<input>` with a text label; targets as in `docs/brand.md`, section 11; nothing is told by colour alone; respect `prefers-reduced-motion` (the base styles already shorten transitions).
 6. **Place it**: add `- visual: <visual-name>` to the lesson's `body`. Use `{ name: ..., wide: true }` only when the figure truly needs more width than the text.
 7. **Check**: `npm run check`, `npm run test:e2e`. Then open it at 390px, 466x678 (a closed foldable), 626x890 (an open one) and laptop width, light and dark, and use every control. Long labels must not be cut off.
 

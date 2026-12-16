@@ -146,6 +146,8 @@ export const lessonSchema = z.strictObject({
       z.strictObject({
         title: text,
         hint: text.optional(),
+        /** for readers who want the real formulas: only its own link opens it, Continue walks past it */
+        advanced: z.boolean().optional(),
         body,
       }),
     )

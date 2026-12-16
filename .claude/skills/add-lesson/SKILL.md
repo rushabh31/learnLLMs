@@ -15,7 +15,7 @@ Request: $ARGUMENTS
    - Start from "The cat sat on the ___" or say in the first paragraph how this connects to it.
    - Plain words first. Introduce each formal term once, in bold, after the idea.
    - `focus:` names the step of the part's `pipeline` this lesson is about. If no step fits, add one to the part's `pipeline` in `course.yaml`.
-   - Maths goes in `more:` under "The maths, gently". Facts about real systems go in `more:` under "In real LLMs".
+   - Maths goes in `more:` under "The maths, gently" and, for the real formulas, "The maths, in full" (`advanced: true`). Follow `docs/brand.md`. Facts about real systems go in `more:` under "In real LLMs".
    - End with `takeaway`, `recap.text` (a dozen words) and a `check` with three options, one clearly right, and a `why`.
 5. **Build the figures** in `visuals.ts` (see the `add-visual` skill). Prefer reading the real model (`model()` from `@/visuals/shared`). If the idea is too big for the tiny model, draw an honest illustration and tag it `sketch`.
 6. **Verify every fact about real models** (parameter counts, dates, token counts, names) against the paper or model card. If you cannot check one, leave it out and tell the user.

@@ -14,6 +14,8 @@ export interface Step {
   optional: boolean;
   /** title of the `more:` section an optional step belongs to */
   label?: string;
+  /** the section is marked `advanced: true`: Continue from the other optional steps walks past it */
+  deep?: boolean;
   text: Block[];
   fig?: VisualBlock;
   /** a part's recap rows, or the quiz */
@@ -94,7 +96,8 @@ export function toSteps(lesson: Lesson, course: Outline): Step[] {
   // the take step also holds the links into the optional steps, so it exists whenever they do
   if (lesson.takeaway || lesson.more.length) steps.push({ kind: 'take', optional: false, text: [] });
   for (const m of lesson.more)
-    for (const c of split(m.body, lesson, course)) steps.push({ kind: 'more', optional: true, label: m.title, ...c });
+    for (const c of split(m.body, lesson, course))
+      steps.push({ kind: 'more', optional: true, label: m.title, ...(m.advanced ? { deep: true } : {}), ...c });
   if (lesson.check) steps.push({ kind: 'check', optional: false, text: [] });
   return steps;
 }

@@ -68,6 +68,41 @@ test('optional steps hang off the summary and lead on to the check', async ({ pa
   expect(await screenKey(page)).toBe(`#${L}/${check} text`);
 });
 
+test('an advanced section is opened only by its own link', async ({ page }) => {
+  const id = course.lessons.find((l) => l.more.some((m) => m.advanced))?.id;
+  test.skip(!id, 'no lesson has an advanced section');
+  await open(page, id!);
+  const deep = page.locator(`#${id} .step[data-deep]`);
+  const first = Number(await deep.first().getAttribute('data-step'));
+  const take = await page.locator(`#${id} .step[data-kind="take"]`).getAttribute('data-step');
+  const check = await page.locator(`#${id} .step[data-kind="check"]`).getAttribute('data-step');
+
+  // the other optional steps walk past it, on the way to the check
+  await open(page, `${id}/${take}`);
+  await page.locator(`#${id} .deeper a`).first().click();
+  await settle(page);
+  for (let k = 0; k < 20 && !(await screenKey(page)).startsWith(`#${id}/${check} `); k++) {
+    await expect(page.locator(`#${id} .step.on`)).not.toHaveAttribute('data-deep', '');
+    await press(page, 'next');
+  }
+  expect(await screenKey(page)).toBe(`#${id}/${check} text`);
+
+  // its own link opens it, Continue goes through all of it, and Back from its first step returns to the summary
+  await open(page, `${id}/${take}`);
+  await page.locator(`#${id} .deeper a[href="#${id}/${first}"]`).click();
+  await expect.poll(() => screenKey(page)).toBe(`#${id}/${first} text`);
+  await settle(page);
+  await press(page, 'back');
+  expect(await screenKey(page)).toBe(`#${id}/${take} text`);
+  await open(page, `${id}/${first}`);
+  const seen = new Set<string>();
+  for (let k = 0; k < 40 && (await page.locator(`#${id} .step.on[data-deep]`).count()); k++) {
+    seen.add((await screenKey(page)).split(' ')[0]);
+    await press(page, 'next');
+  }
+  expect(seen.size).toBe(await deep.count());
+});
+
 test('the last Continue opens the next lesson, the first Back the previous one', async ({ page }) => {
   const i = course.lessons.findIndex((l) => l.id === L);
   const after = course.lessons[i + 1];

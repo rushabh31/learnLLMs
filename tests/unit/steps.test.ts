@@ -93,6 +93,16 @@ describe('toSteps', () => {
     expect(steps.slice(3, 6).map((s) => s.label)).toEqual(['Maths', 'Maths', 'Real']);
   });
 
+  it('marks the steps of an advanced section', () => {
+    const more = [
+      { title: 'Gently', body: [text(10)] },
+      { title: 'In full', advanced: true, body: [text(10), heading, text(10)] },
+      { title: 'Real', body: [text(10)] },
+    ];
+    const steps = toSteps(lesson([text(10)], more), course);
+    expect(steps.filter((s) => s.kind === 'more').map((s) => !!s.deep)).toEqual([false, true, true, false]);
+  });
+
   it('leaves out the take and check steps a lesson does not have', () => {
     const bare = { ...lesson([text(10)]), takeaway: undefined, check: undefined };
     expect(toSteps(bare, course).map((s) => s.kind)).toEqual(['intro', 'body']);

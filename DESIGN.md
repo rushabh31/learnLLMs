@@ -76,7 +76,7 @@ Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager w
 - A lesson is a row of **steps**, one on screen at a time, each with its own address (`#learn/4`). A step is a few sentences, a figure, or both.
 - When the stage is at least 960px wide and 600px high, words sit on the left and their figure on the right. Everywhere else a step has two **faces**: the words, then the figure alone on the whole stage. Continue goes through both.
 - A figure marked `wide: true` keeps its faces on a laptop too, so it gets the whole stage.
-- Every lesson has the same order: headline, lead and where-you-are row; the body; "In one line"; one question. "The maths, gently" and "In real LLMs" are optional steps that hang off "In one line" and lead on to the question.
+- Every lesson has the same order: headline, lead and where-you-are row; the body; "In one line"; one question. "The maths, gently", "The maths, in full" and "In real LLMs" are optional steps that hang off "In one line" and lead on to the question.
 - Continue is also the right arrow, Page Down and a swipe to the left; Back is the reverse, and the browser's own Back button works.
 - Phone first: 390px is the reference. Every screen is checked at every size in `playwright.config.ts`: a phone, the same phone in Safari with its toolbars (390×664), a foldable closed and open and both ways up, and a laptop. `tests/e2e/fit.spec.ts` fails if anything scrolls or is cut off.
 - A closed foldable is short and wide. Type steps down when the stage is short, and on a short, wide stage the question and its answers sit side by side.
@@ -103,3 +103,5 @@ Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager w
 ## Not here
 
 Gradients as decoration, glass effects, emoji, icon fonts, all-caps mono labels, coloured side stripes on cards, pure white, pure black, and any second meaning for yellow.
+
+Voice, notation and the rules for new content are in `docs/brand.md`.

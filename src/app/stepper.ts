@@ -15,6 +15,8 @@ const stepsOf = (v: HTMLElement): HTMLElement[] => $$('.step', v);
 const current = (): HTMLElement | null => (view ? $('.step.on', view) : null);
 const faces = (step: HTMLElement): number => (getComputedStyle(step).getPropertyValue('--faces').trim() === '2' ? 2 : 1);
 const main = (step: HTMLElement | undefined): boolean => !!step && !step.hasAttribute('data-optional');
+/** A step of an `advanced: true` section. Only its own "Go deeper" link opens it; the other steps walk past it. */
+const deep = (step: HTMLElement | undefined): boolean => !!step && step.hasAttribute('data-deep');
 const link = (id: string, i: number): string => (i ? `#${id}/${i + 1}` : `#${id}`);
 
 /** Point Back and Continue at the right places, and move the dots. */
@@ -23,9 +25,13 @@ function paintPager(v: HTMLElement, step: HTMLElement): void {
   if (!pager) return;
   const all = stepsOf(v);
   const i = all.indexOf(step);
-  // from a main step we stay on the main path; from an optional step we take whatever comes next
-  const next = main(step) ? all.findIndex((s, k) => k > i && main(s)) : i + 1 < all.length ? i + 1 : -1;
-  const prev = main(step) ? all.findLastIndex((s, k) => k < i && main(s)) : i - 1;
+  // from a main step we stay on the main path; from an optional step we take whatever comes next,
+  // except that only an advanced step leads into an advanced step
+  const ok = (s: HTMLElement): boolean => (main(step) ? main(s) : deep(step) || !deep(s));
+  const next = all.findIndex((s, k) => k > i && ok(s));
+  // Back from the first advanced step returns to the summary it was opened from
+  const first = deep(step) && !deep(all[i - 1]);
+  const prev = all.findLastIndex((s, k) => k < i && (first ? main(s) : ok(s)));
   const li = LESSONS.findIndex((l) => l.id === v.id);
   const after = LESSONS[li + 1];
   const before = LESSONS[li - 1];

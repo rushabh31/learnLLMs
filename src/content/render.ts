@@ -158,7 +158,7 @@ export function renderCourse(course: Course): Rendered {
       .map((s, k) => {
         const text = inside(s);
         return `
-    <section class="step" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}"${s.optional ? ' data-optional' : ''}${s.fig?.wide ? ' data-wide' : ''}>
+    <section class="step" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}"${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
       ${text.trim() ? `<div class="step-text">${text}</div>` : ''}
       ${s.fig ? `<div class="step-fig">${block(s.fig, l, b())}</div>` : ''}
     </section>`;

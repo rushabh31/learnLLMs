@@ -2,7 +2,7 @@
 
 A 16-lesson interactive course that explains large language models to complete beginners. It follows one sentence, "The cat sat on the ___", through a real 3,643-number transformer that runs and trains in the browser.
 
-Vite + TypeScript, no UI framework. All words are YAML; all figures are small TypeScript functions. Pages are written into `index.html` at build time, so the text is readable without JavaScript.
+Vite + TypeScript, no UI framework. All words are YAML; all figures are small TypeScript functions. Each lesson is shown as one-screen steps (cut in `src/content/steps.ts`); nothing should need scrolling, and `tests/e2e/fit.spec.ts` enforces it. **Before adding or changing any content, figure or style, read `docs/brand.md`.** Pages are written into `index.html` at build time, so the text is readable without JavaScript.
 
 ## Map
 
@@ -20,6 +20,8 @@ src/app/                         router, progress, questions, mounting visuals
 src/styles/                      tokens.css (colours, type), base, layout, parts (figure kit), lessons (per-figure)
 tools/                           content check, new-lesson, new-visual, remove-lesson, train, the Vite plugin
 tests/unit, tests/e2e            vitest (engine + content), Playwright (every page, light + dark, at the sizes in playwright.config.ts)
+src/visuals/maths.ts             the formulas of the "The maths, in full" sections, shared by figures and tests; no DOM
+docs/brand.md                    voice, notation, figure and colour rules. Read it before adding anything.
 docs/content-guide.md            how to write content, for humans. Read it before editing content.
 DESIGN.md, PRODUCT.md            the look and why; who it is for
 ```
@@ -43,11 +45,11 @@ Skills for the common jobs: `/add-lesson`, `/edit-lesson`, `/remove-lesson`, `/a
 ## Rules for content (these outrank convenience)
 
 1. **One running example**: "The cat sat on the ___". New lessons start from it.
-2. **Complete beginner**: plain words first; the formal term once, in bold, after the idea. Maths only inside a folded `more:` section titled "The maths, gently".
+2. **Complete beginner**: plain words first; the formal term once, in bold, after the idea. Maths only inside `more:` sections. "The maths, gently" is for any curious reader. "The maths, in full" (marked `advanced: true`, placed after it) is for readers who want the real formulas: it describes what `src/model/engine.ts` computes, not a textbook transformer, and every formula and quoted number in it has a test in `tests/unit/maths.test.ts`. At most three "Go deeper" links per lesson, in the order gently, in full, "In real LLMs". Details: `docs/brand.md`.
 3. **Every idea gets something to touch.** Prefer a figure that reads the real model over a description.
 4. **Honest labels**: `tag: 'real'` only when every number shown is computed from the engine. Otherwise `tag: 'sketch'` or a specific label like "Published sizes".
 5. **Facts about real models must be verified** against the published paper or model card before they are written. If you cannot verify a number, say so to the user instead of writing it.
-6. **Numbers about our own model are never typed by hand** when a variable exists: use `{{params}}`, `{{vocab}}`, `{{sentences}}`, `{{context}}`, `{{lessons}}`, `{{parts}}` in YAML, and read values from `LM`/`model()` in visuals. `tests/unit/engine.test.ts` pins the ones the prose quotes (for example mat 49%).
+6. **Numbers about our own model are never typed by hand** when a variable exists: use `{{params}}`, `{{vocab}}`, `{{sentences}}`, `{{context}}`, `{{lessons}}`, `{{parts}}` in YAML, and read values from `LM`/`model()` in visuals. `tests/unit/engine.test.ts` and `tests/unit/maths.test.ts` pin the ones the prose quotes (for example mat 49%).
 7. **Hand-written lesson numbers** ("lesson 4") exist in a few places in text and in visuals. After adding, removing or reordering lessons, grep for `lesson \d` under `content/` and fix them.
 8. Writing style: short sentences, no hype, no em dashes, no emoji. Sentence case for headings.
 

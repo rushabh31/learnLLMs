@@ -99,6 +99,8 @@ Each item in a `body` is one block, written as a single key.
 
 ### How a lesson is cut into screens
 
+A `more:` section marked `advanced: true` is opened only by its own link; Continue from the other optional screens walks past it.
+
 A lesson is not one long page. The build cuts it into steps, and the learner sees one at a time and presses Continue.
 
 - A **heading** starts a new screen. A **visual** ends one: it belongs to the text just above it.
@@ -158,7 +160,7 @@ export default defineVisuals({
 These are what make it one course rather than sixteen pages.
 
 1. **One running example.** Start from "The cat sat on the ___" unless there is a strong reason not to.
-2. **Written for a complete beginner.** Plain words first. The formal name comes after the idea, in bold, once. Maths goes in an optional "The maths, gently" section.
+2. **Written for a complete beginner.** Plain words first. The formal name comes after the idea, in bold, once. Maths goes in the optional sections "The maths, gently" and "The maths, in full" (see `docs/brand.md`).
 3. **Every idea gets something to touch.** If a section has no visual, ask whether it needs one.
 4. **Real where possible, labelled where not.** A figure that shows real model numbers says "Real model"; a simplified drawing says "Illustration".
 5. **Check every fact about real models** (sizes, dates, token counts) against the published source before writing it.
