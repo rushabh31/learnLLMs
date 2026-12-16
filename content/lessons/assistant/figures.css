@@ -1,0 +1,41 @@
+/* Figures added to the lesson "Becoming an assistant". Every rule is scoped to one figure. */
+
+[data-fig='chat-format'] .stack {
+  gap: 6px;
+}
+[data-fig='chat-format'] .pad {
+  padding: 8px 10px;
+}
+[data-fig='chat-format'] .disk {
+  margin: 0;
+  font: 500 11.5px/1.35 var(--mono);
+  white-space: pre-wrap;
+}
+[data-fig='chat-format'] .fed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font: 500 12px/1.3 var(--mono);
+}
+[data-fig='chat-format'] .fed span {
+  padding: 1px 5px;
+  border-radius: 8px;
+}
+[data-fig='chat-format'] .fed .mk {
+  border: 1px dashed var(--ink2);
+  background: var(--glue);
+  color: var(--on-mark);
+}
+[data-fig='chat-format'] .fed .tx {
+  color: var(--ink);
+}
+
+[data-fig='chat-mask'] .toks {
+  gap: 5px;
+}
+[data-fig='chat-mask'] .bars {
+  margin-top: 10px;
+}
+[data-fig='chat-mask'] .note {
+  margin-top: 4px;
+}

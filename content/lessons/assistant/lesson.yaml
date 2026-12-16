@@ -19,6 +19,11 @@ body:
   - text: "Our tiny model already has one such marker: the full stop. After “the cat sat on the mat” it gives the
       full stop a chance of 100%, and that is how it knows a sentence is over. An assistant learns its
       end-of-turn token in just the same way."
+  - heading: Stored one way, fed another
+  - text: "On disk, a conversation is a tidy list: who spoke, and what they said. The model cannot read a list. Before
+      training, each conversation is poured into a **chat template**, which writes it out as one line with the markers
+      in place. Different model families use different markers for the very same words."
+  - visual: chat-format
 takeaway: An assistant is a pretrained model fine-tuned on example conversations, with special tokens marking
   the turns. Underneath, it still guesses the next token.
 recap:
@@ -28,19 +33,44 @@ more:
   - title: The maths, gently
     hint: only grade the answers
     body:
-      - text: "The loss is the one from lesson 7, with a small twist: it is only added up over the tokens of the
-          assistant’s reply."
+      - text: "The loss is the one from [Learning](#learn), with a small twist: it is only added up over the tokens
+          of the assistant’s reply."
       - formula: L = − Σ<sub>t in the reply</sub> ln P( token<sub>t</sub> | everything before it )
       - text: The user’s words are still read, since the reply depends on them. They just are not graded, so the model
           learns to write answers and not questions.
+  - title: The maths, in full
+    hint: grading only the reply
+    advanced: true
+    body:
+      - text: "Give every position a mark m<sub>t</sub>: 1 if its token is part of the reply, 0 if not. p<sub>t</sub> is
+          the chance the model gave to the token that really came. The loss adds up only where the mark is 1, and
+          divides by how many there are."
+      - formula: L = − Σ<sub>t</sub> m<sub>t</sub> × ln p<sub>t</sub> / Σ<sub>t</sub> m<sub>t</sub>
+      - heading: On our sentence
+      - text: "Our model has no chat, but it can be graded this way. Take “the cat sat on the” as the question and
+          “mat .” as the reply. Token by token the losses are 0.00, **1.58**, **1.22**, 0.00, 0.00, **0.71** and 0.00."
+      - text: "Graded on everything, the average of all seven is **0.502**. Graded on the reply alone, only the last
+          two count: ( 0.71 + 0.00 ) / 2 = **0.355**."
+      - heading: What the mark does to the nudge
+      - text: A position with mark 0 sends no slope back. The tables still get slopes through the reply’s positions,
+          which look back at the question. So the model learns to use the question, not to produce it.
+      - visual: chat-mask
   - title: In real LLMs
-    hint: system prompts and context windows
+    hint: system prompts and chat templates
     body:
       - text: This step is called **supervised fine-tuning** or **instruction tuning**. A “system prompt” is simply
           more text placed at the start of that long line. The **context window** is the longest line the
           model can read at once.
       - text: The model has no memory apart from that line. Each time you send a message, the whole conversation so
           far is fed in again from the top.
+      - heading: Two ways to store, two ways to feed
+      - text: "A chat dataset is often a list of messages with `role` and `content`, the form that Hugging Face’s
+          [Transformers](https://huggingface.co/docs/transformers/chat_templating) takes. Another layout, called
+          **ShareGPT**, uses `from` and `value`, with `human` and `gpt` as the speakers
+          ([one tool’s notes](https://github.com/hiyouga/LLaMA-Factory/blob/main/data/README.md))."
+      - text: "Templates differ too. [Qwen2.5](https://qwen.readthedocs.io/en/v2.5/getting_started/concepts.html) uses
+          one called **ChatML**. [Stanford Alpaca](https://github.com/tatsu-lab/stanford_alpaca) used headings such as
+          “### Instruction:”. A model’s template is saved with its tokenizer, so that tools can apply the right one."
 check:
   question: In a chat, what does the model actually receive?
   options:
