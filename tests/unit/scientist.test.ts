@@ -56,7 +56,6 @@ const PENDING = new Set([
   'pairs',
   'exam',
   'judges',
-  'shrink',
   'calibrate',
   'merge',
   'draw',

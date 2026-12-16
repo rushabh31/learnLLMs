@@ -152,7 +152,7 @@ Use the left column. The middle column appears once per lesson at most, in bold,
 | leak                       | contamination                      | Exams               |
 | judge                      | judge model, evaluator             | Judges              |
 | rating                     | Elo rating                         | Judges              |
-| marks (on a ruler)         | quantization levels                | Shrinking           |
+| marks (on a ruler)         | quantisation levels                | Shrinking           |
 | bits                       | bit width, precision               | Shrinking           |
 | change list                | task vector                        | Merging             |
 | clash                      | sign conflict                      | Merging             |
