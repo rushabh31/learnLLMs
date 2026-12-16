@@ -5,6 +5,8 @@ import { course } from './tools/vite-plugin-course';
 export default defineConfig({
   // relative asset paths, so the built site works from any folder (GitHub Pages, a sub-path, a file server)
   base: './',
+  // every page is a real file, so an unknown address is a 404 and not the start page at the wrong address
+  appType: 'mpa',
   plugins: [course()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

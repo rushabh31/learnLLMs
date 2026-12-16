@@ -4,7 +4,7 @@
  * screen's controls are used. Runs on the phone and laptop projects.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { exercise, FIGS, open, pages, walk } from './walk';
+import { exercise, FIGS, open, pages, walk, single } from './walk';
 
 const PROJECTS = ['phone', 'laptop'];
 const NO_TEXT = `*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important;
@@ -178,7 +178,7 @@ for (const scheme of ['light', 'dark'] as const) {
           await exercise(page, id, FIGS || id === 'home', check);
         });
         expect([...failures]).toEqual([]);
-        if (id !== 'home') expect(nodes, 'the walk measured real text').toBeGreaterThan(30);
+        if (!single(id)) expect(nodes, 'the walk measured real text').toBeGreaterThan(30);
       });
     }
   });

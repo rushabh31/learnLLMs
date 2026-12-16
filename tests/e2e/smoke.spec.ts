@@ -54,13 +54,25 @@ test('a right answer marks the lesson done and survives a reload', async ({ page
     .nth((first.check?.answer ?? 1) - 1)
     .click();
   await expect(check.locator('.cw')).toContainText('Yes.');
-  await page.reload();
-  await page.goto('/#home');
+  await page.goto('/');
   await settle(page);
   await page.locator('#menu-btn').click();
   await expect(page.locator(`#toc a[data-id="${first.id}"]`)).toHaveClass(/done/);
   await expect(page.locator(`#toc a[data-id="${course.lessons[1].id}"]`)).toHaveClass(/next/);
   await expect(page.locator('#cta')).toContainText('Continue with lesson 2');
+});
+
+test('the start page does not fetch the large italic font', async ({ page }) => {
+  // the wordmark has its own 1 kB cut of it; any other italic text on this page would bring the 147 kB file back
+  const asked: string[] = [];
+  page.on('request', (r) => asked.push(r.url()));
+  await open(page, 'home');
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    asked.filter((u) => u.endsWith('.woff2')),
+    'font requests are being seen',
+  ).not.toEqual([]);
+  expect(asked.filter((u) => u.includes('opsz-italic'))).toEqual([]);
 });
 
 test('the theme switch flips and remembers', async ({ page }) => {

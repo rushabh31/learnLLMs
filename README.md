@@ -64,13 +64,13 @@ Try: `/add-lesson retrieval: how assistants look things up, after today`.
 ## How it fits together
 
 ```
-content/*.yaml ──► src/content (zod schema, loader, renderer) ──► tools/vite-plugin-course ──► index.html
+content/*.yaml ──► src/content (zod schema, loader, renderer) ──► tools/vite-plugin-course ──► one index.html per page
                                                                                       └─► virtual:course (lesson list)
 content/**/visuals.ts ──► loaded on demand, one small chunk per lesson ──► src/app mounts them into the page
 src/model/engine.ts ──► the transformer: forward pass, backpropagation, Adam, trainer (no dependencies)
 ```
 
-Lessons are written into `index.html` when the site is built, so the text is there before any script runs. Each lesson's figures load only when that lesson is opened. Progress and the light or dark choice are kept in the browser's local storage.
+Every lesson is its own HTML file (`/lessons/<id>/`), written when the site is built, so the text is there before any script runs. Research papers explained are a second kind of page (`/papers/<id>/`), one folder each in `content/papers/`; start one with `npm run new:paper`. Each lesson's figures load only when that lesson is opened. Progress and the light or dark choice are kept in the browser's local storage.
 
 ## Publish
 

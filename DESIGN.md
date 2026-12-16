@@ -73,7 +73,7 @@ All three are self-hosted. Labels are sentence case. There are no all-caps eyebr
 
 Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager with Back, a row of dots and Continue.
 
-- A lesson is a row of **steps**, one on screen at a time, each with its own address (`#learn/4`). A step is a few sentences, a figure, or both.
+- A lesson is a row of **steps**, one on screen at a time, on a page of its own: a step's address is the lesson's plus its number (`/lessons/learn/#4`). A step is a few sentences, a figure, or both. A paper explainer is laid out the same way, with the name of its part above each step and a small chip after each claim that opens its source.
 - When the stage is at least 960px wide and 600px high, words sit on the left and their figure on the right. Everywhere else a step has two **faces**: the words, then the figure alone on the whole stage. Continue goes through both.
 - A figure marked `wide: true` keeps its faces on a laptop too, so it gets the whole stage.
 - Every lesson has the same order: headline, lead and where-you-are row; the body; "In one line"; one question. "The maths, gently", "The maths, in full" and "In real LLMs" are optional steps that hang off "In one line" and lead on to the question.
@@ -84,7 +84,7 @@ Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager w
 - Side gutters grow to clear the camera cut-out when a phone is on its side.
 - The lesson list is opened from the top bar at every width: a full sheet on a phone, a centred panel on larger screens.
 - The strip under the top bar has one segment per lesson: filled when done, yellow for the one you are on. The pager's dots do the same for the steps of this lesson.
-- Without JavaScript there are no steps: the whole course is one long article that scrolls.
+- Without JavaScript there are no steps: each page is one article that scrolls.
 
 ## Figures
 

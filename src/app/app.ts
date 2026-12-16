@@ -1,6 +1,7 @@
 /**
- * The frame of the course: the router (#lesson/step), the lesson list, progress and the light/dark switch.
- * The pages themselves are already in the HTML (written at build time from the YAML files).
+ * The frame of every page: which step is showing (#3), the lesson list, progress and the light/dark switch.
+ * A page holds one view (the start, a lesson, the list of papers or a paper), already in the HTML: it was written
+ * at build time from the YAML files. Going to another lesson or paper is an ordinary link to another page.
  */
 import course from 'virtual:course';
 import { $, $$ } from '../ui/dom';
@@ -10,7 +11,12 @@ import { show, wireSteps } from './stepper';
 
 const LESSONS = course.lessons;
 const byId = new Map(LESSONS.map((l) => [l.id, l]));
-let current = 'home';
+/** the one view of this page, and the name its progress is kept under ('home', a lesson id, 'papers', 'papers/<id>') */
+const view = $('.view');
+const current = view?.dataset.key ?? 'home';
+/** the way from this page to the top of the site: './', '../' or '../../' */
+const ROOT = document.documentElement.dataset.root ?? './';
+const lessonUrl = (id: string, step = 1): string => `${ROOT}lessons/${id}/${step > 1 ? '#' + step : ''}`;
 
 const toc = $('#toc');
 const segs = $('#segs');
@@ -51,8 +57,16 @@ function paint(): void {
   if (cta && LESSONS.length) {
     const go = up ?? LESSONS[0];
     const at = up ? stepOf(up.id) : 1;
-    cta.href = '#' + go.id + (at > 1 ? '/' + at : '');
-    cta.textContent = !up ? 'Revisit lesson 1' : n === 0 && at === 1 ? (cta.dataset.start ?? 'Start') : `Continue with lesson ${up.n}`;
+    // with every lesson done, the papers are what comes next
+    const after = !up ? cta.dataset.after : undefined;
+    cta.href = after ? `${ROOT}papers/` : lessonUrl(go.id, at);
+    cta.textContent = after
+      ? after
+      : !up
+        ? 'Revisit lesson 1'
+        : n === 0 && at === 1
+          ? (cta.dataset.start ?? 'Start')
+          : `Continue with lesson ${up.n}`;
   }
 }
 
@@ -76,33 +90,44 @@ function openToc(open: boolean, from: HTMLElement | null = menuBtn): void {
   } else if (was) opener?.focus({ preventScroll: true });
 }
 
-/* ---------- router: #lesson is its first step, #lesson/4 its fourth ---------- */
+/* ---------- which step: #3 is the third step of this page ---------- */
 
-const order = (id: string): number => byId.get(id)?.n ?? 0;
+/**
+ * Addresses from before every lesson had its own page were "#tokens" and "#tokens/3", on one page. They may be
+ * saved or shared, and a few figures still link that way, so they keep working: on any page, such an address
+ * leads to the lesson's own page. Returns true when the browser is on its way elsewhere.
+ */
+function oldAddress(hash: string): boolean {
+  const old = /^([a-z][a-z0-9-]*)(?:\/([a-z0-9-]+))?(?:\/(\d+))?$/.exec(hash);
+  if (!old) return false;
+  const [, name, second, third] = old;
+  const paper = name === 'papers';
+  const key = paper ? (second ? `papers/${second}` : 'papers') : name;
+  const step = Number(paper ? third : second) || 1;
+  if (!paper && name !== 'home' && (!byId.has(name) || third)) return false;
+  if (key === current) {
+    // already on that page: only the step is news
+    history.replaceState(null, '', '#' + step);
+    return false;
+  }
+  location.replace(name === 'home' ? ROOT : paper ? `${ROOT}${key}/${step > 1 ? '#' + step : ''}` : lessonUrl(name, step));
+  return true;
+}
 
 function route(first = false): void {
-  const [name, step] = location.hash.replace(/^#/, '').split('/');
-  const id = byId.has(name) ? name : 'home';
-  const dir = order(id) < order(current) ? -1 : 1;
-  current = id;
-  $$('.view').forEach((v) => v.classList.toggle('on', v.id === id));
-  const view = document.getElementById(id);
-  if (view) {
-    $$('.check[data-check]', view).forEach((host) => {
-      if (host.dataset.on) return;
-      host.dataset.on = '1';
-      wireCheck(host, done);
-    });
-    $$('.quiz[data-quiz]', view).forEach((host) => {
-      if (host.dataset.on) return;
-      host.dataset.on = '1';
-      buildQuiz(host, done);
-    });
-    const shown = show(view, Number(step), dir, !first);
-    if (byId.has(id)) visit(id, shown);
-  }
-  const lesson = byId.get(id);
-  document.title = (lesson ? `${lesson.n}. ${lesson.title} · ` : '') + course.title;
+  if (!view || oldAddress(location.hash.slice(1))) return;
+  $$('.check[data-check]', view).forEach((host) => {
+    if (host.dataset.on) return;
+    host.dataset.on = '1';
+    wireCheck(host, done);
+  });
+  $$('.quiz[data-quiz]', view).forEach((host) => {
+    if (host.dataset.on) return;
+    host.dataset.on = '1';
+    buildQuiz(host, done);
+  });
+  const shown = show(view, Number(location.hash.slice(1)), 1, !first);
+  if (view.classList.contains('lesson')) visit(current, shown);
   paint();
 }
 

@@ -5,7 +5,7 @@
  * FIT_FIGS=0 leaves the figures themselves out (the walk still passes through them).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { course, exercise, FIGS, open, pages, press, screenKey, settle, walk } from './walk';
+import { course, exercise, FIGS, open, pages, press, screenKey, settle, single, walk } from './walk';
 
 /** Figures allowed to scroll inside their tray, as `lesson/figure`, and only on this project. Keep it short; the test fails above 4. */
 const SCROLL_OK: Record<string, string[]> = { 'duo-folded-sideways': [] };
@@ -261,7 +261,7 @@ for (const id of pages) {
     const all = await page.locator(`#${id} [data-b]`).evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-b')!))]);
     expect([...seen].sort(), 'every block is on some reachable screen').toEqual(all.sort());
 
-    if (id !== 'home') {
+    if (!single(id)) {
       expect(main).toBeGreaterThanOrEqual(2);
       await open(page, id);
       const first = await screenKey(page);

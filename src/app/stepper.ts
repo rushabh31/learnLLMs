@@ -3,11 +3,9 @@
  * has two faces (words first, then the figure alone); Continue and Back flip the face before they
  * change the step. How many faces a step has is decided in CSS (--faces in layout.css).
  */
-import course from 'virtual:course';
 import { $, $$ } from '../ui/dom';
 import { mountVisuals } from './visuals';
 
-const LESSONS = course.lessons;
 let view: HTMLElement | null = null;
 let onDone: (lessonId: string) => void = () => {};
 
@@ -17,7 +15,7 @@ const faces = (step: HTMLElement): number => (getComputedStyle(step).getProperty
 const main = (step: HTMLElement | undefined): boolean => !!step && !step.hasAttribute('data-optional');
 /** A step of an `advanced: true` section. Only its own "Go deeper" link opens it; the other steps walk past it. */
 const deep = (step: HTMLElement | undefined): boolean => !!step && step.hasAttribute('data-deep');
-const link = (id: string, i: number): string => (i ? `#${id}/${i + 1}` : `#${id}`);
+const link = (i: number): string => '#' + (i + 1);
 
 /** Point Back and Continue at the right places, and move the dots. */
 function paintPager(v: HTMLElement, step: HTMLElement): void {
@@ -32,18 +30,15 @@ function paintPager(v: HTMLElement, step: HTMLElement): void {
   // Back from the first advanced step returns to the summary it was opened from
   const first = deep(step) && !deep(all[i - 1]);
   const prev = all.findLastIndex((s, k) => k < i && (first ? main(s) : ok(s)));
-  const li = LESSONS.findIndex((l) => l.id === v.id);
-  const after = LESSONS[li + 1];
-  const before = LESSONS[li - 1];
-
+  // where the first Back and the last Continue lead was written into the page at build time
   const go = $<HTMLAnchorElement>('.pg-next', pager);
   if (go) {
-    go.href = next >= 0 ? link(v.id, next) : '#' + (after?.id ?? 'home');
+    go.href = next >= 0 ? link(next) : (v.dataset.next ?? './');
     const flips = faces(step) === 2 && step.dataset.face !== 'fig';
-    go.textContent = next >= 0 || flips ? 'Continue' : after ? `Next: ${after.title}` : 'Back to the start';
+    go.textContent = next >= 0 || flips ? 'Continue' : (v.dataset.nextLabel ?? 'Continue');
   }
   const back = $<HTMLAnchorElement>('.pg-back', pager);
-  if (back) back.href = prev >= 0 ? link(v.id, prev) : '#' + (before?.id ?? 'home');
+  if (back) back.href = prev >= 0 ? link(prev) : (v.dataset.prev ?? './');
 
   const path = all.filter(main);
   // optional steps hang off the "In one line" step, so its dot stays the current one

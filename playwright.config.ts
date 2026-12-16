@@ -18,7 +18,8 @@ export default defineConfig({
     trace: 'off',
   },
   webServer: {
-    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    // E2E_DIST: dist/ is already built (CI downloads it), so only serve it
+    command: `${process.env.E2E_DIST ? '' : 'npm run build && '}npm run preview -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI && !process.env.E2E_PORT,
     timeout: 120_000,

@@ -1,0 +1,8 @@
+# The list of papers. Every folder beside this file is one paper; nothing is listed here.
+# How this file works: docs/content-guide.md
+
+title: Papers, explained
+heading: Research papers, ==one idea at a time==
+lead: Each page takes one research paper and walks through it the way the lessons do. What was the question,
+  what was the idea, and what did they find. You can touch the idea, and every claim points to the place in
+  the paper where it is made.

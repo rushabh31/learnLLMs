@@ -1,12 +1,15 @@
 /**
- * Turns the Course object into HTML. Runs at build time, so the finished pages are in index.html
- * before any script loads. The browser code (src/app) only adds behaviour: routing, steps, progress,
- * the check questions and the visuals.
+ * Turns the Course object into HTML: one page for the start, one for every lesson, one for the list of papers
+ * and one for every paper. Runs at build time, so the words of a page are in its file before any script loads.
+ * The browser code (src/app) only adds behaviour: steps, progress, the check questions and the visuals.
+ *
+ * Links between pages are written with the marker %root% ("%root%lessons/tokens/"). The plugin replaces it with
+ * the way from each page up to the top of the site ("./", "../" or "../../"), so the site works from any folder.
  */
 import { Marked } from 'marked';
-import type { Course, Lesson } from './load';
-import type { Block, Question } from './schema';
-import { toSteps, type Solo, type Step } from './steps';
+import type { Course, Lesson, Paper } from './load';
+import { SECTIONS, SECTION_TITLES, type Block, type Question, type Source } from './schema';
+import { toPaperSteps, toSteps, type Solo, type Step } from './steps';
 
 const marked = new Marked({ gfm: true, breaks: false });
 
@@ -20,20 +23,65 @@ const ICON = {
   moon: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 9.6A5.75 5.75 0 0 1 6.4 2.75a5.75 5.75 0 1 0 6.85 6.85z" /></svg>',
 } as const;
 
-export interface Rendered {
+export const ROOT = '%root%';
+/** Where a lesson and a paper live, from the top of the site. */
+export const lessonPath = (id: string): string => `lessons/${id}/`;
+export const paperPath = (id: string): string => `papers/${id}/`;
+export const PAPERS_PATH = 'papers/';
+
+export interface PageOut {
+  /** the folder of the page from the top of the site, with a closing slash; '' is the start page */
+  path: string;
+  /** the browser tab */
   title: string;
+  /** the name of the page alone, for link previews */
+  name: string;
+  /** plain text, 200 characters at most */
   description: string;
-  /** the lesson list */
-  toc: string;
-  /** one tick per lesson in the top bar */
-  segs: string;
-  /** start page and every lesson */
-  views: string;
-  icons: typeof ICON;
+  type: 'website' | 'article';
+  /** the one view of this page */
+  view: string;
+}
+
+export interface Rendered {
+  /** the same on every page */
+  shared: {
+    site: string;
+    /** the lesson list */
+    toc: string;
+    /** one tick per lesson in the top bar */
+    segs: string;
+    icons: typeof ICON;
+  };
+  pages: PageOut[];
+}
+
+const ENTITY: Record<string, string> = { nbsp: ' ', quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' };
+
+/** Rendered inline HTML -> plain words for a description, cut at a word. Underscores stay: "___" is the blank. */
+export function plain(html: string, max = 200): string {
+  const t = html
+    .replace(/\s*\[\[[^\]]*\]\]|<[^>]*>/g, '')
+    .replace(/&(nbsp|quot|#39|lt|gt|amp);/g, (_all, e: string) => ENTITY[e])
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t.length <= max ? t : t.slice(0, t.lastIndexOf(' ', max - 1)).replace(/[,;:]$/, '') + '…';
 }
 
 export function renderCourse(course: Course): Rendered {
-  const { meta, home, lessons, vars } = course;
+  const { meta, home, lessons, papers, papersPage, vars } = course;
+  const lessonIds = new Set(lessons.map((l) => l.id));
+  /** the sources of the paper being written; [[name]] in its text points into this */
+  let sources: Record<string, Source> | null = null;
+
+  /** "#tokens", "#tokens/3", "#home", "#papers", "#papers/<id>": the short way content links to another page. */
+  const pageLink = (hash: string): string | null => {
+    const [a, b, c] = hash.split('/');
+    const at = (n: string | undefined): string => (n && /^\d+$/.test(n) ? '#' + n : '');
+    if (a === 'home') return ROOT;
+    if (a === 'papers') return ROOT + (b ? paperPath(b) + at(c) : PAPERS_PATH);
+    return lessonIds.has(a) ? ROOT + lessonPath(a) + at(b) : null;
+  };
 
   /** Inline markdown -> HTML, with {{vars}} filled in and ==highlight== turned into <mark>. */
   const inline = (md: string): string => {
@@ -41,7 +89,15 @@ export function renderCourse(course: Course): Rendered {
     const html = marked.parseInline(filled.trim().replace(/\s*\n\s*/g, ' ')) as string;
     return html
       .replace(/==(.+?)==/g, '<mark>$1</mark>')
-      .replace(/<a href="(https?:[^"]+)"/g, '<a href="$1" target="_blank" rel="noopener"');
+      .replace(/<a href="(https?:[^"]+)"/g, '<a href="$1" target="_blank" rel="noopener"')
+      .replace(/<a href="#([^"]+)"/g, (all, hash: string) => (pageLink(hash) ? `<a href="${pageLink(hash)}"` : all))
+      .replace(/\s*\[\[([a-z0-9-]+)\]\]([.,;:]?)/g, (all, name: string, stop: string) => {
+        const src = sources?.[name];
+        const chip = src ? `<button class="src" type="button" popovertarget="src-${name}">${esc(src.where)}</button>` : '';
+        // [[ours]] marks a number of our own model for the content check, and shows nothing.
+        // A full stop after a chip is tied to it: alone, it would wrap onto a line of its own.
+        return src ? ' ' + (stop ? `<span class="src-end">${chip}${stop}</span>` : chip) : name === 'ours' ? stop : all;
+      });
   };
   const paragraphs = (md: string, attr = ''): string =>
     md
@@ -67,19 +123,19 @@ export function renderCourse(course: Course): Rendered {
     .filter((l) => l.n < upTo.n && l.part === part)
     .map(
       (l) =>
-        `<a href="#${l.id}"><span class="n">${two(l.n)}</span><span><b>${inline(l.recap?.title ?? l.title)}</b><span>${inline(l.recap?.text ?? l.takeaway ?? l.subtitle)}</span></span></a>`,
+        `<a href="${ROOT}${lessonPath(l.id)}"><span class="n">${two(l.n)}</span><span><b>${inline(l.recap?.title ?? l.title)}</b><span>${inline(l.recap?.text ?? l.takeaway ?? l.subtitle)}</span></span></a>`,
     )
     .join('\n')}</div>`;
 
   /** One block as HTML. `b` is its data-b attribute, which the browser tests use to prove no block is lost. */
-  const block = (x: Block | Solo, lesson: Lesson, b: string): string => {
+  const block = (x: Block | Solo, lesson: Lesson | null, b: string): string => {
     switch (x.type) {
       case 'text':
         return paragraphs(x.md, b);
       case 'heading':
         return `<h2 ${b}>${inline(x.md)}</h2>`;
       case 'visual':
-        return `<div data-fig="${x.name}"${x.props ? ` data-props="${esc(JSON.stringify(x.props))}"` : ''} ${b}></div>`;
+        return `<div data-fig="${x.name}" data-src="${course.visuals[x.name]}"${x.props ? ` data-props="${esc(JSON.stringify(x.props))}"` : ''} ${b}></div>`;
       case 'formula':
         return `<div class="formula" ${b}>${x.md
           .trim()
@@ -89,10 +145,10 @@ export function renderCourse(course: Course): Rendered {
       case 'list':
         return `<ul ${b}>${x.items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>`;
       case 'recap':
-        return 'part' in x ? recap(lesson, x.part, b) : '';
+        return 'part' in x && lesson ? recap(lesson, x.part, b) : '';
       case 'quiz': {
         const data = {
-          completes: x.quiz.completes ?? lesson.id,
+          completes: x.quiz.completes ?? lesson?.id ?? '',
           goodFrom: x.quiz.good_from,
           results: Object.fromEntries(Object.entries(x.quiz.results).map(([k, v]) => [k, inline(v)])),
           questions: x.quiz.questions.map((q) => ({
@@ -109,82 +165,196 @@ export function renderCourse(course: Course): Rendered {
     }
   };
 
-  /* ---------- a lesson, as a row of steps ---------- */
+  /* ---------- a lesson or a paper, as a row of steps ---------- */
 
-  const lessonView = (l: Lesson, i: number): string => {
-    const part = meta.parts[l.part];
-    const prev = lessons[i - 1];
-    const next = lessons[i + 1];
+  interface Doc {
+    /** the id of the view, and the start of every data-b on it */
+    id: string;
+    /** the name progress is kept under: a lesson's id, or "papers/<id>" */
+    key: string;
+    cls: string;
+    heading: string;
+    lead: string;
+    /** what sits under the lead on the first screen */
+    where: string;
+    takeaway?: string;
+    more: Lesson['more'];
+    check?: Question;
+    lesson: Lesson | null;
+    steps: Step[];
+    /** where Back leads from the first screen, and Continue from the last */
+    prev: string;
+    next: string;
+    nextLabel: string;
+    /** added after the steps, inside the view */
+    extra?: string;
+  }
+
+  const stepsView = (d: Doc): string => {
     let n = 0;
-    const b = (): string => `data-b="${l.id}-${++n}"`;
-    const pipeline = part.pipeline
-      .map((name, k) => {
-        const cls = l.focus ? (k >= l.focus[0] && k <= l.focus[1] ? 'on' : k < l.focus[0] ? 'was' : '') : '';
-        return `<li${cls ? ` class="${cls}"` : ''}${cls === 'on' ? ' aria-current="step"' : ''}><span>${esc(name)}</span></li>`;
-      })
-      .join('');
-    const steps = toSteps(l, course);
-    const deeper = l.more
+    const b = (): string => `data-b="${d.id}-${++n}"`;
+    const deeper = d.more
       .map((m) => {
-        const at = steps.findIndex((s) => s.label === m.title);
-        return at < 0 ? '' : `<a href="#${l.id}/${at + 1}">${inline(m.title)}${m.hint ? `<small>${inline(m.hint)}</small>` : ''}</a>`;
+        const at = d.steps.findIndex((s) => s.optional && s.label === m.title);
+        return at < 0 ? '' : `<a href="#${at + 1}">${inline(m.title)}${m.hint ? `<small>${inline(m.hint)}</small>` : ''}</a>`;
       })
       .join('');
     const inside = (s: Step): string => {
       switch (s.kind) {
         case 'intro':
           return `
-      <h1>${inline(l.heading)}</h1>
-      <p class="lead" ${b()}>${inline(l.lead)}</p>
-      <div class="where">
-        <p class="where-t">Lesson ${l.n} <span>Part ${l.part + 1}, ${esc(lower(part.title))}</span></p>
-        <ol class="map" aria-label="Where this lesson sits in the pipeline">${pipeline}</ol>
-      </div>`;
+      <h1>${inline(d.heading)}</h1>
+      <p class="lead" ${b()}>${inline(d.lead)}</p>
+      ${d.where}`;
         case 'take':
           return `
-      ${l.takeaway ? `<div class="take" ${b()}><b>In one line</b><p>${inline(l.takeaway)}</p></div>` : ''}
+      ${d.takeaway ? `<div class="take" ${b()}><b>In one line</b><p>${inline(d.takeaway)}</p></div>` : ''}
       ${deeper ? `<p class="deeper"><span>Go deeper, if you like:</span>${deeper}</p>` : ''}`;
         case 'check':
-          return l.check ? question(l.check, l.id, b()) : '';
+          return d.check ? question(d.check, d.key, b()) : '';
         default:
           return [
-            s.label ? `<p class="opt">Optional · ${inline(s.label)}</p>` : '',
-            ...s.text.map((x) => block(x, l, b())),
-            s.solo ? block(s.solo, l, b()) : '',
+            s.label ? `<p class="opt">${s.optional ? 'Optional · ' : ''}${inline(s.label)}</p>` : '',
+            ...s.text.map((x) => block(x, d.lesson, b())),
+            s.solo ? block(s.solo, d.lesson, b()) : '',
           ].join('\n');
       }
     };
-    const html = steps
+    const html = d.steps
       .map((s, k) => {
         const text = inside(s);
         return `
-    <section class="step" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}"${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
+    <section class="step${k ? '' : ' on'}" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}"${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
       ${text.trim() ? `<div class="step-text">${text}</div>` : ''}
-      ${s.fig ? `<div class="step-fig">${block(s.fig, l, b())}</div>` : ''}
+      ${s.fig ? `<div class="step-fig">${block(s.fig, d.lesson, b())}</div>` : ''}
     </section>`;
       })
       .join('');
-    const main = steps.filter((s) => !s.optional).length;
+    const main = d.steps.filter((s) => !s.optional).length;
     return `
-<section class="view lesson" id="${l.id}" data-steps="${steps.length}">
+<section class="view ${d.cls} on" id="${d.id}" data-steps="${d.steps.length}" data-key="${d.key}" data-prev="${d.prev}" data-next="${d.next}" data-next-label="${esc(d.nextLabel)}">
   <div class="stage">${html}
   </div>
-  <nav class="pager" aria-label="Lesson steps">
-    <a class="pg-back btn ghost" href="#${prev?.id ?? 'home'}" aria-label="Back">${ICON.back}<span>Back</span></a>
+  <nav class="pager" aria-label="Steps of this page">
+    <a class="pg-back btn ghost" href="${d.prev}" aria-label="Back">${ICON.back}<span>Back</span></a>
     <span class="pg-pos" aria-hidden="true">${'<i></i>'.repeat(main)}</span>
     <span class="pg-n" aria-live="polite">Step 1 of ${main}</span>
-    <a class="pg-next btn go" href="#${steps.length > 1 ? `${l.id}/2` : (next?.id ?? 'home')}">Continue</a>
+    <a class="pg-next btn go" href="${d.steps.length > 1 ? '#2' : d.next}">Continue</a>
   </nav>
+  <noscript><p class="noscript-next"><a href="${d.next}">${esc(d.nextLabel)}</a></p></noscript>${d.extra ?? ''}
 </section>`;
   };
+
+  const lessonView = (l: Lesson, i: number): string => {
+    const part = meta.parts[l.part];
+    const prev = lessons[i - 1];
+    const next = lessons[i + 1];
+    const pipeline = part.pipeline
+      .map((name, k) => {
+        const cls = l.focus ? (k >= l.focus[0] && k <= l.focus[1] ? 'on' : k < l.focus[0] ? 'was' : '') : '';
+        return `<li${cls ? ` class="${cls}"` : ''}${cls === 'on' ? ' aria-current="step"' : ''}><span>${esc(name)}</span></li>`;
+      })
+      .join('');
+    return stepsView({
+      id: l.id,
+      key: l.id,
+      cls: 'lesson',
+      heading: l.heading,
+      lead: l.lead,
+      where: `<div class="where">
+        <p class="where-t">Lesson ${l.n} <span>Part ${l.part + 1}, ${esc(lower(part.title))}</span></p>
+        <ol class="map" aria-label="Where this lesson sits in the pipeline">${pipeline}</ol>
+      </div>`,
+      takeaway: l.takeaway,
+      more: l.more,
+      check: l.check,
+      lesson: l,
+      steps: toSteps(l, course),
+      prev: ROOT + (prev ? lessonPath(prev.id) : ''),
+      // after the last lesson come the papers, when there are any
+      next: ROOT + (next ? lessonPath(next.id) : papersPage ? PAPERS_PATH : ''),
+      nextLabel: next ? `Next: ${next.title}` : papersPage ? `Next: ${lower(papersPage.title)}` : 'Back to the start',
+    });
+  };
+
+  /* ---------- a paper ---------- */
+
+  const byline = (p: Paper): string => {
+    const a = p.paper.authors;
+    const last = (name: string): string => name.trim().split(/\s+/).at(-1)!;
+    const who = a.length === 1 ? a[0] : a.length === 2 ? `${last(a[0])} and ${last(a[1])}` : `${last(a[0])} and ${a.length - 1} others`;
+    return `${who}, ${p.paper.year}`;
+  };
+
+  const paperView = (p: Paper): string => {
+    sources = p.sources;
+    try {
+      const needs = p.needs.map((id) => lessons.find((l) => l.id === id)!);
+      const popovers = Object.entries(p.sources)
+        .map(
+          ([name, src]) => `
+  <div id="src-${name}" popover class="about src-pop" role="dialog" aria-labelledby="src-${name}-w" aria-describedby="src-${name}-q">
+    <p class="src-w" id="src-${name}-w">${src.url ? esc(src.where) : `${esc(src.where)} of the paper says`}</p>
+    <blockquote id="src-${name}-q">${esc(src.quote)}</blockquote>
+    <p><a href="${esc(src.url ?? p.paper.url)}" target="_blank" rel="noopener">${src.url ? 'Open the source' : 'Open the paper'}</a></p>
+    <button class="btn" type="button" popovertarget="src-${name}" popovertargetaction="hide" autofocus>Close</button>
+  </div>`,
+        )
+        .join('');
+      return stepsView({
+        id: p.id,
+        key: `papers/${p.id}`,
+        cls: 'lesson paper',
+        heading: p.heading,
+        lead: p.lead,
+        where: `<div class="where">
+        <p class="where-t">Paper <span><a href="${esc(p.paper.url)}" target="_blank" rel="noopener">${inline(p.title)}</a>. ${esc(byline(p))}</span></p>
+        <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><span>${esc(lower(SECTION_TITLES[k]))}</span></li>`).join('')}</ol>
+        ${needs.length ? `<p class="needs">It helps to know: ${needs.map((l) => `<a href="${ROOT}${lessonPath(l.id)}">${esc(l.title)}</a>`).join(', ')}</p>` : ''}
+      </div>`,
+        takeaway: p.takeaway,
+        more: p.more,
+        check: p.check,
+        lesson: null,
+        steps: toPaperSteps(p),
+        prev: ROOT + PAPERS_PATH,
+        next: ROOT + PAPERS_PATH,
+        nextLabel: 'All papers',
+        extra: popovers,
+      });
+    } finally {
+      sources = null;
+    }
+  };
+
+  /* ---------- the list of papers: one screen that may scroll when the list outgrows it ---------- */
+
+  const papersView = papersPage
+    ? `
+<section class="view papers on" id="papers" data-key="papers">
+  <div class="stage"><div class="step on" tabindex="-1" data-kind="index">
+    <div class="step-text">
+      <h1>${inline(papersPage.heading)}</h1>
+      <p class="lead" data-b="papers-1">${inline(papersPage.lead)}</p>
+      <div class="plist">${papers
+        .map(
+          (p) =>
+            `<a href="${ROOT}${paperPath(p.id)}" data-id="papers/${p.id}"><span class="t">${inline(p.title)}</span><span class="by">${esc(byline(p))}</span><span class="s">${inline(p.subtitle)}</span><span class="d"></span></a>`,
+        )
+        .join('')}</div>
+      <p><a class="lk" href="${ROOT}">Back to the course</a></p>
+    </div>
+  </div></div>
+</section>`
+    : '';
 
   /* ---------- the lesson list ---------- */
 
   const row = (l: Lesson): string =>
-    `<a href="#${l.id}" data-id="${l.id}"><span class="n">${two(l.n)}</span><span class="t">${esc(l.title)}</span><span class="d"></span></a>`;
+    `<a href="${ROOT}${lessonPath(l.id)}" data-id="${l.id}"><span class="n">${two(l.n)}</span><span class="t">${esc(l.title)}</span><span class="d"></span></a>`;
 
   const toc = `
-<div class="toc-top"><b>${inline(home.journey.heading)}</b><a class="toc-home" href="#home">Start page</a><button class="toc-close" type="button" aria-label="Close the lesson list">${ICON.close}</button></div>
+<div class="toc-top"><b>${inline(home.journey.heading)}</b><span class="toc-links"><a class="toc-home" href="${ROOT}">Start page</a>${papersPage ? `<a class="toc-home" href="${ROOT}${PAPERS_PATH}">${esc(papersPage.title)}</a>` : ''}</span><button class="toc-close" type="button" aria-label="Close the lesson list">${ICON.close}</button></div>
 ${meta.parts
   .map(
     (p, pi) =>
@@ -198,13 +368,13 @@ ${meta.parts
   /* ---------- the start page: one screen ---------- */
 
   const homeView = `
-<section class="view home on" id="home">
+<section class="view home on" id="home" data-key="home">
   <div class="stage"><div class="step on" tabindex="-1" data-kind="home">
     <div class="step-text hero-copy">
       <h1>${inline(home.heading)}</h1>
       <p class="hero-lede" data-b="home-1">${inline(home.lead)}</p>
       <div class="cta-row">
-        <a class="btn go big-btn" id="cta" href="#${lessons[0]?.id ?? 'home'}" data-start="${esc(home.start_label)}">${esc(home.start_label)}</a>
+        <a class="btn go big-btn" id="cta" href="${ROOT}${lessons[0] ? lessonPath(lessons[0].id) : ''}" data-start="${esc(home.start_label)}"${papersPage ? ` data-after="${esc(papersPage.title)}"` : ''}>${esc(home.start_label)}</a>
         <button class="lk" type="button" data-open-toc>All ${lessons.length} lessons</button>
         <button class="lk" type="button" popovertarget="about">About</button>
       </div>
@@ -212,7 +382,7 @@ ${meta.parts
     <div class="step-fig">
       <div class="demo">
         <div class="demo-h"><span class="live">${inline(home.demo.label)}</span></div>
-        <div data-fig="${home.demo.visual}"></div>
+        <div data-fig="${home.demo.visual}" data-src="${course.visuals[home.demo.visual]}"></div>
       </div>
     </div>
   </div></div>
@@ -225,32 +395,101 @@ ${meta.parts
     <button class="btn" type="button" popovertarget="about" popovertargetaction="hide">Close</button>
   </div>
   <noscript>
-    <ol class="noscript-list">${lessons.map((l) => `<li><a href="#${l.id}">${l.n}. ${esc(l.title)}</a></li>`).join('')}</ol>
+    <ol class="noscript-list">${lessons.map((l) => `<li><a href="${ROOT}${lessonPath(l.id)}">${l.n}. ${esc(l.title)}</a></li>`).join('')}</ol>
+    ${papersPage ? `<p class="noscript-next"><a href="${ROOT}${PAPERS_PATH}">${esc(papersPage.title)}</a></p>` : ''}
   </noscript>
 </section>`;
 
-  return {
-    title: meta.title,
-    description: meta.description,
-    toc,
-    segs: lessons.map(() => '<i></i>').join(''),
-    views: homeView + lessons.map(lessonView).join('\n'),
-    icons: ICON,
-  };
+  const site = meta.title;
+  const pages: PageOut[] = [
+    { path: '', title: site, name: site, description: plain(inline(meta.description), 320), type: 'website', view: homeView },
+    ...lessons.map((l, i): PageOut => ({
+      path: lessonPath(l.id),
+      title: `${l.n}. ${l.title} · ${site}`,
+      name: `${l.title}: ${lower(l.subtitle)}`,
+      description: plain(inline(l.lead)),
+      type: 'article',
+      view: lessonView(l, i),
+    })),
+    ...(papersPage
+      ? [
+          {
+            path: PAPERS_PATH,
+            title: `${papersPage.title} · ${site}`,
+            name: papersPage.title,
+            description: plain(inline(papersPage.lead)),
+            type: 'website' as const,
+            view: papersView,
+          },
+        ]
+      : []),
+    ...papers.map((p): PageOut => ({
+      path: paperPath(p.id),
+      title: `${p.title}, explained · ${site}`,
+      name: `${p.title}, explained`,
+      description: plain(inline(p.lead)),
+      type: 'article',
+      view: paperView(p),
+    })),
+  ];
+  return { shared: { site, toc, segs: lessons.map(() => '<i></i>').join(''), icons: ICON }, pages };
 }
 
-/** What the browser code needs to know about the course. Kept small: the text is already in the HTML. */
+/**
+ * The finished page: the slots of index.html filled in, and every address made to work from this page's folder.
+ * `siteUrl` is the public address of the site ("https://example.org/"); without it the tags that need a full
+ * address (canonical, og:url, og:image) are left out. `hasCard` says public/card.png exists; without it there is
+ * no picture to point to.
+ */
+export function fillPage(shell: string, r: Rendered, page: PageOut, siteUrl = '', hasCard = false): string {
+  const root = page.path ? '../'.repeat(page.path.split('/').length - 1) : './';
+  const url = siteUrl ? siteUrl.replace(/\/?$/, '/') : '';
+  const head = [
+    `<meta property="og:site_name" content="${esc(r.shared.site)}" />`,
+    `<meta property="og:type" content="${page.type}" />`,
+    `<meta property="og:title" content="${esc(page.name)}" />`,
+    `<meta property="og:description" content="${esc(page.description)}" />`,
+    `<meta name="twitter:card" content="${url && hasCard ? 'summary_large_image' : 'summary'}" />`,
+    ...(url
+      ? [
+          `<link rel="canonical" href="${url}${page.path}" />`,
+          `<meta property="og:url" content="${url}${page.path}" />`,
+          ...(hasCard ? [`<meta property="og:image" content="${url}card.png" />`] : []),
+        ]
+      : []),
+  ].join('\n    ');
+  const slots: Record<string, string> = {
+    title: esc(page.title),
+    description: esc(page.description),
+    head,
+    toc: r.shared.toc,
+    segs: r.shared.segs,
+    views: page.view,
+    'icon:menu': r.shared.icons.menu,
+    'icon:sun': r.shared.icons.sun,
+    'icon:moon': r.shared.icons.moon,
+  };
+  return (
+    shell
+      .replace(/<!--\s*course:([a-z:]+)\s*-->/g, (all, name: string) => slots[name] ?? all)
+      // the built shell points at its files from the top of the site ("./assets/..."); a page deeper down climbs first
+      .replace(/(\s(?:src|href)=")\.\//g, `$1${ROOT}`)
+      .replaceAll(ROOT, root)
+  );
+}
+
+/**
+ * What the browser code needs to know about the course, on every page. Kept small, and it must stay small:
+ * papers are not in it, so the script every reader downloads does not grow when a paper is added.
+ */
 export interface Manifest {
   title: string;
-  lessons: { id: string; n: number; title: string; subtitle: string; part: number }[];
-  /** visual name -> folder that defines it */
-  visuals: Record<string, string>;
+  lessons: { id: string; n: number; title: string }[];
 }
 
 export function manifestOf(course: Course): Manifest {
   return {
     title: course.meta.title,
-    lessons: course.lessons.map(({ id, n, title, subtitle, part }) => ({ id, n, title, subtitle, part })),
-    visuals: course.visuals,
+    lessons: course.lessons.map(({ id, n, title }) => ({ id, n, title })),
   };
 }

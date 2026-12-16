@@ -7,7 +7,20 @@ import { join, relative } from 'node:path';
 import { parse as parseYaml, YAMLParseError } from 'yaml';
 import type { z } from 'zod';
 import * as LM from '../model/engine';
-import { courseSchema, homeSchema, lessonSchema, type Block, type CourseFile, type HomeFile, type LessonFile } from './schema';
+import {
+  courseSchema,
+  homeSchema,
+  lessonSchema,
+  paperSchema,
+  papersSchema,
+  SECTIONS,
+  type Block,
+  type CourseFile,
+  type HomeFile,
+  type LessonFile,
+  type PaperFile,
+  type PapersFile,
+} from './schema';
 
 export interface Issue {
   level: 'error' | 'warning';
@@ -28,11 +41,21 @@ export interface Lesson extends Omit<LessonFile, 'focus'> {
   dir: string;
 }
 
+export interface Paper extends PaperFile {
+  id: string;
+  /** folder of the paper, relative to the project root */
+  dir: string;
+}
+
 export interface Course {
   meta: CourseFile;
   home: HomeFile;
   lessons: Lesson[];
-  /** visual name -> id of the folder whose visuals.ts defines it ('home' or a lesson id) */
+  /** the words of the papers list, or null when there is no content/papers/ folder */
+  papersPage: PapersFile | null;
+  /** oldest paper first */
+  papers: Paper[];
+  /** visual name -> the folder under content/ whose visuals.ts defines it: 'home', 'lessons/<id>' or 'papers/<id>' */
   visuals: Record<string, string>;
   /** values available in text as {{name}} */
   vars: Record<string, string>;
@@ -60,9 +83,84 @@ export function visualNames(source: string): string[] {
   return names;
 }
 
+/** Every block of a lesson or a paper: the main path, then the optional steps. */
+export const blocksOf = (l: Pick<Lesson, 'body' | 'more'>): Block[] => [...l.body, ...l.more.flatMap((m) => m.body)];
+export const paperBlocks = (p: PaperFile): Block[] => [...SECTIONS.flatMap((k) => p[k]), ...p.more.flatMap((m) => m.body)];
+
+/** Folder names that can never be an id, because the site uses them as addresses. */
+export const RESERVED = ['home', 'lessons', 'papers', 'assets'];
+
 /** Every visual block in a list of blocks. */
 export function visualsIn(blocks: readonly Block[]): Extract<Block, { type: 'visual' }>[] {
   return blocks.filter((b): b is Extract<Block, { type: 'visual' }> => b.type === 'visual');
+}
+
+type Problem = Omit<Issue, 'file'>;
+
+const schemaProblems = (e: z.ZodError): Problem[] =>
+  e.issues.map((i) => ({ level: 'error', message: `${i.path.length ? i.path.join('.') + ': ' : ''}${i.message}` }));
+
+/**
+ * Everything that can be wrong with one paper.yaml, once it has been read. Touches no files, so tests can hand it an object.
+ * `data` is null when the file does not have the shape of a paper at all; otherwise it may still come with errors.
+ */
+export function checkPaper(
+  raw: unknown,
+  visuals: Readonly<Record<string, string>>,
+  lessonIds: ReadonlySet<string>,
+): { data: PaperFile | null; problems: Problem[] } {
+  const parsed = paperSchema.safeParse(raw);
+  if (!parsed.success) return { data: null, problems: schemaProblems(parsed.error) };
+  const data = parsed.data;
+  const problems: Problem[] = [];
+  const error = (message: string): void => void problems.push({ level: 'error', message });
+  const warn = (message: string): void => void problems.push({ level: 'warning', message });
+
+  const all = paperBlocks(data);
+  for (const b of all) {
+    if (b.type === 'recap' || b.type === 'quiz') error(`a paper cannot hold a ${b.type} block`);
+    if (b.type === 'visual' && !visuals[b.name]) error(`visual "${b.name}" is not defined in any visuals.ts`);
+  }
+  for (const k of SECTIONS) if (!data[k].length) error(`${k}: this part is empty; every paper has all six parts`);
+  if (!visualsIn([...data.idea, ...data.works]).length)
+    error('idea, works: a paper needs at least one visual in "The idea" or "See it work"');
+  for (const n of data.needs) if (!lessonIds.has(n)) error(`needs: there is no lesson "${n}"`);
+
+  // sources: every [[name]] is defined, every source is used, and no number about the paper goes without one
+  const strings: [string, string][] = [
+    ['lead', data.lead],
+    ['takeaway', data.takeaway],
+    ['check.question', data.check.question],
+    ['check.why', data.check.why],
+    ...data.check.options.map((o): [string, string] => ['check.options', o]),
+    ...all.flatMap((b): [string, string][] =>
+      b.type === 'text' || b.type === 'heading'
+        ? [[b.type, b.md]]
+        : b.type === 'list'
+          ? b.items.map((i): [string, string] => ['list', i])
+          : [],
+    ),
+  ];
+  const cited = new Set<string>();
+  for (const [where, md] of strings) {
+    const marks = [...md.matchAll(/\[\[([^\]]*)\]\]/g)].map((m) => m[1]);
+    for (const m of marks) {
+      if (m === 'ours') continue;
+      if (!data.sources[m]) error(`${where}: [[${m}]] is not listed under sources ("${md.slice(0, 50)}...")`);
+      cited.add(m);
+    }
+    // {{params}} and friends are numbers of our own model and fill themselves in; markup is not a number
+    const bare = md.replace(/\{\{[^}]*\}\}|\[\[[^\]]*\]\]|<[^>]*>|\]\([^)]*\)/g, '');
+    if (/\d/.test(bare) && !marks.length)
+      error(
+        `${where}: a number without a source. Point to the paper with [[name]], or write [[ours]] when it is a number of our own model ("${md.slice(0, 60)}...")`,
+      );
+  }
+  for (const k of Object.keys(data.sources)) {
+    if (k === 'ours') error('sources.ours: "ours" is reserved for numbers of our own model');
+    else if (!cited.has(k)) warn(`sources.${k} is never used: point to it with [[${k}]] or remove it`);
+  }
+  return { data, problems };
 }
 
 export function loadCourse(root: string): LoadResult {
@@ -72,23 +170,29 @@ export function loadCourse(root: string): LoadResult {
   const error = (file: string, message: string): void => void issues.push({ level: 'error', file: rel(file), message });
   const warn = (file: string, message: string): void => void issues.push({ level: 'warning', file: rel(file), message });
 
-  /** Read one YAML file and check it against a schema. Returns null (and records why) when it is not usable. */
-  function read<S extends z.ZodType>(file: string, schema: S): z.output<S> | null {
+  /** Read one YAML file. Returns undefined (and records why) when there is nothing to read. */
+  function readYaml(file: string): unknown {
     files.push(file);
     if (!existsSync(file)) {
       error(file, 'file is missing');
-      return null;
+      return undefined;
     }
-    let raw: unknown;
     try {
-      raw = parseYaml(readFileSync(file, 'utf8'));
+      // an empty file parses to null, which a schema then rejects in words
+      return parseYaml(readFileSync(file, 'utf8')) ?? null;
     } catch (e) {
       error(file, e instanceof YAMLParseError ? `YAML syntax: ${e.message}` : String(e));
-      return null;
+      return undefined;
     }
+  }
+
+  /** Read one YAML file and check it against a schema. Returns null (and records why) when it is not usable. */
+  function read<S extends z.ZodType>(file: string, schema: S): z.output<S> | null {
+    const raw = readYaml(file);
+    if (raw === undefined) return null;
     const parsed = schema.safeParse(raw);
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) error(file, `${issue.path.length ? issue.path.join('.') + ': ' : ''}${issue.message}`);
+      for (const p of schemaProblems(parsed.error)) error(file, p.message);
       return null;
     }
     return parsed.data;
@@ -111,9 +215,13 @@ export function loadCourse(root: string): LoadResult {
       visuals[name] = id;
     }
   };
+  const dirsIn = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).filter((d) => statSync(join(dir, d)).isDirectory()) : []);
   scan('home', join(contentDir, 'home', 'visuals.ts'));
-  const folders = existsSync(lessonsDir) ? readdirSync(lessonsDir).filter((d) => statSync(join(lessonsDir, d)).isDirectory()) : [];
-  for (const d of folders) scan(d, join(lessonsDir, d, 'visuals.ts'));
+  const folders = dirsIn(lessonsDir);
+  for (const d of folders) scan(`lessons/${d}`, join(lessonsDir, d, 'visuals.ts'));
+  const papersDir = join(contentDir, 'papers');
+  const paperFolders = dirsIn(papersDir);
+  for (const d of paperFolders) scan(`papers/${d}`, join(papersDir, d, 'visuals.ts'));
 
   const lessons: Lesson[] = [];
   if (meta) {
@@ -173,34 +281,69 @@ export function loadCourse(root: string): LoadResult {
           error(join(root, l.dir, 'lesson.yaml'), `quiz.completes: there is no lesson "${b.quiz.completes}"`);
       }
     }
-    if (ids.has('home')) error(courseFile, '"home" is reserved for the start page and cannot be a lesson id');
+    for (const r of RESERVED) if (ids.has(r)) error(courseFile, `"${r}" is used by the site as an address and cannot be a lesson id`);
   }
+
+  // papers: every folder in content/papers/ is one, so adding a paper never touches a shared file
+  const papersPage = existsSync(papersDir) ? read(join(papersDir, 'papers.yaml'), papersSchema) : null;
+  const papers: Paper[] = [];
+  const lessonIds = new Set(lessons.map((l) => l.id));
+  for (const id of paperFolders) {
+    const file = join(papersDir, id, 'paper.yaml');
+    if (!/^[a-z][a-z0-9-]*$/.test(id) || RESERVED.includes(id)) {
+      error(file, `"${id}" cannot be a paper id: use lowercase letters, digits and dashes, starting with a letter`);
+      continue;
+    }
+    const raw = readYaml(file);
+    if (raw === undefined) continue;
+    const { data, problems } = checkPaper(raw, visuals, lessonIds);
+    for (const p of problems) (p.level === 'error' ? error : warn)(file, p.message);
+    if (!data) continue;
+    papers.push({ ...data, id, dir: rel(join(papersDir, id)) });
+  }
+  papers.sort((a, b) => a.paper.year - b.paper.year || a.title.localeCompare(b.title));
+  if (paperFolders.length && !papersPage) error(join(papersDir, 'papers.yaml'), 'needed as soon as there is a paper: title, heading, lead');
+
+  // links between pages are written "#lesson-id", "#papers" or "#papers/<id>": they must lead somewhere
+  const paperIds = new Set(papers.map((p) => p.id));
+  const checkLinks = (file: string, blocks: readonly Block[], more: readonly string[]): void => {
+    const md = [...more, ...blocks.flatMap((b) => (b.type === 'text' || b.type === 'heading' ? [b.md] : b.type === 'list' ? b.items : []))];
+    for (const m of md.join('\n').matchAll(/\]\(#([^)]*)\)/g)) {
+      const [name, sub] = m[1].split('/');
+      const ok = name === 'home' || (name === 'papers' ? !sub || paperIds.has(sub) : lessonIds.has(name));
+      if (!ok) error(file, `link (#${m[1]}) leads nowhere: there is no such lesson or paper`);
+    }
+  };
+  for (const l of lessons) checkLinks(join(root, l.dir, 'lesson.yaml'), blocksOf(l), [l.lead]);
+  for (const p of papers) checkLinks(join(root, p.dir, 'paper.yaml'), paperBlocks(p), [p.lead]);
   if (home && !visuals[home.demo.visual])
     error(join(contentDir, 'home', 'home.yaml'), `demo.visual: "${home.demo.visual}" is not defined in any visuals.ts`);
 
   // visuals that no page uses
   if (meta && home) {
     const used = new Set<string>([home.demo.visual]);
-    for (const l of lessons) for (const v of visualsIn([...l.body, ...l.more.flatMap((m) => m.body)])) used.add(v.name);
+    for (const l of lessons) for (const v of visualsIn(blocksOf(l))) used.add(v.name);
+    for (const p of papers) for (const v of visualsIn(paperBlocks(p))) used.add(v.name);
     for (const [name, owner] of Object.entries(visuals)) {
-      if (!used.has(name))
-        warn(
-          join(contentDir, owner === 'home' ? 'home' : `lessons/${owner}`, 'visuals.ts'),
-          `visual "${name}" is defined but not used by any page`,
-        );
+      if (!used.has(name)) warn(join(contentDir, owner, 'visuals.ts'), `visual "${name}" is defined but not used by any page`);
     }
   }
 
   const failed = issues.some((i) => i.level === 'error') || !meta || !home;
   const vars: Record<string, string> = {
     lessons: String(lessons.length),
+    papers: String(papers.length),
     parts: String(meta?.parts.length ?? 0),
     params: num(new LM.Model(1).n),
     vocab: String(LM.V),
     sentences: num(LM.library().length),
     context: String(LM.T),
+    width: String(LM.D),
+    heads: String(LM.NH),
+    headwidth: String(LM.DH),
+    switches: String(LM.HID),
   };
-  return { course: failed ? null : { meta: meta!, home: home!, lessons, visuals, vars }, issues, files };
+  return { course: failed ? null : { meta: meta!, home: home!, lessons, papersPage, papers, visuals, vars }, issues, files };
 }
 
 /** One line per issue, ready for the terminal. */

@@ -20,6 +20,8 @@ Complete beginners who want to understand how large language models work. They a
 
 "learnLLMs" is a course of 16 short lessons that takes anyone from zero to a working picture of a modern AI assistant: next-word guessing, tokens, vectors, attention, the transformer block, sampling, learning, pretraining, scale, fine-tuning, chat training, preference training, reasoning, images, and the full recipe behind today's models. Success is a learner who finishes and can explain, in their own words, what happens when an assistant answers.
 
+Beside the course there are research papers, explained: one paper per page, in the same voice, with figures to touch and every claim pointing to the place in the paper where it is made.
+
 ## Positioning
 
 One sentence, "The cat sat on the \_\_\_", is carried from the first lesson to the last, and a real transformer with 3,643 numbers runs and trains in the learner's browser. Visuals read real values from that model wherever possible, and anything that is a simplified drawing is labelled as an illustration.

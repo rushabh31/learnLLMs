@@ -28,8 +28,9 @@ Three other files go with it. This guide points to them instead of repeating the
 11. Space, shape and touch
 12. Motion
 13. Accessibility
-14. Templates
-15. Before you publish
+14. Papers
+15. Templates
+16. Before you publish
 
 ---
 
@@ -62,7 +63,7 @@ The feel is a quiet table in morning light: one sentence, one small machine, not
 **The wordmark** is text, not an image. Use the markup from `index.html` unchanged:
 
 ```html
-<a class="brand" href="#home" aria-label="learnLLMs, start page"
+<a class="brand" href="%root%" aria-label="learnLLMs, start page"
   ><span>learn<em>LLMs</em></span
   ><span class="caret" aria-hidden="true"></span
 ></a>
@@ -554,11 +555,52 @@ Motion follows something the reader did and shows that change. It never plays fo
 - **Screen readers**: the "what just happened" line is `aria-live="polite"`, so it must be a full sentence that makes sense alone. Groups of buttons have a label (`UI.chips(..., { label })`). An SVG has `role="img"` and an `aria-label` that says what it shows. A vector strip announces "a list of 16 numbers".
 - **Not by colour alone**: numbers on bars, signs on changes, words on right and wrong, a dashed outline on anything switched off.
 - **Text can grow**: steps do not rely on fixed heights; a pane that overflows with enlarged text scrolls as a safety net.
-- **Without JavaScript** the course is one long, readable article. Text must make sense without its figure.
+- **Without JavaScript** every page is one readable article: a lesson, or a paper. Text must make sense without its figure.
 - **Touch**: see the sizes above. Swiping left and right moves between steps, so a figure must not need a horizontal drag. A slider is the one exception, and it is an `<input type="range">`.
 - **Language**: a reader may be using a second language. Short sentences and common words are an accessibility feature.
 
-## 14. Templates
+## 14. Papers
+
+A paper explainer is the second kind of page: one research paper, walked through in the course's voice, with figures to touch and a citation on every claim. It is one folder, `content/papers/<id>/`, at the address `/papers/<id>/`. Everything above applies to it, except where this section says otherwise. The fields are in `docs/content-guide.md`, "Papers".
+
+### Six parts, always
+
+Every paper has all six, in this order. The label is fixed and is shown above each screen of the part.
+
+| Key        | Label on screen   | What goes in it                                                 |
+| ---------- | ----------------- | --------------------------------------------------------------- |
+| `question` | The question      | what the authors wanted to know, in the running example's terms |
+| `obstacle` | Why it was hard   | what stood in the way before this paper                         |
+| `idea`     | The idea          | the one idea, with a figure to touch                            |
+| `works`    | See it work       | the idea running, on our own model wherever it can              |
+| `found`    | What they found   | the results the paper reports                                   |
+| `limits`   | What it left open | limits and open questions **that the paper itself states**      |
+
+Then `takeaway`, optional `more` sections and one `check` question. No recap list and no quiz: those belong to lessons.
+
+### Every claim carries its source
+
+- `sources:` maps a short name to the place in the paper (`where`) and the paper's own words (`quote`, 320 characters at most).
+- `[[name]]` after a claim becomes a small chip. Tapping it shows the place and the quote.
+- `[[ours]]` marks a number of our own model and shows nothing. That number is still pinned by a unit test, or comes from a `{{variable}}`.
+- `npm run content:check` refuses a paragraph, heading or list item that has a digit and no marker. It cannot see a claim without a digit, so those are yours to source.
+- Sources are written first, from the paper's text. The page is written from the sources.
+
+### What a paper page says
+
+- **Say what the paper says, not what happened later.** The one exception is a `more` section titled "What came after". It needs its own sources, each with a `url`.
+- **When the paper disagrees with itself, cite the table** and say so in a comment at the top of the YAML.
+
+### Figures in a paper
+
+- Up to **6 on the main path, at most 2 in any one part**, plus up to 2 in each `more` section.
+- Our own model wherever it can show the claim: `tag: 'real'`. The paper's scores are `'Published results'`, its sizes are `'Published sizes'`. A drawing is `'sketch'`, a formula computed live is `'Real maths'`.
+- **Draw your own figures. Never copy the paper's**, neither its figures nor the look of its tables. A figure that shows the paper's numbers ends with a `.note` naming the table.
+- A number from the paper is typed once, in a constant at the top of the file, with a comment naming the table or section.
+- Names start with a short prefix for the paper (`aiayn-` for "Attention Is All You Need"), because names are unique across the whole site.
+- **A paper's figure code and figure CSS live in its own folder**, imported by its `visuals.ts`. This is the one exception to "figure CSS goes in `src/styles/lessons-*.css`" and to the import rule in section 8: no reader pays for a paper they did not open.
+
+## 15. Templates
 
 ### A new lesson
 
@@ -627,6 +669,62 @@ Then:
 2. Add a test to `tests/unit/maths.test.ts` that works the formula out by hand and compares it with the engine, and pins every number the text quotes.
 3. Print the screens (`toSteps`) or open the lesson and check that no formula has been cut off from its sentence.
 
+### A new paper
+
+Run `npm run new:paper -- <id> --title "Title of the paper" --url <address> --year <yyyy>`, then shape the file like this.
+
+```yaml
+title: Title of the paper, as published
+subtitle: One line in plain words on what it is about
+heading: A full phrase with a verb in it
+lead: Two or three sentences. Start from "The cat sat on the ___" and say what this paper changed.
+paper:
+  authors: [As printed on the paper]
+  year: 2017
+  venue: NeurIPS 2017 # optional
+  url: https://arxiv.org/abs/...
+  version: The version you read, with its date
+  checked: '2026-12-16' # the day every source was checked against the paper
+needs: [context] # lessons that help first
+sources:
+  proposal:
+    where: Section 1
+    quote: The paper's own words, copied exactly.
+question:
+  - heading: A question the reader can picture
+  - text: What the authors wanted to know, in plain words [[proposal]].
+obstacle:
+  - heading: What made it hard
+  - text: What stood in the way before this paper.
+idea:
+  - heading: The one idea
+  - text: The idea in plain words.
+  - visual: short-idea
+works:
+  - heading: The idea, running
+  - text: The idea on our own model, wherever it can show it.
+found:
+  - heading: What came out
+  - text: The results the paper reports, each with its table or section.
+limits:
+  - heading: What is still open
+  - text: Only what the paper itself states.
+takeaway: The whole paper in one or two sentences, with no new idea.
+more:
+  - title: The maths, gently
+    hint: a few plain words
+    body:
+      - text: One idea, with every symbol said in words.
+check:
+  question: A question that tests the idea, not a word.
+  options:
+    - A believable wrong answer
+    - The right answer
+    - Another believable wrong answer
+  answer: 2
+  why: One or two sentences that explain it again in other words.
+```
+
 ### A new figure
 
 Run `npm run new:visual -- <lesson-id> <name>`, then:
@@ -653,7 +751,7 @@ Run `npm run new:visual -- <lesson-id> <name>`, then:
 
 Checklist for the figure: instruction starts with a verb; the label is honest; controls in `f.body`, result in `f.side`; `f.say` on every change with real numbers; no number typed that the engine can give; fits 354 × 526 and 622 × 358; works with reduced motion; every control has a name.
 
-## 15. Before you publish
+## 16. Before you publish
 
 **Words**
 

@@ -3,7 +3,7 @@
  * and what a reader without JavaScript or without motion gets.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { course, open, press, screenKey, settle } from './walk';
+import { course, open, press, screenKey, settle, url } from './walk';
 
 const L = 'learn';
 
@@ -89,7 +89,7 @@ test('an advanced section is opened only by its own link', async ({ page }) => {
 
   // its own link opens it, Continue goes through all of it, and Back from its first step returns to the summary
   await open(page, `${id}/${take}`);
-  await page.locator(`#${id} .deeper a[href="#${id}/${first}"]`).click();
+  await page.locator(`#${id} .deeper a[href="#${first}"]`).click();
   await expect.poll(() => screenKey(page)).toBe(`#${id}/${first} text`);
   await settle(page);
   await press(page, 'back');
@@ -107,7 +107,7 @@ test('the last Continue opens the next lesson, the first Back the previous one',
   const i = course.lessons.findIndex((l) => l.id === L);
   const after = course.lessons[i + 1];
   await open(page, L);
-  await expect(page.locator(`#${L} .pg-back`)).toHaveAttribute('href', '#' + course.lessons[i - 1].id);
+  await expect(page.locator(`#${L} .pg-back`)).toHaveAttribute('href', `../../lessons/${course.lessons[i - 1].id}/`);
   const last = await page.locator(`#${L}`).getAttribute('data-steps');
   await open(page, `${L}/${last}`);
   await expect(page.locator(`#${L} .pg-next`)).toHaveText(`Next: ${after.title}`);
@@ -117,11 +117,79 @@ test('the last Continue opens the next lesson, the first Back the previous one',
   const end = course.lessons[course.lessons.length - 1];
   await open(page, end.id);
   await open(page, `${end.id}/${await page.locator(`#${end.id}`).getAttribute('data-steps')}`);
-  await expect(page.locator(`#${end.id} .pg-next`)).toHaveAttribute('href', '#home');
+  await expect(page.locator(`#${end.id} .pg-next`)).toHaveAttribute('href', course.papersPage ? '../../papers/' : '../../');
+  await expect(page.locator(`#${end.id} .pg-next`)).toHaveText(course.papersPage ? 'Next: papers, explained' : 'Back to the start');
+});
+
+test('an address from before every lesson had its own page still leads to the lesson and the step', async ({ page }) => {
+  // on the start page, where every old address pointed
+  await page.goto(`/#${L}/3`);
+  await expect.poll(() => screenKey(page)).toBe(`#${L}/3 text`);
+  expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(url(`${L}/3`));
+  await page.goto('about:blank');
+  await page.goto(`/#${L}`);
+  await expect.poll(() => screenKey(page)).toBe(`#${L}/1 text`);
+  // on another lesson's page, as a link inside a figure would be
+  const other = course.lessons.find((l) => l.id !== L)!;
+  await open(page, other.id);
+  await page.evaluate((to) => (location.hash = to), `${L}/2`);
+  await expect.poll(() => screenKey(page)).toBe(`#${L}/2 text`);
+  // on its own page it is only a step change
+  await page.evaluate((to) => (location.hash = to), `${L}/4`);
+  await expect.poll(() => screenKey(page)).toBe(`#${L}/4 text`);
+  expect(new URL(page.url()).hash).toBe('#4');
+  // anything else in the address is left alone
+  await page.goto('/#main');
+  await settle(page);
+  expect(new URL(page.url()).pathname).toBe('/');
+});
+
+test('progress made on one page shows on every other page', async ({ page }) => {
+  const first = course.lessons[0];
+  await open(page, first.id);
+  await open(page, `${first.id}/${await page.locator(`#${first.id}`).getAttribute('data-steps')}`);
+  await page
+    .locator(`#${first.id} .check .co button`)
+    .nth((first.check?.answer ?? 1) - 1)
+    .click();
+  await open(page, course.lessons[2].id);
+  await page.locator('#menu-btn').click();
+  await expect(page.locator(`#toc a[data-id="${first.id}"]`)).toHaveClass(/done/);
+  await expect(page.locator(`#toc a[data-id="${course.lessons[2].id}"]`)).toHaveAttribute('aria-current', 'page');
+});
+
+test('a source chip opens the paper’s own words, inside the screen, and Escape closes them', async ({ page }) => {
+  const paper = course.papers[0];
+  test.skip(!paper, 'no papers');
+  await open(page, paper.id);
+  const chip = page.locator('.view.on .step.on .src').first();
+  const name = ((await chip.getAttribute('popovertarget')) ?? '').replace(/^src-/, '');
+  const src = paper.sources[name];
+  await expect(chip).toHaveAccessibleName(src.where);
+  await chip.click();
+
+  const pop = page.locator(`#src-${name}`);
+  await expect(pop).toBeVisible();
+  await expect(pop).toContainText(src.where);
+  await expect(pop).toContainText(src.quote);
+  // a named dialog that takes the focus, so a screen reader reads it out
+  await expect(pop).toHaveRole('dialog');
+  await expect(pop).toHaveAccessibleDescription(src.quote);
+  await expect(pop.getByRole('button', { name: 'Close' })).toBeFocused();
+  const box = (await pop.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+
+  await page.keyboard.press('Escape');
+  await expect(pop).toBeHidden();
+  await expect(chip).toBeFocused();
 });
 
 test('a step number past the end shows the last step', async ({ page }) => {
-  await page.goto(`/#${L}/999`);
+  await page.goto(url(`${L}/999`));
   await settle(page);
   await expect(page.locator(`#${L} .step.on`)).toHaveAttribute('data-kind', 'check');
 });
@@ -167,10 +235,10 @@ test('the browser Back button goes back one step', async ({ page }) => {
   await open(page, L);
   await nextStep(page);
   await nextStep(page);
-  expect(new URL(page.url()).hash).toBe(`#${L}/3`);
+  expect(new URL(page.url()).hash).toBe('#3');
   await page.goBack();
   await expect.poll(() => screenKey(page)).toBe(`#${L}/2 text`);
-  expect(new URL(page.url()).hash).toBe(`#${L}/2`);
+  expect(new URL(page.url()).hash).toBe('#2');
 });
 
 test('a reload stays on the same step', async ({ page }) => {
@@ -236,8 +304,14 @@ test.describe('swipe', () => {
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the course is one long article with all its words', async ({ page }) => {
+  test('the start page lists every lesson and the papers as links', async ({ page }) => {
     await page.goto('/');
+    for (const l of course.lessons) await expect(page.locator(`.noscript-list a[href="./lessons/${l.id}/"]`)).toBeVisible();
+    if (course.papersPage) await expect(page.locator('.noscript-next a[href="./papers/"]')).toBeVisible();
+  });
+
+  test('a lesson is one long article with all its words, and a link to the next one', async ({ page }) => {
+    await page.goto(url(L));
     const res = await page.evaluate(() => {
       const blocks = [...document.querySelectorAll('[data-b]:not([data-fig]):not([data-quiz])')];
       return {
@@ -246,11 +320,22 @@ test.describe('without JavaScript', () => {
         tall: document.scrollingElement!.scrollHeight > innerHeight,
       };
     });
-    expect(res.blocks).toBeGreaterThan(150);
+    expect(res.blocks).toBeGreaterThan(8);
     expect(res.hidden).toEqual([]);
     expect(res.tall, 'the page scrolls').toBe(true);
-    for (const l of course.lessons) await expect(page.locator(`#${l.id} h1`)).toBeVisible();
+    await expect(page.locator(`#${L} h1`)).toBeVisible();
     await expect(page.locator(`#${L} .pager`)).toBeHidden();
+    const after = course.lessons[course.lessons.findIndex((l) => l.id === L) + 1];
+    await expect(page.locator(`#${L} .noscript-next a`)).toHaveAttribute('href', `../../lessons/${after.id}/`);
+  });
+
+  test('a paper is one long article with all its words', async ({ page }) => {
+    for (const p of course.papers) {
+      await page.goto(url(p.id));
+      const blocks = page.locator(`#${p.id} [data-b]:not([data-fig])`);
+      expect(await blocks.count()).toBeGreaterThan(8);
+      for (const b of await blocks.all()) await expect(b).toBeVisible();
+    }
   });
 });
 

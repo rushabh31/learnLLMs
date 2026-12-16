@@ -79,8 +79,10 @@ more:
   - title: In real LLMs
     hint: hundreds of highlighters
     body:
-      - text: This idea is the heart of the 2017 paper “Attention Is All You Need”, which introduced the
-          **transformer**, the design every large language model uses today.
+      - text: This idea is the heart of the 2017 paper “Attention Is All You Need”. [Read the paper,
+          explained](#papers/attention-is-all-you-need) when you have finished this lesson. The paper built a
+          whole model on this look-back, with nothing that reads in order. That model is the **transformer**, the
+          design every large language model uses today.
       - text: "GPT-2 small has 12 heads in each of its 12 blocks: 144 highlighters, each free to learn its own job.
           Researchers have found heads that track the subject of a sentence, heads that match brackets and
           quotes, and heads that simply look at the previous word."

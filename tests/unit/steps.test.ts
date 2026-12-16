@@ -111,7 +111,9 @@ describe('toSteps', () => {
 
 describe('the rendered steps', () => {
   const real = loadCourse(process.cwd()).course!;
-  const html = renderCourse(real).views;
+  const html = renderCourse(real)
+    .pages.map((p) => p.view)
+    .join('');
 
   it('writes every block of every lesson exactly once', () => {
     for (const l of real.lessons) {
@@ -129,7 +131,7 @@ describe('the rendered steps', () => {
       const n = toSteps(l, real).length;
       expect(html).toContain(`id="${l.id}" data-steps="${n}"`);
     }
-    expect(html.match(/class="pager"/g)).toHaveLength(real.lessons.length);
+    expect(html.match(/class="pager"/g)).toHaveLength(real.lessons.length + real.papers.length);
     expect(html).not.toContain('<details');
   });
 });

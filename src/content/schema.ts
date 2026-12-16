@@ -5,6 +5,8 @@
  *   content/course.yaml              the course: title, parts and the order of lessons
  *   content/home/home.yaml           the start page
  *   content/lessons/<id>/lesson.yaml one lesson
+ *   content/papers/papers.yaml       the words of the papers list
+ *   content/papers/<id>/paper.yaml   one research paper, explained
  */
 import { z } from 'zod';
 
@@ -122,6 +124,19 @@ const block = z.record(z.string(), z.unknown()).transform((raw, ctx): Block => {
 
 const body = z.array(block);
 
+/** optional side steps, such as "The maths, gently" */
+const more = z
+  .array(
+    z.strictObject({
+      title: text,
+      hint: text.optional(),
+      /** for readers who want the real formulas: only its own link opens it, Continue walks past it */
+      advanced: z.boolean().optional(),
+      body,
+    }),
+  )
+  .default([]);
+
 /* ---------- a lesson ---------- */
 
 export const lessonSchema = z.strictObject({
@@ -140,23 +155,100 @@ export const lessonSchema = z.strictObject({
   takeaway: text.optional(),
   /** how the lesson appears in the recap list; defaults to title + takeaway */
   recap: z.strictObject({ title: text.optional(), text: text.optional() }).optional(),
-  /** optional side steps, such as "The maths, gently" */
-  more: z
-    .array(
-      z.strictObject({
-        title: text,
-        hint: text.optional(),
-        /** for readers who want the real formulas: only its own link opens it, Continue walks past it */
-        advanced: z.boolean().optional(),
-        body,
-      }),
-    )
-    .default([]),
+  more,
   /** the question that marks the lesson done */
   check: question.optional(),
 });
 
 export type LessonFile = z.infer<typeof lessonSchema>;
+
+/* ---------- a research paper, explained ---------- */
+
+/** The parts of an explainer, in the order they are read. Every paper has all six. */
+export const SECTIONS = ['question', 'obstacle', 'idea', 'works', 'found', 'limits'] as const;
+export type Section = (typeof SECTIONS)[number];
+
+/** The label shown above every screen of a part, and in the row under the headline. */
+export const SECTION_TITLES: Readonly<Record<Section, string>> = {
+  question: 'The question',
+  obstacle: 'Why it was hard',
+  idea: 'The idea',
+  works: 'See it work',
+  found: 'What they found',
+  limits: 'What it left open',
+};
+
+/** Where in the paper something is said. Checked, so a source can always be found again. */
+export const WHERE =
+  /^(Abstract|Title page|Conclusion|Appendix( [A-Z])?|(Section|Table|Figure|Equation|Footnote|Algorithm) [0-9A-Z][0-9A-Za-z.]*(, row [A-Za-z0-9() -]+)?)$/;
+
+const source = z
+  .strictObject({
+    /** a place in the paper ("Section 3.2.1", "Table 2", "Table 3, row (A)"), or free text when `url` names another source */
+    where: text,
+    /** the source's own words, copied exactly, so anyone can check the claim */
+    quote: text.max(320, 'keep a quote under 320 characters'),
+    /** only for a source that is not the paper itself */
+    url: z.url().optional(),
+  })
+  .refine((s) => !!s.url || WHERE.test(s.where), {
+    message:
+      'write the place as "Section 3.2", "Table 2", "Figure 1", "Equation 1", "Footnote 4", "Abstract", "Conclusion", "Title page" or "Appendix"',
+    path: ['where'],
+  });
+
+export type Source = z.infer<typeof source>;
+
+export const paperSchema = z.strictObject({
+  /** the title of the paper, as published */
+  title: text,
+  /** one line in plain words: what the paper is about */
+  subtitle: text,
+  /** the big heading on the page */
+  heading: text,
+  /** the opening paragraph */
+  lead: text,
+  paper: z.strictObject({
+    authors: z.array(text).min(1),
+    year: z.number().int().min(1900).max(2100),
+    /** where it was published: "NeurIPS 2017" */
+    venue: text.optional(),
+    /** the address a reader should open to read the paper */
+    url: z.url(),
+    /** the version that was read to write this page: "arXiv v7, 2 August 2023" */
+    version: text,
+    /** the day every source below was last checked against the paper, as YYYY-MM-DD */
+    checked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'write the date as YYYY-MM-DD'),
+  }),
+  /** lessons of the course that help before reading this page */
+  needs: z.array(slug).default([]),
+  /** every place in the paper that the text points to with [[name]] */
+  sources: z.record(slug, source),
+  question: body,
+  obstacle: body,
+  idea: body,
+  works: body,
+  found: body,
+  limits: body,
+  /** the "In one line" summary */
+  takeaway: text,
+  more,
+  /** the question that marks the paper done */
+  check: question,
+});
+
+export type PaperFile = z.infer<typeof paperSchema>;
+
+/* ---------- the list of papers ---------- */
+
+export const papersSchema = z.strictObject({
+  /** short name, used for links to the list: "Papers, explained" */
+  title: text,
+  heading: text,
+  lead: text,
+});
+
+export type PapersFile = z.infer<typeof papersSchema>;
 
 /* ---------- the course ---------- */
 

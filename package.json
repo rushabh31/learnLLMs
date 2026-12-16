@@ -21,6 +21,8 @@
     "new:lesson": "tsx tools/new-lesson.ts",
     "new:visual": "tsx tools/new-visual.ts",
     "remove:lesson": "tsx tools/remove-lesson.ts",
+    "new:paper": "tsx tools/new-paper.ts",
+    "check:size": "tsx tools/check-size.ts",
     "train": "tsx tools/train.ts",
     "check": "npm run content:check && npm run typecheck && npm run lint && npm run test"
   },

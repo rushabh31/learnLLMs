@@ -9,11 +9,14 @@ content/
     home.yaml                 the start page
     visuals.ts                the visual on the start page
   lessons/
-    guess/                    one folder per lesson; the folder name is the lesson's id and its web address (#guess)
+    guess/                    one folder per lesson; the folder name is the lesson's id and its web address (/lessons/guess/)
       lesson.yaml             the words
       visuals.ts              the interactive figures the lesson uses
     tokens/
     ...
+  papers/
+    papers.yaml               the words of the papers list
+    <id>/                     one folder per research paper, explained (see "Papers" below)
 ```
 
 After any change, run `npm run content:check`. It reads every file and tells you in plain words what is wrong and where. `npm run dev` shows the site and reloads when you save.
@@ -131,6 +134,80 @@ Text is Markdown, kept simple:
   | `{{context}}`   | tokens it reads at once (8)       |
 
 YAML has two habits worth knowing. Text that contains a colon followed by a space, or that starts with a quote, `[`, `{`, `*` or `-`, must be wrapped in double quotes. Long text can simply continue on the next lines, indented.
+
+## Papers
+
+A paper explainer is one folder in `content/papers/`. The folder name is the paper's id and its web address: `content/papers/my-paper/` is read at `/papers/my-paper/`. Every folder with a `paper.yaml` is a paper, so there is no list to add it to. The list page sorts them by year, then title; `papers.yaml` holds only its `title`, `heading` and `lead`.
+
+What goes in each part, how to source it and which figures to draw is in `docs/brand.md`, "Papers". This section is how the file works.
+
+### paper.yaml
+
+```yaml
+title: Attention Is All You Need # as published
+subtitle: The paper that introduced the transformer # one line, shown in the list
+heading: The paper that let every word look at every other word # the big headline
+lead: In 2017, eight researchers asked ... [[venue]]. # the opening paragraph
+paper:
+  authors: [Ashish Vaswani, Noam Shazeer] # all of them, as printed
+  year: 2017
+  venue: NeurIPS 2017 # optional
+  url: https://arxiv.org/abs/1706.03762 # where a reader can open the paper
+  version: arXiv version 7, 2 August 2023 # the version you read
+  checked: '2026-12-16' # the day you checked every source, as YYYY-MM-DD
+needs: [vectors, context] # optional: ids of lessons that help first
+sources:
+  venue:
+    where: Title page
+    quote: 31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.
+question: # the six parts, each a list of blocks, like a lesson's body
+  - heading: Does a model have to read in a queue?
+  - text: ...
+obstacle: [...]
+idea: [...]
+works: [...]
+found: [...]
+limits: [...]
+takeaway: The whole paper in one or two sentences.
+more: # optional side steps, the same as in a lesson
+  - title: The maths, gently
+    hint: the one equation, piece by piece
+    body:
+      - text: ...
+check: # the question that marks the paper done
+  question: What did the Transformer take out of earlier translation models?
+  options:
+    - Attention
+    - Reading the words one at a time, in order
+  answer: 2
+  why: Shown after the right answer is picked.
+```
+
+Everything is required except `paper.venue`, `needs` and `more`. All six parts must have something in them, and `idea` or `works` must hold at least one visual. Blocks are the ones listed under "Blocks", without `recap` and `quiz`.
+
+### Sources and markers
+
+- A source has a `where` and a `quote` (320 characters at most). `where` is a place in the paper: `Abstract`, `Title page`, `Conclusion`, `Appendix`, `Appendix B`, or one of `Section`, `Table`, `Figure`, `Equation`, `Footnote`, `Algorithm` with its number (`Section 3.2`), optionally with a row (`Table 3, row (E)`).
+- For something that is not in the paper itself, add `url:` with the other source's address. `where` is then free text.
+- Source names are lower-case with dashes. `ours` is taken.
+
+| Write      | You get                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| `[[name]]` | a chip with the source's `where`. Tapping it shows the quote. `name` must be listed under `sources`. |
+| `[[ours]]` | nothing on the page. It tells the check that a number beside it is from our own small model.         |
+
+The check fails on a lead, takeaway, check question (with its options and `why`), paragraph, heading or list item that has a digit and no marker. Numbers that come from a `{{variable}}` do not count. Besides the variables listed under "Writing text", there are `{{papers}}` (how many papers there are), `{{width}}` (numbers per word in our model, 16), `{{heads}}` (its heads, 2), `{{headwidth}}` (numbers per head, 8) and `{{switches}}` (the width of its thinking layer, 32).
+
+`[words](#papers)` links to the list and `[words](#papers/<id>)` to a paper, from a lesson or from another paper.
+
+### Commands
+
+| I want to      | Do this                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| Add a paper    | `npm run new:paper -- <id> --title "Title" --url <address> --year 2021`, then write it.           |
+| Check it       | `npm run content:check`                                                                           |
+| Remove a paper | Delete its folder. Then search `content/` for `#papers/<id>` links.                               |
+| Add a figure   | Add it inside `defineVisuals` in the paper's own `visuals.ts`, then `- visual: <name>` in a part. |
 
 ## Visuals
 

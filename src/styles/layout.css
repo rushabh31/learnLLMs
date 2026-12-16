@@ -80,7 +80,17 @@ html:not(.js) .bar {
   text-decoration: none;
   white-space: nowrap;
 }
+/* "LLMs" is the only italic on most pages. Its three letters come from a 1 kB cut of Newsreader italic
+   (src/fonts/README.md), so the full italic file (147 kB) is fetched only by a page that sets other words in it. */
+@font-face {
+  font-family: 'learnLLMs wordmark';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/newsreader-italic-wordmark.woff2') format('woff2');
+}
 .brand em {
+  font-family: 'learnLLMs wordmark', var(--display);
   font-weight: 400;
   color: var(--ink2);
 }
@@ -1237,5 +1247,153 @@ html:not(.js) .home .step-fig {
   margin-top: 28px;
 }
 .noscript-list a {
+  color: var(--deep);
+}
+
+/* ---------- papers ---------- */
+.toc-links {
+  display: flex;
+  gap: 16px;
+}
+.toc-links a {
+  white-space: nowrap;
+}
+@media (max-width: 559px) {
+  .toc-links {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+/* the list of papers: one screen; the list itself scrolls once it outgrows the screen */
+.js .papers .step-text {
+  display: flex;
+  flex-direction: column;
+}
+.plist {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  min-height: 0;
+}
+.plist a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  box-shadow: var(--rest);
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+.plist a:hover {
+  border-color: var(--fill);
+}
+.plist .t {
+  font: 500 20px/1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+.plist .by,
+.plist .s {
+  grid-column: 1;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+.plist .d {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+}
+.plist a.done .d {
+  background: var(--fill);
+  border-color: var(--fill);
+}
+.plist a.done .d::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 2px;
+  width: 3.5px;
+  height: 7px;
+  border: solid var(--card);
+  border-width: 0 2px 2px 0;
+  transform: rotate(40deg);
+}
+.papers .plist + p {
+  margin-top: 14px;
+}
+.papers .lk {
+  display: inline-flex;
+  align-items: center;
+}
+/* the first screen of a paper: what it is, who wrote it, and which lessons help */
+.where-t a,
+.needs a {
+  display: inline-block;
+  padding-block: 5px;
+  color: var(--deep);
+}
+/* six parts wrap on a phone, where a dash would be left hanging at the end of a line */
+@media (max-width: 559px) {
+  .paper .map {
+    column-gap: 16px;
+  }
+  .paper .map li::after {
+    display: none;
+  }
+}
+.needs {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--ink2);
+}
+/* a source: a small label after a claim that opens the paper's own words */
+.src {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: 600 12.5px/1 var(--body);
+  color: var(--ink2);
+  white-space: nowrap;
+  vertical-align: middle;
+  transition: border-color 0.2s;
+}
+.src-end {
+  white-space: nowrap;
+}
+.src:hover {
+  border-color: var(--fill);
+}
+.src-w {
+  font-weight: 600;
+  color: var(--ink2);
+}
+.src-pop blockquote {
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  font: 500 17px/1.4 var(--display);
+}
+.src-pop a {
+  color: var(--deep);
+}
+.noscript-next {
+  margin-top: 28px;
+}
+.noscript-next a {
   color: var(--deep);
 }

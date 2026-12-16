@@ -2,8 +2,8 @@
  * Cuts a lesson into screen-sized steps. A heading starts a new step, a visual ends one, and text is
  * split when it gets too long for one phone screen. Runs at build time (used by render.ts).
  */
-import type { Course, Lesson } from './load';
-import type { Block } from './schema';
+import type { Course, Lesson, Paper } from './load';
+import { SECTIONS, SECTION_TITLES, type Block } from './schema';
 
 export type VisualBlock = Extract<Block, { type: 'visual' }>;
 export type Solo = Extract<Block, { type: 'quiz' }> | { type: 'recap'; part: number };
@@ -12,7 +12,7 @@ export type StepKind = 'intro' | 'body' | 'take' | 'more' | 'check';
 export interface Step {
   kind: StepKind;
   optional: boolean;
-  /** title of the `more:` section an optional step belongs to */
+  /** title of the `more:` section an optional step belongs to, or of the part of a paper a step is in */
   label?: string;
   /** the section is marked `advanced: true`: Continue from the other optional steps walks past it */
   deep?: boolean;
@@ -43,7 +43,8 @@ function cost(b: Block): number {
 type Cut = Pick<Step, 'text' | 'fig' | 'solo'>;
 type Outline = Pick<Course, 'meta' | 'lessons'>;
 
-function split(body: readonly Block[], lesson: Lesson, course: Outline): Cut[] {
+/** `lesson` and `course` are only needed for a recap block, which only a lesson can hold. */
+function split(body: readonly Block[], lesson?: Lesson, course?: Outline): Cut[] {
   const out: Cut[] = [];
   let text: Block[] = [];
   let used = 0;
@@ -63,6 +64,7 @@ function split(body: readonly Block[], lesson: Lesson, course: Outline): Cut[] {
         break;
       case 'recap':
         close();
+        if (!lesson || !course) break;
         course.meta.parts.forEach((p, part) => {
           if (course.lessons.some((l) => l.part === part && l.n < lesson.n))
             out.push({ text: [{ type: 'heading', md: `Part ${part + 1}: ${p.title}` }], solo: { type: 'recap', part } });
@@ -99,5 +101,17 @@ export function toSteps(lesson: Lesson, course: Outline): Step[] {
     for (const c of split(m.body, lesson, course))
       steps.push({ kind: 'more', optional: true, label: m.title, ...(m.advanced ? { deep: true } : {}), ...c });
   if (lesson.check) steps.push({ kind: 'check', optional: false, text: [] });
+  return steps;
+}
+
+/** A paper as steps: the opening, its six parts in order (each screen labelled with its part), then the same ending as a lesson. */
+export function toPaperSteps(paper: Paper): Step[] {
+  const steps: Step[] = [{ kind: 'intro', optional: false, text: [] }];
+  for (const k of SECTIONS) for (const c of split(paper[k])) steps.push({ kind: 'body', optional: false, label: SECTION_TITLES[k], ...c });
+  steps.push({ kind: 'take', optional: false, text: [] });
+  for (const m of paper.more)
+    for (const c of split(m.body))
+      steps.push({ kind: 'more', optional: true, label: m.title, ...(m.advanced ? { deep: true } : {}), ...c });
+  steps.push({ kind: 'check', optional: false, text: [] });
   return steps;
 }

@@ -2,7 +2,6 @@
  * Finds the visuals on a page and mounts them. Each lesson's visuals live in its own file
  * (content/lessons/<id>/visuals.ts) and are downloaded the first time that lesson is opened.
  */
-import course from 'virtual:course';
 import { $$ } from '../ui/dom';
 import type { VisualContext, VisualSet } from '../visuals/define';
 
@@ -16,8 +15,7 @@ export const visualErrors: string[] = [];
 function load(owner: string): Promise<VisualSet> {
   let p = loaded.get(owner);
   if (!p) {
-    const path = owner === 'home' ? '/content/home/visuals.ts' : `/content/lessons/${owner}/visuals.ts`;
-    const loader = loaders[path];
+    const loader = loaders[`/content/${owner}/visuals.ts`];
     p = loader ? loader().then((m) => m.default) : Promise.reject(new Error('no visuals.ts in ' + owner));
     loaded.set(owner, p);
   }
@@ -44,7 +42,8 @@ export async function mountVisuals(step: HTMLElement, done: (lessonId: string) =
       host.dataset.on = 'wait';
       const name = host.dataset.fig ?? '';
       try {
-        const owner = course.visuals[name];
+        // the folder under content/ whose visuals.ts builds it, written into the page at build time
+        const owner = host.dataset.src;
         if (!owner) throw new Error('no visual called ' + name);
         const build = (await load(owner))[name];
         if (!build) throw new Error(`content/${owner}/visuals.ts does not define ${name}`);
@@ -56,7 +55,7 @@ export async function mountVisuals(step: HTMLElement, done: (lessonId: string) =
         host.dataset.on = '1';
         const ctx: VisualContext = {
           props: host.dataset.props ? (JSON.parse(host.dataset.props) as Record<string, unknown>) : {},
-          lesson: view?.id ?? '',
+          lesson: view?.dataset.key ?? '',
           done,
         };
         build(host, ctx);

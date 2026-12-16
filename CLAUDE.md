@@ -2,7 +2,7 @@
 
 A 16-lesson interactive course that explains large language models to complete beginners. It follows one sentence, "The cat sat on the ___", through a real 3,643-number transformer that runs and trains in the browser.
 
-Vite + TypeScript, no UI framework. All words are YAML; all figures are small TypeScript functions. Each lesson is shown as one-screen steps (cut in `src/content/steps.ts`); nothing should need scrolling, and `tests/e2e/fit.spec.ts` enforces it. **Before adding or changing any content, figure or style, read `docs/brand.md`.** Pages are written into `index.html` at build time, so the text is readable without JavaScript.
+Vite + TypeScript, no UI framework. All words are YAML; all figures are small TypeScript functions. Each lesson is shown as one-screen steps (cut in `src/content/steps.ts`); nothing should need scrolling, and `tests/e2e/fit.spec.ts` enforces it. **Before adding or changing any content, figure or style, read `docs/brand.md`.** The build writes one HTML file per page (`/`, `/lessons/<id>/`, `/papers/`, `/papers/<id>/`, filled from the one frame in `index.html`), so the text is readable without JavaScript.
 
 ## Map
 
@@ -10,6 +10,7 @@ Vite + TypeScript, no UI framework. All words are YAML; all figures are small Ty
 content/course.yaml              parts and lesson order (lesson numbers come from this order)
 content/home/                    start page: home.yaml + visuals.ts
 content/lessons/<id>/            ONE FOLDER PER LESSON: lesson.yaml (words) + visuals.ts (figures)
+content/papers/<id>/             ONE FOLDER PER RESEARCH PAPER: paper.yaml (words + sources) + visuals.ts (figures)
 src/content/schema.ts            the rules for the YAML files (zod); the source of truth for fields and blocks
 src/content/load.ts              reads + cross-checks content; render.ts turns it into HTML
 src/model/engine.ts              the tiny transformer (forward, backward, Adam, trainer); no DOM
@@ -37,10 +38,12 @@ npm run build            production build into dist/
 npm run new:lesson -- <id> --title "T" [--after <id> | --part <n>]
 npm run new:visual -- <lesson-id|home> <visual-name>
 npm run remove:lesson -- <id> [--yes]
+npm run new:paper -- <id> --title "T" --url <address> --year <yyyy>
+npm run check:size       after a build: fails when a page, the script or the styles outgrow their budget
 npm run format           prettier
 ```
 
-Skills for the common jobs: `/add-lesson`, `/edit-lesson`, `/remove-lesson`, `/add-visual`, `/check-course`. The `lesson-reviewer` agent reads a lesson as a beginner and fact-checks it.
+Skills for the common jobs: `/add-lesson`, `/add-paper`, `/edit-lesson`, `/remove-lesson`, `/add-visual`, `/check-course`. The `lesson-reviewer` agent reads a lesson as a beginner and fact-checks it; the `paper-reviewer` agent checks a paper explainer against the paper itself.
 
 ## Rules for content (these outrank convenience)
 
@@ -55,7 +58,7 @@ Skills for the common jobs: `/add-lesson`, `/edit-lesson`, `/remove-lesson`, `/a
 
 ## Rules for code
 
-- TypeScript strict. No `any`. Visuals import from `@/ui`, `@/visuals/*`, `@/model/engine` only; they never touch other lessons' folders.
+- TypeScript strict. No `any`. Visuals import from `@/ui`, `@/visuals/*`, `@/model/engine` only; they never touch other lessons' folders. A paper's `visuals.ts` may import other files in its own folder.
 - A visual is `(host, ctx) => void`, builds its DOM inside `host`, and must work when called once. Long-running animation uses `UI.loop(host, fn)` so it stops when the learner leaves the lesson.
 - Visual names are unique across the course and declared at two-space indent inside `defineVisuals({ ... })` (the content check finds them by that shape).
 - Never clone-and-train the shared `model()`; call `model().clone()` first.
