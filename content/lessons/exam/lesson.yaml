@@ -1,19 +1,87 @@
 # Lesson: Exams
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/exam.test.ts.
 
 title: Exams
 subtitle: Benchmarks and their traps
-heading: Exams
-lead: This lesson is being written.
+heading: A score is only as good as its questions
+lead: "Our model finishes *the cat sat on the ___* with mat. How do you know it is any good? The oldest way is an
+  exam: a fixed list of questions with known answers, and a count of how many it gets right. The list is called a
+  **benchmark**."
 focus: set an exam
 needs: [finetune]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: Here are two copies of our model, both taught about ships as in [Fine-tuning](#finetune). One read sea
+      stories. The other was shown the five exam questions, with their answers, and nothing else. Both score 5 out of
+      5. Are they equally good? Decide, then hand them a second paper.
+  - visual: { name: exam-leak, wide: true }
+  - text: When exam questions find their way into the text a model learns from, the score stops measuring skill. We
+      call that a leak. A model that reads much of the internet can meet a published exam without anybody cheating. The
+      formal name is **contamination**.
+  - text: There is a wider form of the same trap. Once everyone tunes their model to do well on one exam, a high score
+      mostly tells you that they tuned for that exam.
+  - heading: Read the wrong answers
+  - text: A score is one number. The useful part of an exam is which questions were missed. Sort the misses, and they
+      often point at something specific that you can fix.
+  - visual: exam-split
+takeaway: An exam is a fixed list of questions and a count. Keep the questions out of the training text, and read the
+  wrong answers, not only the score.
+recap:
+  text: A benchmark is an exam. Its questions must stay unseen, and its misses say what to fix.
+more:
+  - title: The maths, gently
+    hint: how sure is a score?
+    body:
+      - text: A score from a few questions is shaky. Get 4 of 5 right and your true skill could easily be anywhere from
+          about 60% to nearly 100%. The more questions, the steadier the score.
+      - text: The usual size of that shake is called the wobble here. The score is a share between 0 and 1.
+      - formula: |-
+          spread = score × ( 1 − score )
+          wobble ≈ √( spread / questions )
+      - text: At 80% right, with 5 questions the wobble is **18 points**. With 100 it is **4**. With 1,000 it is about
+          **1**. Two models whose scores differ by less than the wobble have not been told apart.
+      - text: And remember the note on the first figure. The sea stories contain the answers to both papers. That figure
+          shows the difference between learning a subject and learning an exam. It is not a clean measurement of either
+          model.
+  - title: The maths, in full
+    hint: the error bar on a score
+    advanced: true
+    body:
+      - text: Treat each question as a coin that lands right with chance p. Over n questions, the share of right answers
+          changes from one set of questions to the next. The usual size of that change is the **standard error**, SE.
+      - formula: SE = √( p × ( 1 − p ) / n )
+      - text: "Our exam with the bird in it had 21 questions and 18 right. So p = 0.857, and SE = √( 0.857 × 0.143 / 21 )
+          = **0.076**, about 8 points. The score 86% is better read as 86 ± 8."
+      - heading: Comparing two models
+      - text: When two models sit the same n questions, only the questions where exactly one of them was right can tell
+          them apart. Call b the number where the first was right, and c the number where the second was. If b and c are
+          close, the exam has not separated them.
+      - formula: |-
+          gap = ( b − c ) / n
+          SE of the gap ≈ √( b + c ) / n
+      - text: "The reader against the other model on the new questions: b = 5, c = 0, n = 5. The gap is **1** and its SE is
+          **0.45**. Even this total defeat is only about two standard errors. Five questions is a demonstration, not a
+          measurement."
+      - heading: More questions, less wobble
+      - text: n is under the square root. So four times as many questions make the error bar half as wide.
+      - visual: exam-noise
+  - title: In real LLMs
+    hint: a famous exam, and an old law
+    body:
+      - text: "One widely used exam is [MMLU](https://arxiv.org/abs/2009.03300), from 2020. It has 15,908 multiple-choice
+          questions in 57 subjects, from elementary mathematics to law. Its authors collected them from sources that were
+          freely available online, and published the test."
+      - text: That is why a leak is hard to rule out. A model trained later on text from the web may have read the
+          questions, the answers or both, and a score alone cannot tell you whether it did.
+      - heading: An old name for the wider trap
+      - text: "In 1997 the anthropologist Marilyn Strathern, writing about exams and audits in British universities, put it
+          in one line: [“When a measure becomes a target, it ceases to be a good measure.”](https://www.cambridge.org/core/journals/european-review/article/improving-ratings-audit-inthe-british-university-system/FC2EE640C0C44E3DB87C29FB666E9AAB)
+          It is known as **Goodhart’s law**, after an observation Goodhart made about the tools for controlling money."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: A new model scores 95% on a famous public exam. What should you ask first?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
-  answer: 2
-  why: One sentence carries the whole course.
+    - Whether the exam’s questions could have been in the text the model learned from
+    - Whether the model has more numbers than the last one
+    - Whether 95% is higher than last year’s best score
+  answer: 1
+  why: If the model has seen the questions, the score can come from remembering the paper instead of knowing the subject.
