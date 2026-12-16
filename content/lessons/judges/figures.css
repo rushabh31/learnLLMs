@@ -1,0 +1,121 @@
+/* Figures of the lesson "Judges". Every rule is scoped to one figure. */
+
+[data-fig='judge-arena'] .cards {
+  display: grid;
+  gap: 6px;
+}
+@container (min-width: 520px) {
+  [data-fig='judge-arena'] .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+[data-fig='judge-arena'] .card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--rest);
+  color: var(--ink);
+  font: 500 12.5px/1.35 var(--mono);
+  text-align: left;
+  cursor: pointer;
+}
+[data-fig='judge-arena'] .card b {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--lav);
+  font: 700 13px/1 var(--body);
+}
+[data-fig='judge-arena'] .fig-body .row {
+  gap: 6px;
+  justify-content: center;
+}
+[data-fig='judge-arena'] .fig-body .row .btn {
+  padding-inline: 12px;
+}
+[data-fig='judge-arena'] .count {
+  color: var(--ink2);
+  font: 600 12.5px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
+}
+[data-fig='judge-arena'] .pad {
+  padding: 8px 10px;
+}
+[data-fig='judge-arena'] .league {
+  position: relative;
+  height: 78px;
+}
+[data-fig='judge-arena'] .rank {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 26px;
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 1fr) 3.3em 7em;
+  gap: 7px;
+  align-items: center;
+  color: var(--ink);
+  font: 500 12.5px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(calc(var(--rank) * 26px));
+  transition: transform 0.2s var(--ease);
+}
+[data-fig='judge-arena'] .rank b {
+  font: 700 13.5px/1 var(--body);
+}
+[data-fig='judge-arena'] .track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line2);
+  overflow: hidden;
+}
+[data-fig='judge-arena'] .track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fill);
+  transition: width 0.3s var(--ease);
+}
+[data-fig='judge-arena'] .pts {
+  text-align: right;
+}
+[data-fig='judge-arena'] .wl {
+  color: var(--ink2);
+  font: 400 11.5px/1 var(--body);
+  text-align: right;
+  white-space: nowrap;
+}
+
+[data-fig='judge-own'] .both {
+  display: grid;
+  gap: 6px;
+}
+[data-fig='judge-own'] .wrote {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--card);
+}
+[data-fig='judge-own'] .wrote b {
+  font: 600 12.5px/1.25 var(--body);
+}
+[data-fig='judge-own'] .wrote span {
+  color: var(--ink);
+  font: 500 11.5px/1.3 var(--mono);
+}
+[data-fig='judge-own'] .wrote small {
+  color: var(--ink2);
+  font: 400 11.5px/1.25 var(--body);
+}

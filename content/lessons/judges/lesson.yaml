@@ -1,19 +1,98 @@
 # Lesson: Judges
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/judges.test.ts.
 
 title: Judges
 subtitle: People and models as graders
-heading: Judges
-lead: This lesson is being written.
+heading: When there is no answer key
+lead: Our model finishes *the cat sat on the ___* with mat, and an [exam](#exam) can mark that. But is *the dog lay on
+  the rug* a good thing to write? A poem, a summary or a kind reply has no answer key. So somebody must judge. That can
+  be people, or another model.
 focus: choose a judge
 needs: [prefer, exam]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: Start with people. It is hard to score a sentence out of 100, but anyone can say which of two they prefer, as
+      in [Preferences](#prefer). Here three writers are hidden behind letters. Vote, and a league table builds itself.
+  - visual: { name: judge-arena, wide: true }
+  - text: "Each vote moves two scores: the winner’s up, the loser’s down, and by more when the result was a surprise. A
+      score kept this way is a **rating**. After enough votes the ratings settle into an order. A public table built
+      from many people’s blind votes is called an **arena**."
+  - heading: A model as the judge
+  - text: People are slow and cost money. A model can grade answers far faster. But what does it reward? Here are two of
+      our models, our usual one and a copy that read sea stories. Each wrote twenty sentences, and each will grade all
+      forty.
+  - visual: judge-own
+  - text: Each of our judges prefers its own voice. They grade by how likely they find each word, which makes the effect
+      stark. A real judge is asked for a verdict in words, and whether large models favour themselves is less settled.
+  - text: Either way the rule is the same. Check a model judge against people on a sample, and never let a model be the
+      only judge of itself.
+takeaway: With no answer key, people vote or another model grades. Votes are slow. A model judge is fast, and it can
+  favour what sounds like itself.
+recap:
+  text: People’s blind votes make a league table. A model judge is quick, with tastes of its own.
+more:
+  - title: The maths, gently
+    hint: how a rating moves
+    body:
+      - text: "The gap between two ratings says how often the stronger player should win. Call the ratings R<sub>A</sub>
+          and R<sub>B</sub>. The chance that A wins is called expected:"
+      - formula: |-
+          gap = ( R<sub>B</sub> − R<sub>A</sub> ) / 400
+          expected = 1 / ( 1 + 10<sup>gap</sup> )
+      - text: Equal ratings give 50%. A lead of 200 points gives 76%. This kind is an **Elo rating**, made for chess.
+      - heading: After a game
+      - text: The winner takes points from the loser, in proportion to the surprise. The result is 1 if A won and 0 if A
+          lost. K is how fast a rating moves.
+      - formula: R<sub>A</sub> ← R<sub>A</sub> + K × ( result − expected )
+      - text: With K = 32, a win between equals moves **16** points. Beating someone 200 points below you moves **8**.
+          Losing to them costs **24**.
+  - title: The maths, in full
+    hint: how many votes settle a table
+    advanced: true
+    body:
+      - text: A rating gap is a claim about how often one side wins. You check the claim by counting votes. And a share
+          counted from n votes wobbles exactly as an exam score does in [Exams](#exam). If the true share is p, the
+          standard error is
+      - formula: SE = √( p × ( 1 − p ) / n )
+      - heading: How many votes settle a pair
+      - text: A gap of 50 points means the stronger side wins **57%** of the time. To tell 57% from 50%, two standard
+          errors should fit into those 7 points. With **200 votes** on that pair, one is **3.5 points**. That is only
+          just enough.
+      - visual: judge-gap
+      - heading: Order matters, a little
+      - text: The update depends on the order the votes arrive in. The same votes, shuffled, end on different ratings.
+          So one can fit all the ratings at once instead, to all the votes, with the scorer’s loss from
+          [Preferences](#prefer). P( win ) is the chance the ratings gave to the side that did win.
+      - formula: loss = − Σ<sub>votes</sub> ln P( win )
+      - heading: A judge’s lean, as a number
+      - text: "Give a judge two sets of answers, one of them its own, and take the gap between its two marks. Model 1
+          gave 0.51 and 0.04, so its lean is **0.47**. To call that unfair you would also need to know that the two sets
+          are equally good, and that is the hard part."
+  - title: In real LLMs
+    hint: arenas and judge models
+    body:
+      - text: "[Chatbot Arena](https://arxiv.org/abs/2403.04132) is a public arena. You ask a question, two anonymous
+          models answer, and you vote for the better reply. Only then are their names shown. By January 2024 it had
+          about 240,000 votes, on more than 50 models."
+      - text: Earlier versions of its table showed Elo ratings. The paper fits all the votes at once, with the
+          **Bradley-Terry model**. That is the formula behind the scorer in [Preferences](#prefer). Here the things
+          being scored are whole models.
+      - heading: A model in the judge’s chair
+      - text: "In 2023, [Zheng and colleagues](https://arxiv.org/abs/2306.05685) asked GPT-4 to pick the better of two
+          chatbot answers. On their first round of questions, leaving out ties, it agreed with expert human voters 85%
+          of the time. Those people agreed with each other 81% of the time."
+      - heading: It has tastes
+      - text: "When they showed GPT-4 two similar answers and then swapped their places, its verdict stayed the same only
+          65% of the time. They also padded 23 answers with a rephrased copy of their own list. GPT-3.5 was fooled into preferring the padded one 91.3% of the time, and GPT-4 8.7%."
+      - text: "On favouring itself, the evidence was mixed. GPT-4 gave itself a 10% higher win rate than people did,
+          Claude-v1 25% higher, and GPT-3.5 did not favour itself. The authors write that their study “cannot determine
+          whether the models exhibit a self-enhancement bias”."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: Why is it risky to let a model be the only judge of its own answers?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - A model cannot read its own writing
+    - A model judge can favour writing that sounds like itself
+    - Model judges are slower than people
   answer: 2
-  why: One sentence carries the whole course.
+  why: A judge’s taste comes from its training, so its own style can look right to it. That is why a model judge is
+    checked against people.
