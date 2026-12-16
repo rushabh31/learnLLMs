@@ -171,8 +171,8 @@ export function checkPapersPage(data: PapersFile, papers: readonly Pick<PaperFil
     if (!lessonIds.has(x.lesson)) error(`planned.${i}.lesson: there is no lesson "${x.lesson}"`);
     if (papers.some((p) => p.paper.url === x.url)) error(`planned.${i}: this paper is written: remove it from planned`);
   });
-  // measured on a short, wide screen (678x466): a card takes the room of about five planned rows
-  if (5 * papers.length + data.planned.length > 11)
+  // only what was measured on a short, wide screen (678x466): one card and six rows, or two cards and no rows
+  if (papers.length > 2 || data.planned.length > (papers.length > 1 ? 0 : 6))
     error(
       `the list of papers no longer fits one screen (${papers.length} papers, ${data.planned.length} planned): remove planned entries. From three papers on, the list needs pages, which are not built yet`,
     );

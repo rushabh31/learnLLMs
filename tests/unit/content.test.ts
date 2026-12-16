@@ -146,6 +146,11 @@ describe('the rules for the list of papers', () => {
     expect(problems(Array(7).fill(row('tokens')), ['https://example.org/p'])).toEqual([
       'the list of papers no longer fits one screen (1 papers, 7 planned): remove planned entries. From three papers on, the list needs pages, which are not built yet',
     ]);
+    // two cards leave no room for a row, and a third card has none
+    const two = ['https://example.org/p', 'https://example.org/q'];
+    expect(problems([], two)).toEqual([]);
+    expect(problems([row('tokens')], two)).toHaveLength(1);
+    expect(problems([], [...two, 'https://example.org/r'])).toHaveLength(1);
   });
 
   it('reports nothing for the shipped list', () => {

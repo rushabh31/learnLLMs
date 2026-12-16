@@ -213,15 +213,18 @@ sources:
     quote: We propose a new simple network architecture, the Transformer, based solely on attention mechanisms,
       dispensing with recurrence and convolutions entirely.
   gpt:
+    where: The GPT paper, section 4.1
+    url: https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf
+    quote: We trained a 12-layer decoder-only transformer with masked self-attention heads
+  gpt-next:
     where: The GPT paper, section 3.1
     url: https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf
-    quote: In our experiments, we use a multi-layer Transformer decoder [34] for the language model, which is a
-      variant of the transformer [62].
+    quote: we use a standard language modeling objective to maximize the following likelihood
   bert:
-    where: The BERT paper, abstract
-    url: https://arxiv.org/abs/1810.04805
-    quote: We introduce a new language representation model called BERT, which stands for Bidirectional Encoder
-      Representations from Transformers.
+    where: The BERT paper, section 3
+    url: https://arxiv.org/pdf/1810.04805
+    quote: BERT’s model architecture is a multi-layer bidirectional Transformer encoder based on the original
+      implementation described in Vaswani et al. (2017)
   gpt3:
     where: The GPT-3 paper, abstract
     url: https://arxiv.org/abs/2005.14165
@@ -229,7 +232,7 @@ sources:
       previous non-sparse language model
   vit:
     where: The Vision Transformer paper, section 1
-    url: https://arxiv.org/abs/2010.11929
+    url: https://arxiv.org/pdf/2010.11929
     quote: we split an image into patches and provide the sequence of linear embeddings of these patches as an
       input to a Transformer. Image patches are treated the same way as tokens (words) in an NLP application.
 
@@ -262,8 +265,8 @@ obstacle:
 
 idea:
   - heading: Let every word look for itself
-  - text: The Transformer has no relay. Every word looks straight at every other word and takes what it needs,
-      in a single step [[one-step]]. That look is **attention**. Each word asks a question, every word holds up
+  - text: The Transformer has no relay. Words look straight at each other and take what they need, in a single
+      step [[one-step]]. That look is **attention**. Each word asks a question, every word holds up
       a label, and the better a label fits the question, the bigger its share of the look [[weighted]].
   - text: One look can only follow one thing. So the paper gives every word several looks at once, called
       **heads**, each free to care about something different [[heads-why]]. Their model has eight of them in
@@ -329,7 +332,7 @@ limits:
   - text: The paper ends by looking past text. The lesson [Images](#see) picks up one of the threads it names,
       which are images, audio and video [[beyond-text]].
 
-takeaway: The Transformer drops reading in order. Every word looks straight at every other word, with several
+takeaway: The Transformer drops reading in order. Words look straight at each other, with several
   heads at once, and a stamp tells each word where it stands.
 
 more:
@@ -361,24 +364,25 @@ more:
   - title: What came after
     hint: four later papers, each with its source
     body:
-      - heading: Half the model turned out to be enough
+      - heading: Each half went on to be used alone
       - text: Everything else on this page keeps to what the paper says. This step does not. These are later
           papers, each with its own source.
       - list:
-          - '**GPT**, 2018. More in [Pretraining](#pretrain). It kept only the writing half and trained it to guess
-            the next word [[gpt]]. Our small model is built that way too.'
-          - '**BERT**, 2018. It kept only the reading half. Its name says so [[bert]].'
+          - '**GPT**, 2018. It kept only the writing half, without the look at an input sentence [[gpt]]. It was
+            trained to guess the next word [[gpt-next]]. Our small model is built that way too. More in
+            [Pretraining](#pretrain).'
+          - '**BERT**, 2018. Its whole design is the reading half, which papers call the **encoder** [[bert]].'
       - heading: Larger, and past words
       - list:
-          - '**GPT-3**, 2020. More in [Scale](#scale). A model that guesses the next word, grown to 175 billion
-            numbers [[gpt3]].'
-          - '**Vision Transformer**, 2020. More in [Images](#see). It cut a picture into patches and fed them in like
-            words [[vit]].'
+          - '**GPT-3**, 2020. A model that guesses the next word, grown to 175 billion numbers [[gpt3]]. More in
+            [Scale](#scale).'
+          - '**Vision Transformer**, 2020. It cut a picture into patches and fed them in like words [[vit]]. More in
+            [Images](#see).'
   - title: Read it yourself
     hint: where to look in the paper
     body:
-      - text: Papers pack a lot into few words. One sentence near the top of this one holds its whole claim
-          [[claim]]. Unpack it before you open the paper.
+      - text: Papers pack a lot into few words. One sentence near the top of this one says what the
+          authors built [[claim]]. Unpack it before you open the paper.
       - visual: aiayn-abstract
       - text: The paper is short and free to read. [Open it on arXiv](https://arxiv.org/abs/1706.03762). You now
           know enough to follow most of it. This order works well for a first read.
@@ -399,5 +403,5 @@ check:
     - Reading the words one at a time, in order
     - The position of each word, which turned out not to matter
   answer: 2
-  why: It keeps attention and drops the relay. Every word looks at every other word directly. Order still
+  why: It keeps attention and drops the relay. Words look at each other directly. Order still
     matters, which is why each word gets a position stamp.

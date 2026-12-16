@@ -70,8 +70,9 @@ export const relay: Visual = (host) => {
     dot,
   );
   const hops = h('b');
+  const hopsLabel = h('span');
   const direct = h('div', h('b', '1'), h('span', 'step, looking straight there'));
-  UI.add(f.side, [svg, h('div.stat', h('div', hops, h('span', 'hand-overs, word by word')), direct)]);
+  UI.add(f.side, [svg, h('div.stat', h('div', hops, hopsLabel), direct)]);
 
   let n = 3;
   let run: Loop | null = null;
@@ -87,6 +88,8 @@ export const relay: Visual = (host) => {
     dot.setAttribute('cy', String(60 - 4 * t * (1 - t) * 16));
     els.forEach((e, k) => e.classList.toggle('passed', k <= i && at > 0));
     hops.textContent = String(i);
+    // until the note arrives the count is a running one, not the relay's total
+    hopsLabel.textContent = at >= n + 1 ? 'hand-overs, word by word' : 'hand-overs so far';
   };
   const rest = (): void => {
     f.say(
@@ -589,7 +592,14 @@ export const abstract: Visual = (host) => {
       e.classList.toggle('on', i === k);
       e.setAttribute('aria-pressed', String(i === k));
     });
-    f.say(k < 0 ? 'Four terms carry the whole claim. Tap one.' : b(TERMS[k][0]) + ': ' + TERMS[k][1]);
+    f.say(k < 0 ? 'Four terms carry this sentence. Tap one.' : b(TERMS[k][0]) + ': ' + TERMS[k][1]);
+  };
+  /** The paper's sentence or our paraphrase of it, each labelled as what it is. */
+  const show = (ours: boolean): void => {
+    q.hidden = ours;
+    plain.hidden = !ours;
+    tag.textContent = ours ? 'Our words' : 'From the abstract';
+    note.textContent = ours ? 'Our paraphrase of that sentence.' : 'From the paper’s abstract.';
   };
   const btns = TERMS.map(([term], i) => h('button.aq-term', { type: 'button', onclick: () => pick(i) }, term));
 
@@ -604,9 +614,11 @@ export const abstract: Visual = (host) => {
   const plain = h(
     'p.aq-plain',
     { hidden: true },
-    'We built a new design for a model and called it the Transformer. It works only by letting words look at each other. It drops two older methods completely: reading one word at a time, and sliding a small window along the text.',
+    'The authors built a new design for a model and called it the Transformer. In it, the only way a word learns about the other words is by looking at them. It drops two older methods completely: reading one word at a time, and sliding a small window along the text.',
   );
-  UI.add(f.side, [h('div.pad.aq', q, plain), h('p.note', 'From the paper’s abstract.')]);
+  const note = h('p.note');
+  UI.add(f.side, [h('div.pad.aq', q, plain), note]);
+  const tag = host.querySelector('.live')!;
 
   f.body.appendChild(
     UI.seg<'paper' | 'plain'>(
@@ -616,13 +628,13 @@ export const abstract: Visual = (host) => {
       ],
       'paper',
       (v) => {
-        q.hidden = v === 'plain';
-        plain.hidden = v !== 'plain';
+        show(v === 'plain');
         pick(-1);
         if (v === 'plain') f.say('The same claim without the four terms. Switch back and tap one to see what it stood for.');
       },
       { label: 'Wording' },
     ),
   );
+  show(false);
   pick(-1);
 };

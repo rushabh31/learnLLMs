@@ -467,8 +467,9 @@ html:not(.js) .pager {
 .step-text p:not(.deeper) a:not([class]),
 .step-text li a:not([class]) {
   color: var(--deep);
-  /* an inline link's box grows to a comfortable touch target without moving the lines */
-  padding: 6px 0;
+  /* an inline link's box grows to a comfortable touch target without moving the lines; less below, where more
+     would hang out of the text's last line and make the screen scroll */
+  padding: 6px 0 3px;
 }
 .step-text ul:not([class]) li {
   position: relative;

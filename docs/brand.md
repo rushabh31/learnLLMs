@@ -583,7 +583,7 @@ Then `takeaway`, optional `more` sections and one `check` question. No recap lis
 - **The first screen of a paper** names the six parts as links to the first screen of each part, and the lessons in `needs` as pills: "Easier after", then "Lesson N · Title". The numbers come from the course order and are never typed. In the pager, the marks are grouped by part.
 - **The list of papers (`/papers/`) is one screen.** A written paper is a card with its lesson pills. A paper that is not written yet is a compact row under "Planned next": name, year, lesson number, and no description, because that would be a claim with no source.
 - **The year of a planned paper is the year of its first arXiv version**, checked at the address in its `url`.
-- **The list has a budget**: `5 × papers + planned` is at most 11, which is what fits a short, wide screen. `npm run content:check` refuses more. From three papers on, the list needs pages, which are not built yet.
+- **The list has a budget**: one paper and up to six planned rows, or two papers and no planned rows. That is what was measured to fit a short, wide screen. `npm run content:check` refuses more. From three papers on, the list needs pages, which are not built yet.
 
 ### Every claim carries its source
 

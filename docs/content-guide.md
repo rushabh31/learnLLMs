@@ -146,7 +146,7 @@ planned:
   - { name: LoRA, year: 2021, url: 'https://arxiv.org/abs/2106.09685', lesson: finetune }
 ```
 
-Each entry is one row under "Planned next", sorted by year. `name` is the short name people use, `year` is the year of the first arXiv version, `url` is where you checked both (it is not shown) and `lesson` is the id of the lesson it goes with. `planned` can be left out. The check refuses an unknown lesson, an entry for a paper that is already written, and more than fits one screen (`5 × papers + planned` is at most 11). When you write a planned paper, remove its row.
+Each entry is one row under "Planned next", sorted by year. `name` is the short name people use, `year` is the year of the first arXiv version, `url` is where you checked both (it is not shown) and `lesson` is the id of the lesson it goes with. `planned` can be left out. The check refuses an unknown lesson, an entry for a paper that is already written, and more than fits one screen (one paper and six planned rows, or two papers and none). When you write a planned paper, remove its row.
 
 What goes in each part, how to source it and which figures to draw is in `docs/brand.md`, "Papers". This section is how the file works.
 

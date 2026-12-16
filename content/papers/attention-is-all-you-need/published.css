@@ -286,7 +286,9 @@
 [data-fig='aiayn-abstract'] .aq-term {
   display: inline-block;
   min-height: 28px;
-  padding: 0 4px;
+  /* room for the highlight without a gap before the comma that follows a term */
+  padding: 0 3px;
+  margin: 0 -3px;
   border: 0;
   border-radius: 6px;
   background: none;
