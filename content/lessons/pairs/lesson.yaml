@@ -1,19 +1,97 @@
 # Lesson: Learning from pairs
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/pairs.test.ts.
 
 title: Learning from pairs
 subtitle: This one, not that one
-heading: Learning from pairs
-lead: This lesson is being written.
+heading: Better and worse, with no score in between
+lead: The cat sat on the mat, or the cat sat on the sofa. Say you like the sofa better. In [Preferences](#prefer), using
+  that took two steps. Votes trained a scorer, and the scorer trained the model. A newer method drops the middle step.
+  It takes your pair and nudges the model toward the chosen ending and away from the rejected one.
 focus: learn from pairs
 needs: [prefer]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: Where do the pairs come from? The model writes several endings to the same sentence, and something ranks
+      them. Here, you do. It has rolled the dice and come up with six. Tap the one you like best, then the one you
+      like least.
+  - visual: pair-make
+  - text: Both endings came from the model itself, so your pair is about things it really says. Writing several answers
+      and keeping the one a judge rates best is called **rejection sampling**. Keep the worst one too, and you have a
+      pair.
+  - heading: Train on the pair
+  - text: Now the nudge. Raise the chosen ending’s chance and lower the rejected one’s, both measured against the model
+      as it was at the start. That starting model is the leash. An ending earns nothing for having been likely
+      already. Before you press, guess. Your pair never mentions a dog. Will the dog’s sentence change?
+  - visual: { name: pair-dpo, wide: true }
+takeaway: Pairs of chosen and rejected answers can train a model directly, with no scorer. The model it started as holds
+  the leash.
+recap:
+  text: Chosen and rejected answers nudge the model directly.
+more:
+  - title: The maths, gently
+    hint: who gained more
+    body:
+      - text: For each ending, measure its **gain**. That is how much more likely the model makes it now, compared with
+          the model it started as. It is 0 while nothing has changed.
+      - formula: gain = ln( now / at the start )
+      - text: The pair’s **lead** is the chosen ending’s gain minus the rejected one’s. The model is trained to make the
+          lead large.
+      - heading: The same loss as the scorer’s
+      - text: P is the chance that the pair is in the right order. It is the scorer’s formula from
+          [Preferences](#prefer), with the lead where the gap between two scores used to be. β is the strength of the
+          leash.
+      - formula: |-
+          P = 1 / ( 1 + e<sup>−β × lead</sup> )
+          loss = − ln P
+      - text: At the start nothing has gained, the lead is 0, P is a coin flip and the loss is ln 2 = **0.69**.
+  - title: The maths, in full
+    hint: the nudge a pair gives
+    advanced: true
+    body:
+      - text: Write c for the chosen word and r for the rejected one. p is the model’s chances now and start is its
+          chances before any training. Each word’s gain compares the two, and the lead compares the gains.
+      - formula: |-
+          gain<sub>c</sub> = ln( p<sub>c</sub> / start<sub>c</sub> )
+          lead = gain<sub>c</sub> − gain<sub>r</sub>
+      - heading: How wrong the pair still is
+      - text: σ is the chance that the pair is in the right order. The loss is small when σ is near 1.
+      - formula: |-
+          σ = 1 / ( 1 + exp( −β × lead ) )
+          loss = − ln σ
+      - heading: The slope on the scores
+      - text: Both words come out of one softmax, so the softmax parts cancel. What is left is as simple as a slope
+          gets. The chosen score goes up, the rejected score goes down by the same amount, and every other score is left
+          alone. The step size comes on top.
+      - formula: |-
+          nudge to z<sub>c</sub> = + β × ( 1 − σ )
+          nudge to z<sub>r</sub> = − β × ( 1 − σ )
+      - heading: The push fades
+      - text: At the start σ = 0.5, so each push is β / 2. As the pair comes right, σ nears 1 and the push fades. Our
+          nudging rule, Adam, evens out the size of early nudges, so both leashes look alike for 20 nudges. Then they
+          part. After 40, with β = 1, σ is **0.95** and the push is a twentieth of β. With β = 0.2, σ is only **0.68**
+          and it is still pulling.
+      - visual: pair-lead
+      - heading: Why the dog moved
+      - text: The pushes go to two scores, but the scores are made from shared tables. Changing the tables for the cat’s
+          sentence changes them for every sentence. In those 40 nudges, rug after “the dog sat on the” went from **50%**
+          to **46%**. No pair asked for that.
+  - title: In real LLMs
+    hint: the method’s name
+    body:
+      - text: "This is **Direct Preference Optimization**, DPO, from a 2023 paper. It learns from preference pairs with a
+          simple classification loss, with no separate reward model and no reinforcement learning loop. Its loss is the
+          one in this lesson, with the chance of a whole answer in place of the chance of one word ([Rafailov et al.,
+          section 4](https://arxiv.org/abs/2305.18290))."
+      - text: "Meta’s Llama 3 (2024) used both ideas, in rounds. For fine-tuning, its model typically wrote 10 to 30
+          answers to a prompt and a reward model kept the best: rejection sampling. For DPO, people were shown two
+          answers from two different models and marked the one they preferred ([The Llama 3 Herd of Models, sections 4.1
+          and 4.2](https://arxiv.org/abs/2407.21783))."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: A model is trained on pairs of chosen and rejected answers. What does a single pair ask of it?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - To copy the chosen answer word for word
+    - To make the chosen answer gain more than the rejected one, compared with where it started
+    - To give both answers a score out of ten
   answer: 2
-  why: One sentence carries the whole course.
+  why: The pair only says which is better. The training raises one and lowers the other, measured against the starting
+    model.
