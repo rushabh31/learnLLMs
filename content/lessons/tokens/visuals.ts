@@ -1,8 +1,10 @@
-/* Lesson 2, "tokens": words become numbers, and a dictionary is built by gluing common pairs.
+/* Visuals for the lesson "tokens": words become numbers, and a dictionary is built by gluing common pairs.
    Everything marked "Real model" is read from the tiny transformer in the engine. */
 import * as LM from '@/model/engine';
 import { UI, h, set, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import './figures.css';
+import { cut as cutWord, cutText, glue, pieces as bpe, type Way } from './recipe';
 
 /** One stage of byte-pair encoding: the text cut into pieces, and the pair that was just glued. */
 interface Stage {
@@ -10,20 +12,6 @@ interface Stage {
   w: string[][];
   /** [left piece, right piece, how often they stood side by side]; null before the first glue step */
   pair: [string, string, number] | null;
-}
-
-/** Glue every neighbouring `a` + `b` in a word into one piece. */
-function glue(w: readonly string[], a: string, b: string): string[] {
-  const o: string[] = [];
-  for (let i = 0; i < w.length; i++) {
-    if (w[i] === a && w[i + 1] === b) {
-      o.push(a + b);
-      i++;
-    } else {
-      o.push(w[i]);
-    }
-  }
-  return o;
 }
 
 export default defineVisuals({
@@ -220,5 +208,134 @@ export default defineVisuals({
     UI.add(f.body, [st, nw, h('div.row.mt', glueBtn, UI.btn('Start again', restart, 'ghost sm'))]);
     f.side.appendChild(pieces);
     draw();
+  },
+
+  'tok-ways': (host) => {
+    const f = UI.fig(host, { do: 'Cut a new word three ways', tag: 'Real maths' });
+    const sentence = 'the cat sat on the mat .';
+    let text = 'seabird';
+    let way: Way | null = null;
+    const tiles = h('div.pieces');
+    const st = h('div.stat');
+    const b = (x: string | number): string => '<b>' + x + '</b>';
+
+    const draw = (): void => {
+      if (!way) {
+        set(tiles, h('span.none', text));
+        set(st, h('div', h('b', '?'), h('span', 'tokens for this text')), h('div', h('b', '?'), h('span', 'size of the dictionary')));
+        f.say(
+          text === sentence
+            ? 'Our sentence. How many tokens will it take? Pick a way to cut it.'
+            : (text === 'seabird' ? 'Seabird' : 'Catnap') + ' is in none of our stories. How would you cut it? Pick a way.',
+        );
+        return;
+      }
+      const c = cutText(text, way);
+      set(
+        tiles,
+        c.words.map((w, i) => [i ? h('span.gap') : null, w ? w.map((p) => h('span', p)) : h('span.none', text)]),
+      );
+      const missing = c.words.some((w) => !w);
+      const n = c.words.reduce((a, w) => a + (w ? w.length : 0), 0);
+      set(
+        st,
+        h('div', h('b', missing ? 'none' : n), h('span', missing ? 'it cannot be written' : 'tokens for this text')),
+        h('div', h('b', c.dictionary), h('span', 'size of the dictionary')),
+      );
+      const d = b(c.dictionary);
+      const list = c.words.map((w) => (w ?? []).join(' · ')).join(' ');
+      const say: Record<string, Record<Way, string>> = {
+        [sentence]: {
+          letters: `By letter: a dictionary of only ${d}, but our sentence is ${b(n)} tokens. The model would need to learn spelling before it could learn anything else.`,
+          pieces: `By piece: ${d} in the dictionary, and the sentence is ${b(n)} tokens. Every word in it has become one piece.`,
+          words: `By word: this is how our own model cuts. ${d} in its dictionary, ${b(n)} tokens. As short as it gets.`,
+        },
+        seabird: {
+          letters: `By letter it can be written: ${b(n)} tokens, from a dictionary of only ${d}.`,
+          pieces: `By piece: ${b(n)} tokens, ${list}. A word it never saw, spelled partly from a piece it knows.`,
+          words: `Seabird is not one of the ${d}. A whole-word dictionary has no way to write it. This is where our own tiny model is stuck.`,
+        },
+        catnap: {
+          letters: `By letter: ${b(n)} tokens, ${list}. Nothing in them says cat.`,
+          pieces: `By piece: ${b(n)} tokens, ${list}. The model would at least see a cat in it.`,
+          words: `Catnap is not one of the ${d} either, even though cat is. To a whole-word dictionary it is nothing at all.`,
+        },
+      };
+      f.say(say[text][way]);
+    };
+
+    UI.add(f.body, [
+      h(
+        'div.stack',
+        UI.chips<string>(
+          [
+            ['seabird', 'seabird'],
+            ['catnap', 'catnap'],
+            [sentence, 'our sentence'],
+          ],
+          text,
+          (v) => {
+            text = v;
+            draw();
+          },
+          { label: 'Text' },
+        ),
+        UI.seg<Way>(
+          [
+            ['letters', 'Letters'],
+            ['pieces', 'Pieces'],
+            ['words', 'Words'],
+          ],
+          way,
+          (v) => {
+            way = v;
+            draw();
+          },
+          { label: 'Cut by' },
+        ),
+      ),
+    ]);
+    UI.add(f.side, [h('div.stack', h('div.pad', tiles), st, h('p.note', 'Spaces are not counted as tokens.'))]);
+    draw();
+  },
+
+  'tok-merge': (host) => {
+    const f = UI.fig(host, { do: 'Step through the merges on our whole library', tag: 'Real maths' });
+    const run = bpe();
+    const b = (x: string | number): string => '<b>' + x + '</b>';
+    const st = h('div.stat');
+    const barBox = h('div');
+    const bars = UI.bars(barBox, { lw: '6.4em' });
+    const head = h('div.pad-h');
+
+    const draw = (k: number): void => {
+      const now = run.stages[k];
+      const tokens = 'the cat sat on the mat .'.split(' ').reduce((n, w) => n + cutWord(w, k).length, 0);
+      set(
+        st,
+        h('div', h('b', run.letters + k), h('span', 'dictionary')),
+        h('div', h('b', tokens), h('span', 'tokens in our sentence')),
+        h('div', h('b', now.whole + ' of ' + run.words), h('span', 'words that are one piece')),
+      );
+      const top = now.pairs.slice(0, 5);
+      head.textContent = top.length ? 'Most common pairs now. The top one is glued next' : 'No pairs are left to glue';
+      bars.set(
+        top.map(([x, y, n], i) => ({ t: x + ' + ' + y, p: n, v: String(n), cls: i ? '' : 'hot' })),
+        { max: top[0]?.[2] ?? 1 },
+      );
+      const last = run.stages[k - 1]?.pairs[0];
+      f.say(
+        !last
+          ? `No glue yet. The most common pair is ${b(top[0][0] + ' + ' + top[0][1])}, ${b(top[0][2])} times.`
+          : !top.length
+            ? 'Every word is one piece. From here on, gluing would have to cross the spaces, and this recipe never does.'
+            : `Step ${b(k)} glued ${b(last[0] + ' + ' + last[1])} (${b(last[2])} times). Dictionary ${b(run.letters + k)}. Our sentence is ${b(tokens)} tokens.`,
+      );
+    };
+
+    const sl = UI.slider({ label: 'Glue steps', min: 0, max: run.stages.length - 1, value: 0, on: draw });
+    f.body.appendChild(sl.el);
+    UI.add(f.side, [h('div.stack', st, h('div.pad', head, barBox))]);
+    draw(0);
   },
 });

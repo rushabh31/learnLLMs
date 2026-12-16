@@ -19,6 +19,11 @@ body:
   - visual: tok-bpe
   - text: "With a few tens of thousands of such pieces, a model can spell anything: common words get one token of
       their own, rare words are spelled from several."
+  - heading: Three ways to cut
+  - text: "Why pieces? Because the other two choices each fail. Cut by letter and the dictionary is tiny, but every
+      sentence becomes a long list for the model to read. Cut by word and the list is short, but a word outside
+      the dictionary cannot be written at all. How would you cut a word our library never used: *seabird*?"
+  - visual: tok-ways
 takeaway: Text becomes a list of token numbers. From here on, the model never sees a letter again.
 recap:
   text: Text is cut into numbered pieces. The model never sees letters.
@@ -31,6 +36,27 @@ more:
       - formula: “the cat sat” → [ 1, 2, 9 ]
       - text: The size of the dictionary is usually called **V**. Here V = 43. It matters because the model’s answer
           is always a list of exactly V chances, one for each token.
+  - title: The maths, in full
+    hint: the gluing rule, exactly
+    advanced: true
+    body:
+      - text: Spell every word of the training text as single characters. For every pair of pieces a and b, count
+          how often they stand side by side. Each word adds f × m, where f is how often the word appears in the
+          text and m is how often a stands right before b inside it.
+      - formula: count( a, b ) = Σ<sub>words</sub> f × m
+      - text: Glue the pair with the highest count, everywhere, into one new piece, and add it to the dictionary.
+          That is one glue step. Then count again and repeat. On a tie, we take the pair that was seen first.
+      - formula: dictionary = letters + glue steps
+      - heading: The same, on our library
+      - text: "Our library starts with 23 letters and marks. The first pair is t + h, side by side **641** times. The
+          second is th + e, also 641, because every th in the library is followed by e. Then come o + n (**279**)
+          and a + t (**248**). After **17** steps our whole sentence is seven pieces. After **74** every word in
+          the library is a single piece."
+      - heading: Cutting new text
+      - text: "To cut a new word, spell it as characters and apply the same glue steps in the same order. Nothing is
+          counted again. That is why *seabird* can end in *bird*. Step 5 glued i + r, step 37 glued b + ir, and
+          step 38 glued bir + d, all because the library talks about birds."
+      - visual: tok-merge
   - title: In real LLMs
     hint: about ¾ of a word per token
     body:
@@ -39,6 +65,16 @@ more:
       - text: "A handy rule of thumb for English: one token is about three quarters of a word, so 1,000 tokens is
           roughly 750 words. When people talk about a model’s limits or prices “per token”, these pieces are
           what they are counting."
+      - text: "The method is older than chat models. A [2015 paper on
+          translation](https://arxiv.org/abs/1508.07909) used it for the problem you just saw: rare and unknown
+          words, written as sequences of smaller pieces."
+      - heading: What the cut costs
+      - text: The size of the dictionary is a real cost. Each token needs its own row of numbers in the model’s token
+          table. In [GPT-2 small](https://huggingface.co/openai-community/gpt2) that table is 50,257 × 768, about 39
+          million of the model’s 124 million numbers.
+      - text: The cut may also decide what a model finds easy. It is handed pieces, not letters. So a question about
+          spelling, or a sum with a long number cut in odd places, asks it about something it was never shown
+          directly. That is reasoning from how the cut works, not a measurement.
 check:
   question: Why do real models use word pieces instead of whole words?
   options:

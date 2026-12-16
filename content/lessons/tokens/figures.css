@@ -1,0 +1,15 @@
+/* Figures of the lesson "Tokens". Every rule is scoped to one figure. */
+
+[data-fig='tok-ways'] .pieces {
+  min-height: 30px;
+  align-content: flex-start;
+}
+[data-fig='tok-ways'] .pieces span.none {
+  background: none;
+  border: 1.5px dashed var(--line);
+  color: var(--ink2);
+}
+
+[data-fig='tok-merge'] .bars {
+  gap: 2px;
+}
