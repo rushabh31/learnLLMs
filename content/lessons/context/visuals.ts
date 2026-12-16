@@ -2,6 +2,8 @@
 import * as LM from '@/model/engine';
 import { UI, h, s, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import './figures.css';
+import { GPT2_HEADS, looks } from './recipe';
 import * as MX from '@/visuals/maths';
 import { model, SUBJ, words, q, label, subjHead, subjChips } from '@/visuals/shared';
 
@@ -443,5 +445,71 @@ export default defineVisuals({
     );
     f.body.appendChild(h('div.stack', heads, sl.el));
     draw();
+  },
+
+  'att-reach': (host) => {
+    const f = UI.fig(host, { do: 'Make the text longer and count the looks', tag: 'Real maths' });
+    const stops = [LM.T, 100, 1000, 10000, 100000];
+    const short = (n: number): string => (n < 1e6 ? UI.num(n) : UI.big(n));
+    const b = (x: string | number): string => '<b>' + x + '</b>';
+    const n8 = LM.T;
+    const x0 = 34;
+    const step = 14;
+    const dots = s(
+      'g',
+      null,
+      Array.from({ length: n8 }, (_, t) =>
+        Array.from({ length: t + 1 }, (_, p) => s('circle', { cx: x0 + p * step, cy: 10 + t * step, r: 4.5, fill: 'var(--fill)' })),
+      ),
+    );
+    const end = x0 + (n8 - 1) * step;
+    const solid = s('path', {
+      d: `M${x0 - 5} 4V${10 + (n8 - 1) * step + 5}H${end + 6}Z`,
+      fill: 'var(--fill)',
+    });
+    const label = s('text', { class: 'svgt', x: (x0 + end) / 2, y: 10 + n8 * step + 12, 'text-anchor': 'middle' });
+    const svg = s('svg', {
+      viewBox: `0 0 166 ${10 + n8 * step + 20}`,
+      role: 'img',
+      'aria-label': 'A triangle: each token looks at itself and every token before it',
+    });
+    const st = h('div.stat');
+
+    const draw = (i: number): void => {
+      const n = stops[i];
+      const one = looks(n);
+      const times = one / looks(n8);
+      svg.replaceChildren(i ? solid : dots, label);
+      label.textContent = UI.num(n) + ' tokens';
+      set(
+        st,
+        h('div', h('b', short(one)), h('span', 'looks, one head')),
+        h('div', h('b', short(one * GPT2_HEADS)), h('span', 'with GPT-2 small’s ' + GPT2_HEADS + ' heads')),
+        h('div', h('b', short(times)), h('span', 'times our window')),
+      );
+      f.say(
+        [
+          `Our model reads at most ${b(n)} tokens at a time. Each looks at itself and everything before it: ${b(one)} looks for one head, ${b(one * LM.NH)} for our two.`,
+          `${b(UI.num(n))} tokens, a paragraph: ${b(UI.num(one))} looks for one head, about ${b(UI.num(Math.round(times / 10) * 10))} times what our window needs.`,
+          `${b(UI.num(n))} tokens: ${b(UI.num(one))} looks for one head. The text is ${UI.num(n / n8)} times longer than our window, and the looking is about ${b(UI.num(Math.round(times / 100) * 100))} times more.`,
+          `${b(UI.num(n))} tokens: about ${b(UI.big(one))} looks for one head. Ten times the text, and about a hundred times the looking.`,
+          `${b(UI.num(n))} tokens, a long book: about ${b(UI.big(one))} looks for a single head. Ten times the text is a hundred times the looking.`,
+        ][i],
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Tokens in the text',
+      min: 0,
+      max: stops.length - 1,
+      value: 0,
+      fmt: (i) => UI.num(stops[i]),
+      lo: 'ours',
+      hi: 'a book',
+      on: draw,
+    });
+    f.body.appendChild(sl.el);
+    UI.add(f.side, [h('div.stack', svg, st)]);
+    draw(0);
   },
 });

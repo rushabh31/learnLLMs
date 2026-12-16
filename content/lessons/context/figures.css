@@ -1,0 +1,11 @@
+/* Figures of the lesson "Attention". Every rule is scoped to one figure. */
+
+[data-fig='att-reach'] .fig-side svg {
+  display: block;
+  width: 100%;
+  max-width: 11rem;
+  margin-inline: auto;
+}
+[data-fig='att-reach'] .stat b {
+  font-size: 16px;
+}

@@ -76,6 +76,19 @@ more:
           gives *cat* a 98% share. The other head is less sure: there *cat* gets 34%. Without the division it
           would get 62%."
       - visual: att-scale
+      - heading: Counting looks
+      - text: "With n tokens, the first one looks at 1 token, itself. The second looks at 2, and the last looks at
+          all n. So the number of looks one head takes is:"
+      - formula: |-
+          looks = 1 + 2 + … + n
+                = n × ( n + 1 ) / 2
+      - text: "For a full window, n = {{context}}, that is 36. Each look is one dot product of a question with a label,
+          8 numbers each here, so one head does 36 × 8 = **288** multiplications to score a full window. Twice the
+          text is about four times the work."
+      - text: "A model built for speed also keeps each token’s label and hand-over list, so that it need not work
+          them out again for the next word. In our model that would be 2 heads × ( 8 + 8 ) = **32** numbers a token.
+          If both heads shared one set, it would be **16**. Across thousands of tokens and dozens of blocks, that
+          saving is large."
   - title: In real LLMs
     hint: hundreds of highlighters
     body:
@@ -86,6 +99,17 @@ more:
       - text: "GPT-2 small has 12 heads in each of its 12 blocks: 144 highlighters, each free to learn its own job.
           Researchers have found heads that track the subject of a sentence, heads that match brackets and
           quotes, and heads that simply look at the previous word."
+      - text: "Looking back is what lets a word use something said long ago. It is also the expensive part: each
+          token looks at every token before it."
+      - visual: att-reach
+      - text: "Real models have ways to pay less. All heads can share one set of labels and hand-over lists
+          ([multi-query attention](https://arxiv.org/abs/1911.02150)), or groups of heads can share one
+          ([grouped-query attention](https://arxiv.org/abs/2305.13245)).
+          [FlashAttention](https://arxiv.org/abs/2205.14135) computes exactly the same answer with fewer reads and writes to the
+          chip’s slower memory."
+      - text: "Position can change too. [Rotary position embedding](https://arxiv.org/abs/2104.09864) drops our kind
+          of stamp. It turns each question and label by an angle instead, so that a score depends on how far apart
+          two tokens stand. Our model has none of these. It is small enough not to need any."
 check:
   question: In “the cat sat on the ___”, what does attention do for the model?
   options:
