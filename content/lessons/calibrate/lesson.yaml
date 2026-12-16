@@ -1,19 +1,100 @@
 # Lesson: Careful rounding
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/calibrate.test.ts.
 
 title: Careful rounding
 subtitle: Rounding with the model watching
-heading: Careful rounding
-lead: This lesson is being written.
+heading: Round the same numbers, lose far less
+lead: At 2 bits our model can no longer say that the cat sat on the mat. In [Shrinking](#shrink) every table’s ruler
+  ran out to its largest number, and the model fell apart. Nobody asked the model which roundings hurt. This lesson
+  does.
 focus: round with care
 needs: [shrink]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: "Here is the 2-bit model again: three marks, and no word above 5%. Do you think three marks can ever be
+      enough? Decide. Then switch on the watching."
+  - visual: cal-watch
+  - text: What changed is where each ruler ends. A shorter ruler chops off the few largest numbers and spends its marks
+      on the many smaller ones.
+  - text: For each table we tried 15 lengths, and kept the one with the smallest miss on 32 sentences from the library.
+      Those sentences are the **calibration** set. Nothing was trained.
+  - heading: One stray number can ruin a ruler
+  - text: "Why does a full ruler waste its marks? Because it must reach the largest number. Here are eight numbers. Each
+      is multiplied by an input, and the eight results are added up to make an answer. Seven inputs are 1. The last
+      number’s input is only 0.1."
+  - text: Push that last number away from the rest. Then try the other way out, and share its size with its input.
+  - visual: cal-outlier
+takeaway: Rounding hurts least when the model’s own answers decide how to round. A few sentences are enough to check
+  against.
+recap:
+  text: Let the model’s answers decide where each ruler ends.
+more:
+  - title: A closer look
+    hint: what the published methods add
+    body:
+      - heading: Check one layer at a time
+      - text: We judged every ruler by the whole model’s miss. With billions of numbers that is far too slow.
+      - text: "So a published method called **GPTQ** takes one layer at a time, and asks a smaller question. On a few
+          example texts, is what this layer puts out still close to what it put out before it was rounded?"
+      - heading: Round one number, repair the rest
+      - text: "Say a number is 0.43 and its nearest mark is 0.5. Once it is rounded, the layer puts out a little too
+          much. But the numbers beside it have not been rounded yet, so they can still move."
+      - text: GPTQ shifts them to make up for the error. Then it rounds the next one and repairs again, all the way
+          through the layer.
+      - heading: Protect what the data makes loud
+      - text: An error in a number is multiplied by its input. If that input is usually large, so is the damage.
+      - text: "**AWQ** runs some text through the model to see which inputs tend to be large. It scales up the numbers
+          that meet them before rounding, so those lose less, and scales their inputs down to match."
+      - heading: Move the difficulty
+      - text: "**SmoothQuant** also rounds the numbers that flow through the model, and that is where the stray ones
+          live. So it uses the trick from your second figure the other way round: divide the flowing numbers, multiply
+          the table. The product is the same, and now both can be rounded."
+      - text: "**ZeroQuant** rounds both as well, with many small rulers in place of a few big ones. To go lower, it
+          trains the rounded model cheaply, one layer at a time, to copy the unrounded one."
+  - title: The maths, in full
+    hint: the search, written down
+    advanced: true
+    body:
+      - text: "A ruler that ends at c times the table’s largest size m has a smaller gap s between its marks. L is
+          still the number of marks each side of zero. A number w beyond the end is stored as the last mark: that is
+          what clamp does."
+      - formula: |-
+          s = c × m / L
+          q = clamp( round( w / s ), −L, L )
+      - heading: Choosing c
+      - text: "For each table in turn we try c = 1, 0.95, 0.9, down to 0.3. Each time we round that table, leave the
+          tables already done as they are, and measure the loss on 32 library sentences. We keep the best c and move
+          to the next table."
+      - formula: c = the one with the lowest loss
+      - heading: Why sharing the load is free
+      - text: Take a number w and the input x it multiplies. Divide one by k and multiply the other by k.
+      - formula: x × w = ( x × k ) × ( w / k )
+      - text: The product does not change, so before rounding the model’s answer does not change. Only the sizes of the
+          two numbers do, and with them how well each survives rounding.
+      - heading: What it buys
+      - text: "Loss on all {{sentences}} library sentences, blind against watched. At 4 bits **0.729** and **0.708**. At
+          3 bits **0.907** and **0.738**. At 2 bits **3.961** and **0.924**."
+      - text: "The library has **231** different openings, such as “the cat sat”. At 2 bits the watched model names the
+          same next word as the unrounded model in **201** of them. The blind one, in **33**."
+      - text: Here is what the search kept, table by table.
+      - visual: cal-clips
+  - title: In real LLMs
+    hint: names you will meet
+    body:
+      - text: "[GPTQ](https://arxiv.org/abs/2210.17323) (2022) calibrated on 128 pieces of web text. Its authors report
+          rounding models of 175 billion numbers to 3 or 4 bits in about four hours on a graphics card, with negligible
+          loss of accuracy."
+      - text: "[AWQ](https://arxiv.org/abs/2306.00978) (2023) reports that protecting just 1% of a model’s numbers can
+          greatly reduce the damage of rounding. It works out its scales from example text, without any training."
+      - text: "[SmoothQuant](https://arxiv.org/abs/2211.10438) (2022) needs no training, and stores both the tables and
+          the flowing numbers in 8 bits. [ZeroQuant](https://arxiv.org/abs/2206.01861) (2022) does the same, and adds
+          its layer-by-layer copying step to take some tables down to 4."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: Two copies of a model are both stored at 3 bits. One answers much better. What is the likeliest reason?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - It secretly kept more bits
+    - Its rounding was chosen by checking the model’s answers on some example texts
+    - It was rounded on a faster computer
   answer: 2
-  why: One sentence carries the whole course.
+  why: The bits set how many marks a ruler has. Where the marks go can be chosen with the model watching, and that
+    choice decides how much is lost.

@@ -1,0 +1,41 @@
+/* Figures of the lesson "Careful rounding". Every rule is scoped to one figure. */
+
+[data-fig='cal-watch'] .stat {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-fig='cal-watch'] .stat div {
+  padding-block: 6px;
+  border: 1.5px dashed var(--line);
+}
+[data-fig='cal-watch'] .stat div.on {
+  border: 1.5px solid var(--deep);
+}
+
+[data-fig='cal-outlier'] .fig-side svg {
+  display: block;
+  max-width: 24rem;
+  margin-inline: auto;
+}
+[data-fig='cal-outlier'] .stat {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+}
+[data-fig='cal-outlier'] .stat div {
+  padding-block: 6px;
+}
+
+[data-fig='cal-clips'] .bars {
+  gap: 1px;
+}
+[data-fig='cal-clips'] .bar-row {
+  min-height: 0;
+  padding-block: 0;
+}
+[data-fig='cal-clips'] .bar-row .t {
+  overflow: visible;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+[data-fig='cal-clips'] .bar-row sub {
+  line-height: 0;
+}
