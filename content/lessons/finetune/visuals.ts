@@ -47,7 +47,7 @@ export default defineVisuals({
     /** whether the dog's bar has already flashed in this run */
     let crossed = false;
     const bx = h('div');
-    const bars = UI.bars(bx, { lw: '8.6em' });
+    const bars = UI.bars(bx, { lw: '9.6em' });
     const st = h('div.stat');
     const plug = h('div', { hidden: true });
     const go = UI.btn('Fine-tune', () => run(), 'go');

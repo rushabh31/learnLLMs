@@ -96,6 +96,10 @@
   font-size: 12.5px;
   line-height: 1.5;
 }
+/* tighter rows: with Linux text metrics seven rows are 7px too tall on a short phone */
+[data-fig='guess-chain'] .bars {
+  gap: 2px;
+}
 [data-fig='guess-chain'] .total {
   display: flex;
   align-items: center;

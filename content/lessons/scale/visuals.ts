@@ -161,7 +161,7 @@ export default defineVisuals({
     let ln = 8;
     let ld = 9.5;
     const bx = h('div');
-    const bars = UI.bars(bx, { lw: '9.6em', max: 4 });
+    const bars = UI.bars(bx, { lw: '10.6em', max: 4 });
     const big = h('b.law-n');
     let count: Loop | null = null;
     let loss: number | null = null;

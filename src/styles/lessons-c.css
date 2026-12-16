@@ -128,7 +128,7 @@
   gap: 6px;
 }
 [data-fig='law'] .presets .chip {
-  padding: 0 10px;
+  padding: 0 6px;
   font-size: 13.5px;
   white-space: nowrap;
 }
