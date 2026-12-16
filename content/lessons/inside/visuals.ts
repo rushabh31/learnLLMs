@@ -1,7 +1,8 @@
 /* Visuals for the lesson "inside" (the whole trip through the model, stacked blocks, and where the numbers live). */
 import * as LM from '@/model/engine';
-import { UI, h, set, pct, type VecRole, type Loop } from '@/ui';
+import { UI, h, s, set, pct, type VecRole, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import './figures.css';
 import * as MX from '@/visuals/maths';
 import { model, words, q, label, subjHead, subjChips } from '@/visuals/shared';
 
@@ -159,7 +160,11 @@ export default defineVisuals({
                   ' ' +
                   pm +
                   '</b>. Different animals switch on different switches.'
-                : 'Softmax turns the 43 matches into chances: <b>' + best + ' ' + pm + '</b>, the number you have seen since lesson 1.',
+                : 'Softmax turns the 43 matches into chances: <b>' +
+                  best +
+                  ' ' +
+                  pm +
+                  '</b>, the number you have seen since the first lesson.',
       );
     };
 
@@ -338,6 +343,115 @@ export default defineVisuals({
     draw();
   },
 
+  halves: (host) => {
+    const f = UI.fig(host, { do: 'Tap a word to see what it may look at', tag: 'sketch', say: 'right' });
+    type Design = 'both' | 'writer';
+    type Row = 'reader' | 'writer';
+    const sent = ['the', 'cat', 'sat', 'on', 'the', 'mat'];
+    let design: Design = 'both';
+    let row: Row = 'reader';
+    let sel = 2;
+    const rows = h('div.stack');
+    const dots = h('div.dots');
+    const b = (x: string): string => '<b>' + x + '</b>';
+    /** "the, cat and itself" */
+    const sees = (i: number): string => (i ? sent.slice(0, i).join(', ') + ' and itself' : 'only itself');
+
+    /** One row of word tiles. `at` is the tapped place (null: none in this row), `upto` the last place it may look at. */
+    const line = (r: Row, at: number | null, upto: number): HTMLElement =>
+      h(
+        'div.half',
+        { role: 'group', 'aria-label': r === 'reader' ? 'The reader' : 'The writer' },
+        sent.map((w, i) => {
+          const state = i === at ? 'sel' : i <= upto ? 'see' : at != null ? 'no' : '';
+          const note = state === 'sel' ? 'itself' : state === 'see' ? 'sees' : state === 'no' ? 'not yet' : '';
+          return h(
+            'button' + (state ? '.' + state : ''),
+            {
+              type: 'button',
+              'aria-pressed': String(i === at),
+              onclick: () => {
+                row = r;
+                sel = i;
+                draw();
+              },
+            },
+            w,
+            h('small', note),
+          );
+        }),
+      );
+
+    const grid = (square: boolean): SVGSVGElement =>
+      s(
+        'svg',
+        {
+          viewBox: '0 0 96 96',
+          role: 'img',
+          'aria-label': square
+            ? 'A full square: every word may look at every word'
+            : 'A triangle: each word may look at itself and the words before it',
+        },
+        sent.map((_, t) =>
+          sent.map((__, p) =>
+            s('circle', {
+              cx: 8 + p * 16,
+              cy: 8 + t * 16,
+              r: square || p <= t ? 6 : 2,
+              fill: !square && p > t ? 'var(--line)' : t === sel ? 'var(--mark)' : 'var(--fill)',
+              stroke: t === sel && (square || p <= t) ? 'var(--ink)' : null,
+            }),
+          ),
+        ),
+      );
+
+    const draw = (): void => {
+      const reading = design === 'both' && row === 'reader';
+      set(
+        rows,
+        design === 'both'
+          ? [
+              h('div.who', h('span', 'reader'), !reading ? h('span', 'all its notes are open to the writer') : null),
+              line('reader', reading ? sel : null, 5),
+              h('div.who', h('span', 'writer'), !reading && sel < 5 ? h('span', 'hatched: not written yet') : null),
+              line('writer', reading ? null : sel, reading ? -1 : sel),
+            ]
+          : [h('div.who', h('span', 'writer'), sel < 5 ? h('span', 'hatched: not written yet') : null), line('writer', sel, sel)],
+      );
+      set(dots, grid(reading), h('span', 'Who may look at whom. One row for each word.'));
+      const w = b(sent[sel]);
+      f.say(
+        reading
+          ? sel === 5
+            ? `In the reader, ${w} may look at all six words. So may every other word. It reads a finished sentence.`
+            : `In the reader, ${w} may look at all six words, mat included. It reads a finished sentence.`
+          : design === 'both'
+            ? `In the writer, ${w} may look at ${sees(sel)}, and at everything the reader noted.` +
+              (sel < 5 ? ' Never ahead: those words are not written yet.' : '')
+            : sel === 5
+              ? `${w} may look at all six. The last word always sees the most, which is why the guess for the next word is read from its place.`
+              : `Writer only. ${w} sees ${sees(sel)}. This is our model: the question and the answer are one line of text.`,
+      );
+    };
+
+    const seg = UI.seg<Design>(
+      [
+        ['both', 'Reader and writer (2017)'],
+        ['writer', 'Writer only (today)'],
+      ],
+      design,
+      (v) => {
+        design = v;
+        row = v === 'both' ? 'reader' : 'writer';
+        draw();
+      },
+      { label: 'Design' },
+    );
+    UI.add(f.body, [h('div.stack', seg, rows)]);
+    f.side.appendChild(dots);
+    draw();
+  },
+
   params: (host) => {
     const f = UI.fig(host, {
       do: 'Where our 3,643 numbers live. Tap a part',
@@ -348,7 +462,7 @@ export default defineVisuals({
         name: 'Token table',
         count: 688,
         color: 'var(--x)',
-        text: '43 rows of 16 numbers: the meanings from lesson 3.',
+        text: '43 rows of 16 numbers: the meanings from Vectors.',
       },
       {
         name: 'Position stamps',

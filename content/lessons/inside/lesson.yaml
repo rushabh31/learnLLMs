@@ -22,6 +22,14 @@ body:
   - text: Our model has a single block. Real models run the vectors through the same kind of block again and
       again, each pass refining them a little further.
   - visual: stack
+  - heading: Two halves, and the half we kept
+  - text: The first transformer, in 2017, was built to translate, and it had two halves. A **reader** took in the
+      whole sentence, every word free to look at every other. A **writer** produced the translation one token at a
+      time, looking back at what it had written and across at the reader.
+  - visual: halves
+  - text: Our model is the writer alone. It needs no separate input. The question you ask is just the start of the
+      text, and the answer is how the text goes on. The formal names are **encoder** for the reader and **decoder**
+      for the writer, so a model like ours is called **decoder-only**.
   - heading: What a model is made of
   - text: Strip away the drawings and a model is just its numbers, called **parameters** or **weights**. Ours has
       3,643 of them.
@@ -75,12 +83,30 @@ more:
       - text: "It also means a score works like a volume knob for one word. Adding 1 to a word’s score
           multiplies its odds against all the other words by e, about 2.72. Add 1 to mat and its chance goes from 49% to 72%."
       - visual: softmax-shift
+      - heading: Why the writer cannot peek
+      - text: In the look-back, the token in place t scores itself and the tokens before it. A token in a later place
+          s gets no score at all, so its share of the look is exactly 0.
+      - formula: share( t, s ) = 0 when s > t
+      - text: "The model does not learn this. It is built in, and it buys something large. No place can see ahead, so
+          every place can be asked for its next token at once. One pass over “the cat sat on the mat .” gives **7**
+          guesses to mark, not 1. If a place could see ahead, it could copy the answer."
+      - text: "You can read the zeros in our model. In the first head, *sat* gives exactly 0 to on, the and mat. Its
+          shares on the start mark, the, cat and itself are **0.073, 0.054, 0.023** and **0.850**. Together they
+          make 1."
   - title: In real LLMs
     hint: counting the numbers
     body:
       - text: "A quick estimate for a text transformer: about 12 × blocks × width² numbers, plus the token table."
       - text: "For GPT-2 small that gives 12 × 12 × 768², about 85 million, plus a token table of 50,257 × 768, about
           39 million. Together: the famous 124 million."
+      - heading: Who kept which half
+      - text: "The model in [the 2017 paper](https://arxiv.org/abs/1706.03762) had both halves, 6 layers in each, and
+          was built for translation ([the paper, explained](#papers/attention-is-all-you-need)). In 2018, [the first
+          GPT](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) kept
+          only the writer: 12 layers, trained to predict the next token on a large body of text, then fine-tuned."
+      - text: "Reader-only models exist too. [BERT](https://arxiv.org/abs/1810.04805), also from 2018, lets every word
+          look both left and right. That suits understanding a text, for example to answer questions about it. It is
+          not the shape for writing one."
 check:
   question: What does stacking more blocks give a model?
   options:
