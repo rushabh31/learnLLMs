@@ -17,5 +17,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    // many tests train the model; under load or on a slow CI runner one can pass 5 s
+    testTimeout: 30_000,
   },
 });

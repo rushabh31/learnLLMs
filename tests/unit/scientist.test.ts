@@ -1,7 +1,6 @@
 /**
  * The 32 topics of the Scientist path, and where each one is taught: one row per lesson a topic lands in, with a
  * figure of that lesson. A lesson that carries a topic has all three depths.
- * Rows that are not written yet are skipped through the two sets below; the review after Stage 1 empties both.
  */
 import { describe, expect, it } from 'vitest';
 import { blocksOf, loadCourse, visualsIn } from '../../src/content/load';
@@ -46,25 +45,6 @@ const TOPICS: readonly [topic: string, lesson: string, figure: string][] = [
   ['8.4 test-time compute', 'search', 'search-votes'],
 ];
 
-/** New lessons that are still placeholders. */
-const PENDING = new Set([
-  'clean',
-  'steady',
-  'parallel',
-  'monitor',
-  'craft',
-  'pairs',
-  'exam',
-  'judges',
-  'calibrate',
-  'merge',
-  'draw',
-  'inspect',
-  'search',
-]);
-/** Figures that Stage 1 adds to lessons which already exist. */
-const PENDING_FIGURES = new Set(['halves', 'tok-ways', 'beam', 'chat-format', 'ft-dials', 'scorer', 'rl-group']);
-
 const course = loadCourse(process.cwd()).course!;
 
 describe('the Scientist path', () => {
@@ -72,13 +52,12 @@ describe('the Scientist path', () => {
     expect(new Set(TOPICS.map(([t]) => t)).size).toBe(32);
   });
 
-  it('names only lessons of the course, pending or not', () => {
+  it('names only lessons of the course', () => {
     const ids = course.lessons.map((l) => l.id);
-    for (const id of [...TOPICS.map((t) => t[1]), ...PENDING]) expect(ids).toContain(id);
+    for (const id of TOPICS.map((t) => t[1])) expect(ids).toContain(id);
   });
 
-  const written = TOPICS.filter(([, id, figure]) => !PENDING.has(id) && !PENDING_FIGURES.has(figure));
-  it.each(written)('%s: taught in %s, with %s, at all three depths', (_topic, id, figure) => {
+  it.each(TOPICS)('%s: taught in %s, with %s, at all three depths', (_topic, id, figure) => {
     const lesson = course.lessons.find((l) => l.id === id)!;
     expect(visualsIn(blocksOf(lesson)).map((v) => v.name)).toContain(figure);
     expect(

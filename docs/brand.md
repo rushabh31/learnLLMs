@@ -335,7 +335,9 @@ Keep these meanings in every lesson. They match the names in the engine.
 | N, D                                                       | parameters and training tokens (lesson "Scale" only)                                                                   |
 | A, B, r                                                    | the two strips of a plug-in and its rank (lesson "Fine-tuning" only)                                                   |
 | R, J, b                                                    | reward, average reward, baseline (lesson "Reasoning" only)                                                             |
-| β                                                          | strength of the leash (lesson "Preferences" only)                                                                      |
+| β                                                          | strength of the leash (lessons "Preferences" and "Learning from pairs")                                                |
+| σ                                                          | the chance that a pair is in the right order (lesson "Learning from pairs" only)                                       |
+| ε                                                          | how far a try's chance may move in one round, as a share (lesson "Reasoning" only)                                     |
 | s, L                                                       | the gap between two marks, and the number of marks each side of zero (lessons "Shrinking" and "Careful rounding" only) |
 | ŵ                                                          | a number after rounding (lessons "Shrinking" and "Careful rounding")                                                   |
 | τ                                                          | a change list: specialist minus base (lesson "Merging" only)                                                           |
