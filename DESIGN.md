@@ -61,7 +61,10 @@ All three are self-hosted. Labels are sentence case. There are no all-caps eyebr
 ## Layout
 
 - One reading column, 680px at most. Figures may be marked `wide` to grow past it on large screens.
-- Phone first: 390px is the reference. The unfolded phone (about 760×640) and the laptop are the other two sizes every page is checked at.
+- Phone first: 390px is the reference. Every page is also checked on a foldable, closed and open and both ways up (iPhone Duo: 466×678 closed, 626×890 open; and a 760×640 open size), and on a laptop.
+- A closed foldable is short and wide. Below 700px of height the headlines shrink so the first thing to touch is on the first screen.
+- The intro and the live model sit side by side from 700px of width; an open foldable held upright (626px) keeps them stacked so neither column is cramped.
+- Side gutters grow to clear the camera cut-out when a phone is on its side.
 - From 1180px a lesson list sits on the left. Below that it is a sheet opened from the top bar.
 - The strip under the top bar has one segment per lesson: filled when done, yellow for the one you are on.
 - Every lesson has the same skeleton: headline, lead, where-you-are row, body with figures, "In one line", folded extras, one question, back and next.

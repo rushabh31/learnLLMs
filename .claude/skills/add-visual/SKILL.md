@@ -21,6 +21,6 @@ A good figure here answers one question the learner already has, lets them chang
 4. **Look**: reuse classes from `src/styles/parts.css`. New, figure-specific rules go in `src/styles/lessons.css` under the lesson's comment heading, using the variables from `tokens.css`. Yellow (`--mark`) only for "being looked at or chosen". No hard-coded colours, no emoji, no icon fonts.
 5. **Access**: every control is a real `<button>` or `<input>` with a text label; targets at least 44px on touch; nothing is told by colour alone; respect `prefers-reduced-motion` (the base styles already shorten transitions).
 6. **Place it**: add `- visual: <visual-name>` to the lesson's `body`. Use `{ name: ..., wide: true }` only when the figure truly needs more width than the text.
-7. **Check**: `npm run check`, `npm run test:e2e`. Then open it at 390px, 760x640 and laptop width, light and dark, and use every control. Long labels must not be cut off.
+7. **Check**: `npm run check`, `npm run test:e2e`. Then open it at 390px, 466x678 (a closed foldable), 626x890 (an open one) and laptop width, light and dark, and use every control. Long labels must not be cut off.
 
 Report what the learner can do with it, whether it is real or illustrated, and at which sizes you looked at it.

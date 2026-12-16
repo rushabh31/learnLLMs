@@ -19,7 +19,7 @@ src/visuals/                     defineVisuals contract + helpers shared by less
 src/app/                         router, progress, questions, mounting visuals
 src/styles/                      tokens.css (colours, type), base, layout, parts (figure kit), lessons (per-figure)
 tools/                           content check, new-lesson, new-visual, remove-lesson, train, the Vite plugin
-tests/unit, tests/e2e            vitest (engine + content), Playwright (every page, 3 sizes, light + dark)
+tests/unit, tests/e2e            vitest (engine + content), Playwright (every page, light + dark, at the sizes in playwright.config.ts)
 docs/content-guide.md            how to write content, for humans. Read it before editing content.
 DESIGN.md, PRODUCT.md            the look and why; who it is for
 ```
@@ -58,6 +58,7 @@ Skills for the common jobs: `/add-lesson`, `/edit-lesson`, `/remove-lesson`, `/a
 - Visual names are unique across the course and declared at two-space indent inside `defineVisuals({ ... })` (the content check finds them by that shape).
 - Never clone-and-train the shared `model()`; call `model().clone()` first.
 - Styling: use the variables in `src/styles/tokens.css`. No hard-coded colours in visuals. Butter yellow (`--mark`) means "being looked at or chosen" and nothing else. Every figure must work at 390px wide and in dark mode.
+- Foldables are first-class: the iPhone Duo closed is a short, wide phone (466x678) and open is 626x890, each also on its side. Do not assume a phone is tall; rules for short screens use `max-height`, and side gutters come from `--gut`, which already clears the camera cut-out.
 - No new runtime dependencies, external scripts, trackers or network calls. Fonts are self-hosted.
 - No horizontal scrolling at any size. The e2e suite fails on it.
 

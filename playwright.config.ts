@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * Browser tests run against the built site (`npm run build` first, or let `webServer` do it).
- * Three screen sizes matter for this course: a phone, an unfolded phone, and a laptop.
+ * The sizes that matter for this course: a phone, a foldable phone closed and open (both ways up), and a laptop.
+ * The iPhone Duo sizes are its published pixel counts divided by 3 (cover 1398 x 2034, inner 1878 x 2670).
  */
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -21,6 +22,10 @@ export default defineConfig({
   },
   projects: [
     { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    { name: 'duo-folded', use: { viewport: { width: 466, height: 678 }, hasTouch: true, isMobile: true } },
+    { name: 'duo-folded-sideways', use: { viewport: { width: 678, height: 466 }, hasTouch: true, isMobile: true } },
+    { name: 'duo-open', use: { viewport: { width: 626, height: 890 }, hasTouch: true, isMobile: true } },
+    { name: 'duo-open-sideways', use: { viewport: { width: 890, height: 626 }, hasTouch: true, isMobile: true } },
     { name: 'unfolded', use: { viewport: { width: 760, height: 640 }, hasTouch: true } },
     { name: 'laptop', use: { viewport: { width: 1280, height: 800 } } },
   ],

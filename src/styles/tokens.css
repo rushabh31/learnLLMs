@@ -54,7 +54,11 @@
 
   /* measures */
   --col: 680px; /* the reading column */
-  --gut: 18px; /* page gutter */
+  --gut: max(
+    18px,
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  ); /* page gutter; clears the camera when the phone is on its side */
   --bar: 54px; /* top bar height */
   --rail: 296px; /* lesson list on wide screens */
   --r: 20px; /* tray radius */
@@ -138,6 +142,6 @@
 
 @media (min-width: 560px) {
   :root {
-    --gut: 28px;
+    --gut: max(28px, env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
