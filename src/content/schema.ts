@@ -246,6 +246,21 @@ export const papersSchema = z.strictObject({
   title: text,
   heading: text,
   lead: text,
+  /** papers that are not written yet, shown as compact rows under the list */
+  planned: z
+    .array(
+      z.strictObject({
+        /** the short name people use: "LoRA" */
+        name: text,
+        /** the year its first version was posted (arXiv v1) */
+        year: z.number().int().min(1900).max(2100),
+        /** where the paper can be opened; it is how the name and year were checked */
+        url: z.url(),
+        /** the one lesson it goes with */
+        lesson: slug,
+      }),
+    )
+    .default([]),
 });
 
 export type PapersFile = z.infer<typeof papersSchema>;

@@ -82,7 +82,9 @@ Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager w
 - A closed foldable is short and wide. Type steps down when the stage is short, and on a short, wide stage the question and its answers sit side by side.
 - The start page is one screen: the intro and the live model, stacked on a phone and side by side when there is width. The longer words are in an "About" popover.
 - Side gutters grow to clear the camera cut-out when a phone is on its side.
-- The lesson list is opened from the top bar at every width: a full sheet on a phone, a centred panel on larger screens.
+- The top bar has two tabs beside the wordmark, Course and Papers. They are links; the one for the section you are in is lilac. Papers pages show the wordmark, the tabs and the theme button only: the lesson count, the progress strip and the lesson list belong to the course. Below 500px the lesson list button is an icon.
+- The list of papers is one screen: the headline, a card for each written paper and compact rows for the planned ones, stacked on a phone and side by side when there is width.
+- The lesson list is opened from the top bar on course pages, at every width: a full sheet on a phone, a centred panel on larger screens.
 - The strip under the top bar has one segment per lesson: filled when done, yellow for the one you are on. The pager's dots do the same for the steps of this lesson.
 - Without JavaScript there are no steps: each page is one article that scrolls.
 

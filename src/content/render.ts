@@ -39,6 +39,8 @@ export interface PageOut {
   /** plain text, 200 characters at most */
   description: string;
   type: 'website' | 'article';
+  /** which tab of the top bar the page belongs to */
+  section: 'course' | 'papers';
   /** the one view of this page */
   view: string;
 }
@@ -52,6 +54,8 @@ export interface Rendered {
     /** one tick per lesson in the top bar */
     segs: string;
     icons: typeof ICON;
+    /** there is a list of papers, so the top bar has its two tabs */
+    papers: boolean;
   };
   pages: PageOut[];
 }
@@ -107,6 +111,9 @@ export function renderCourse(course: Course): Rendered {
       .join('\n');
   const two = (n: number): string => String(n).padStart(2, '0');
   const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+  const pillText = (l: Lesson): string => `Lesson ${l.n} · ${esc(l.title)}`;
+  const lessonOf = (id: string): Lesson => lessons.find((l) => l.id === id)!;
+  const needsOf = (p: Paper): Lesson[] => p.needs.map(lessonOf).sort((a, b) => a.n - b.n);
 
   /* ---------- blocks ---------- */
 
@@ -230,15 +237,21 @@ export function renderCourse(course: Course): Rendered {
     </section>`;
       })
       .join('');
-    const main = d.steps.filter((s) => !s.optional).length;
+    const main = d.steps.filter((s) => !s.optional);
+    // on a paper the marks are grouped by part: data-part is where a new part starts
+    const marks = main
+      .map((s, k) =>
+        d.cls.includes('paper') && k && s.kind + s.label !== main[k - 1].kind + main[k - 1].label ? '<i data-part></i>' : '<i></i>',
+      )
+      .join('');
     return `
 <section class="view ${d.cls} on" id="${d.id}" data-steps="${d.steps.length}" data-key="${d.key}" data-prev="${d.prev}" data-next="${d.next}" data-next-label="${esc(d.nextLabel)}">
   <div class="stage">${html}
   </div>
   <nav class="pager" aria-label="Steps of this page">
     <a class="pg-back btn ghost" href="${d.prev}" aria-label="Back">${ICON.back}<span>Back</span></a>
-    <span class="pg-pos" aria-hidden="true">${'<i></i>'.repeat(main)}</span>
-    <span class="pg-n" aria-live="polite">Step 1 of ${main}</span>
+    <span class="pg-pos" aria-hidden="true">${marks}</span>
+    <span class="pg-n" aria-live="polite">Step 1 of ${main.length}</span>
     <a class="pg-next btn go" href="${d.steps.length > 1 ? '#2' : d.next}">Continue</a>
   </nav>
   <noscript><p class="noscript-next"><a href="${d.next}">${esc(d.nextLabel)}</a></p></noscript>${d.extra ?? ''}
@@ -289,7 +302,8 @@ export function renderCourse(course: Course): Rendered {
   const paperView = (p: Paper): string => {
     sources = p.sources;
     try {
-      const needs = p.needs.map((id) => lessons.find((l) => l.id === id)!);
+      const needs = needsOf(p);
+      const steps = toPaperSteps(p);
       const popovers = Object.entries(p.sources)
         .map(
           ([name, src]) => `
@@ -309,14 +323,14 @@ export function renderCourse(course: Course): Rendered {
         lead: p.lead,
         where: `<div class="where">
         <p class="where-t">Paper <span><a href="${esc(p.paper.url)}" target="_blank" rel="noopener">${inline(p.title)}</a>. ${esc(byline(p))}</span></p>
-        <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><span>${esc(lower(SECTION_TITLES[k]))}</span></li>`).join('')}</ol>
-        ${needs.length ? `<p class="needs">It helps to know: ${needs.map((l) => `<a href="${ROOT}${lessonPath(l.id)}">${esc(l.title)}</a>`).join(', ')}</p>` : ''}
+        <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><a href="#${steps.findIndex((s) => s.kind === 'body' && s.label === SECTION_TITLES[k]) + 1}">${esc(lower(SECTION_TITLES[k]))}</a></li>`).join('')}</ol>
+        ${needs.length ? `<p class="needs">Easier after ${needs.map((l) => `<a class="pill" href="${ROOT}${lessonPath(l.id)}">${pillText(l)}</a>`).join('')}</p>` : ''}
       </div>`,
         takeaway: p.takeaway,
         more: p.more,
         check: p.check,
         lesson: null,
-        steps: toPaperSteps(p),
+        steps,
         prev: ROOT + PAPERS_PATH,
         next: ROOT + PAPERS_PATH,
         nextLabel: 'All papers',
@@ -327,26 +341,42 @@ export function renderCourse(course: Course): Rendered {
     }
   };
 
-  /* ---------- the list of papers: one screen that may scroll when the list outgrows it ---------- */
+  /* ---------- the list of papers: one screen; checkPapersPage keeps it short enough ---------- */
 
-  const papersView = papersPage
-    ? `
+  const papersList = (page: NonNullable<Course['papersPage']>): string => {
+    let n = 0;
+    const b = (): string => `data-b="papers-${++n}"`;
+    return `
 <section class="view papers on" id="papers" data-key="papers">
   <div class="stage"><div class="step on" tabindex="-1" data-kind="index">
     <div class="step-text">
-      <h1>${inline(papersPage.heading)}</h1>
-      <p class="lead" data-b="papers-1">${inline(papersPage.lead)}</p>
+      <h1>${inline(page.heading)}</h1>
+      <p class="lead" ${b()}>${inline(page.lead)}</p>
+    </div>
+    <div class="shelf">
       <div class="plist">${papers
-        .map(
-          (p) =>
-            `<a href="${ROOT}${paperPath(p.id)}" data-id="papers/${p.id}"><span class="t">${inline(p.title)}</span><span class="by">${esc(byline(p))}</span><span class="s">${inline(p.subtitle)}</span><span class="d"></span></a>`,
-        )
+        .map((p) => {
+          const pills = needsOf(p)
+            .map((l) => `<span class="pill">${pillText(l)}</span>`)
+            .join('');
+          return `<a href="${ROOT}${paperPath(p.id)}" data-id="papers/${p.id}" ${b()}><span class="t">${inline(p.title)}</span><span class="by">${esc(byline(p))}</span><span class="s">${inline(p.subtitle)}</span>${pills ? `<span class="pills">${pills}</span>` : ''}<span class="d"></span></a>`;
+        })
         .join('')}</div>
-      <p><a class="lk" href="${ROOT}">Back to the course</a></p>
+      ${
+        page.planned.length
+          ? `<h2 class="shelf-h">Planned next</h2>
+      <ul class="planned">${page.planned
+        .map((x) => {
+          const l = lessonOf(x.lesson);
+          return `<li ${b()}><span class="y">${x.year}</span><span class="t">${esc(x.name)}</span><span class="pill quiet" title="${esc(l.title)}">Lesson ${l.n}</span></li>`;
+        })
+        .join('')}</ul>`
+          : ''
+      }
     </div>
   </div></div>
-</section>`
-    : '';
+</section>`;
+  };
 
   /* ---------- the lesson list ---------- */
 
@@ -354,7 +384,7 @@ export function renderCourse(course: Course): Rendered {
     `<a href="${ROOT}${lessonPath(l.id)}" data-id="${l.id}"><span class="n">${two(l.n)}</span><span class="t">${esc(l.title)}</span><span class="d"></span></a>`;
 
   const toc = `
-<div class="toc-top"><b>${inline(home.journey.heading)}</b><span class="toc-links"><a class="toc-home" href="${ROOT}">Start page</a>${papersPage ? `<a class="toc-home" href="${ROOT}${PAPERS_PATH}">${esc(papersPage.title)}</a>` : ''}</span><button class="toc-close" type="button" aria-label="Close the lesson list">${ICON.close}</button></div>
+<div class="toc-top"><b>${inline(home.journey.heading)}</b><a class="toc-home" href="${ROOT}">Start page</a><button class="toc-close" type="button" aria-label="Close the lesson list">${ICON.close}</button></div>
 ${meta.parts
   .map(
     (p, pi) =>
@@ -402,13 +432,22 @@ ${meta.parts
 
   const site = meta.title;
   const pages: PageOut[] = [
-    { path: '', title: site, name: site, description: plain(inline(meta.description), 320), type: 'website', view: homeView },
+    {
+      path: '',
+      title: site,
+      name: site,
+      description: plain(inline(meta.description), 320),
+      type: 'website',
+      section: 'course',
+      view: homeView,
+    },
     ...lessons.map((l, i): PageOut => ({
       path: lessonPath(l.id),
       title: `${l.n}. ${l.title} · ${site}`,
       name: `${l.title}: ${lower(l.subtitle)}`,
       description: plain(inline(l.lead)),
       type: 'article',
+      section: 'course',
       view: lessonView(l, i),
     })),
     ...(papersPage
@@ -419,7 +458,8 @@ ${meta.parts
             name: papersPage.title,
             description: plain(inline(papersPage.lead)),
             type: 'website' as const,
-            view: papersView,
+            section: 'papers' as const,
+            view: papersList(papersPage),
           },
         ]
       : []),
@@ -429,10 +469,11 @@ ${meta.parts
       name: `${p.title}, explained`,
       description: plain(inline(p.lead)),
       type: 'article',
+      section: 'papers',
       view: paperView(p),
     })),
   ];
-  return { shared: { site, toc, segs: lessons.map(() => '<i></i>').join(''), icons: ICON }, pages };
+  return { shared: { site, toc, segs: lessons.map(() => '<i></i>').join(''), icons: ICON, papers: !!papersPage }, pages };
 }
 
 /**
@@ -458,7 +499,14 @@ export function fillPage(shell: string, r: Rendered, page: PageOut, siteUrl = ''
         ]
       : []),
   ].join('\n    ');
+  // the tab of the page's section is marked; it is the page itself only on the start page and the list
+  const tab = (section: PageOut['section'], path: string, label: string): string =>
+    `<a href="${ROOT}${path}"${section === page.section ? ` aria-current="${page.path === path ? 'page' : 'true'}"` : ''}>${label}</a>`;
   const slots: Record<string, string> = {
+    section: page.section,
+    tabs: r.shared.papers
+      ? `<nav class="tabs" aria-label="Sections">${tab('course', '', 'Course')}${tab('papers', PAPERS_PATH, 'Papers')}</nav>`
+      : '',
     title: esc(page.title),
     description: esc(page.description),
     head,

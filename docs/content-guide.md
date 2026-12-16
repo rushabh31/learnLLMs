@@ -137,7 +137,16 @@ YAML has two habits worth knowing. Text that contains a colon followed by a spac
 
 ## Papers
 
-A paper explainer is one folder in `content/papers/`. The folder name is the paper's id and its web address: `content/papers/my-paper/` is read at `/papers/my-paper/`. Every folder with a `paper.yaml` is a paper, so there is no list to add it to. The list page sorts them by year, then title; `papers.yaml` holds only its `title`, `heading` and `lead`.
+A paper explainer is one folder in `content/papers/`. The folder name is the paper's id and its web address: `content/papers/my-paper/` is read at `/papers/my-paper/`. Every folder with a `paper.yaml` is a paper, so there is no list to add it to. The list page sorts them by year, then title; `papers.yaml` holds its `title`, `heading` and `lead`, and the papers that are planned but not written.
+
+### Planned papers
+
+```yaml
+planned:
+  - { name: LoRA, year: 2021, url: 'https://arxiv.org/abs/2106.09685', lesson: finetune }
+```
+
+Each entry is one row under "Planned next", sorted by year. `name` is the short name people use, `year` is the year of the first arXiv version, `url` is where you checked both (it is not shown) and `lesson` is the id of the lesson it goes with. `planned` can be left out. The check refuses an unknown lesson, an entry for a paper that is already written, and more than fits one screen (`5 × papers + planned` is at most 11). When you write a planned paper, remove its row.
 
 What goes in each part, how to source it and which figures to draw is in `docs/brand.md`, "Papers". This section is how the file works.
 

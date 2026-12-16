@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
-import { checkPaper, loadCourse, visualNames } from '../../src/content/load';
+import { checkPaper, checkPapersPage, loadCourse, visualNames } from '../../src/content/load';
 import { fillPage, plain, renderCourse } from '../../src/content/render';
-import { lessonSchema } from '../../src/content/schema';
+import { lessonSchema, papersSchema } from '../../src/content/schema';
 
 const { course, issues } = loadCourse(process.cwd());
 
@@ -122,6 +122,35 @@ describe('the rules for a paper file', () => {
   it('reports nothing for the shipped paper', () => {
     const raw: unknown = parseYaml(readFileSync('content/papers/attention-is-all-you-need/paper.yaml', 'utf8'));
     expect(checkPaper(raw, course!.visuals, new Set(course!.lessons.map((l) => l.id))).problems).toEqual([]);
+  });
+});
+
+describe('the rules for the list of papers', () => {
+  const row = (lesson: string) => ({ name: 'A', year: 2020, url: 'https://example.org/a', lesson });
+  const paper = (url: string) => ({ paper: { ...course!.papers[0].paper, url } });
+  const problems = (planned: unknown[], urls: string[]) =>
+    checkPapersPage(papersSchema.parse({ title: 'T', heading: 'H', lead: 'L', planned }), urls.map(paper), new Set(['tokens'])).map(
+      (p) => p.message,
+    );
+
+  it('reports a planned entry with an unknown lesson', () => {
+    expect(problems([row('nope')], [])).toEqual(['planned.0.lesson: there is no lesson "nope"']);
+  });
+
+  it('reports a planned entry for a paper that is written', () => {
+    expect(problems([row('tokens')], ['https://example.org/a'])).toEqual(['planned.0: this paper is written: remove it from planned']);
+  });
+
+  it('reports a list that no longer fits one screen', () => {
+    expect(problems(Array(6).fill(row('tokens')), ['https://example.org/p'])).toEqual([]);
+    expect(problems(Array(7).fill(row('tokens')), ['https://example.org/p'])).toEqual([
+      'the list of papers no longer fits one screen (1 papers, 7 planned): remove planned entries. From three papers on, the list needs pages, which are not built yet',
+    ]);
+  });
+
+  it('reports nothing for the shipped list', () => {
+    const data = papersSchema.parse(parseYaml(readFileSync('content/papers/papers.yaml', 'utf8')));
+    expect(checkPapersPage(data, course!.papers, new Set(course!.lessons.map((l) => l.id)))).toEqual([]);
   });
 });
 

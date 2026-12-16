@@ -160,20 +160,80 @@ html:not(.js) .bar {
     display: block;
   }
 }
-/* leaves room for "16 of 16 done" at 460px */
-@media (max-width: 559px) {
-  .bar {
-    gap: 8px;
-  }
+/* Course and Papers: two links beside the wordmark. The pill is as high as the buttons. */
+.tabs {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  margin-left: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
 }
-/* on a phone the progress strip and the lesson's first step already say where you are */
-@media (max-width: 459px) {
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1;
+  color: var(--ink2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+.tabs a:hover {
+  color: var(--ink);
+}
+.tabs a[aria-current] {
+  background: var(--lav);
+  color: var(--ink);
+}
+/* below 660px there is no room for "Lesson 16 of 16"; the progress strip and the first step say where you are */
+@media (max-width: 659px) {
   .bar-mid {
     display: none;
   }
   .icon-btn {
     margin-left: auto;
   }
+}
+@media (max-width: 499px) {
+  .bar {
+    gap: 6px;
+  }
+  .tabs {
+    margin-left: 0;
+  }
+  .tabs a {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+  .menu-btn {
+    width: 38px;
+    padding: 0;
+  }
+  .menu-btn span {
+    display: none;
+  }
+}
+@media (max-width: 379px) {
+  .bar {
+    gap: 4px;
+  }
+  .tabs a {
+    padding: 0 6px;
+  }
+}
+/* the lesson count, the ticks and the lesson list are about the course */
+[data-section='papers'] :is(.menu-btn, .bar-mid, .segs) {
+  display: none;
+}
+[data-section='papers'] .icon-btn {
+  margin-left: auto;
 }
 /* one tick per lesson, along the bottom edge of the bar */
 .segs {
@@ -1251,29 +1311,61 @@ html:not(.js) .home .step-fig {
 }
 
 /* ---------- papers ---------- */
-.toc-links {
-  display: flex;
+/* the list of papers: one screen, never scrolled; checkPapersPage in load.ts limits how much it may hold */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--lav);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+a.pill {
+  min-height: 28px;
+}
+.pill.quiet {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink2);
+  font-weight: 500;
+}
+.js .papers .step.on {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
   gap: 16px;
 }
-.toc-links a {
-  white-space: nowrap;
+.papers h1 {
+  font-size: clamp(30px, 8cqi, 56px);
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
-@media (max-width: 559px) {
-  .toc-links {
-    flex-direction: column;
-    gap: 0;
-  }
+.papers .lead {
+  font-size: 17px;
+  line-height: 1.5;
+  max-width: 34em;
 }
-/* the list of papers: one screen; the list itself scrolls once it outgrows the screen */
-.js .papers .step-text {
-  display: flex;
-  flex-direction: column;
+.papers .step-text > h1 + .lead {
+  margin-top: 12px;
+}
+.shelf {
+  min-width: 0;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+html:not(.js) .shelf {
+  margin-top: 18px;
 }
 .plist {
   display: grid;
   gap: 8px;
-  margin-top: 18px;
-  min-height: 0;
 }
 .plist a {
   display: grid;
@@ -1294,6 +1386,14 @@ html:not(.js) .home .step-fig {
 .plist .t {
   font: 500 20px/1.2 var(--display);
   letter-spacing: -0.01em;
+  color: var(--deep);
+}
+.plist .pills {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
 }
 .plist .by,
 .plist .s {
@@ -1304,7 +1404,7 @@ html:not(.js) .home .step-fig {
 }
 .plist .d {
   grid-column: 2;
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 4;
   position: relative;
   width: 16px;
   height: 16px;
@@ -1326,19 +1426,99 @@ html:not(.js) .home .step-fig {
   border-width: 0 2px 2px 0;
   transform: rotate(40deg);
 }
-.papers .plist + p {
+.shelf-h {
   margin-top: 14px;
+  font: 600 13.5px/1.3 var(--body);
+  color: var(--ink2);
 }
-.papers .lk {
-  display: inline-flex;
+.planned {
+  margin-top: 4px;
+}
+/* a dashed line: not there yet */
+.planned li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
   align-items: center;
+  min-height: 32px;
+  border-top: 1px dashed var(--line);
+  font-size: 14.5px;
+  line-height: 1.2;
+  color: var(--ink2);
 }
-/* the first screen of a paper: what it is, who wrote it, and which lessons help */
-.where-t a,
-.needs a {
+.planned li:first-child {
+  border-top: 0;
+}
+.planned .y {
+  font: 500 13px/1 var(--mono);
+  color: var(--ink3);
+}
+@container stage (min-width: 680px) {
+  .js .papers .step.on {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+  }
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  .js .papers .step.on {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 22px;
+  }
+}
+@container stage (min-width: 960px) {
+  .js .papers .step.on {
+    gap: 52px;
+  }
+}
+@container stage (max-height: 440px) {
+  .js .papers h1 {
+    font-size: 28px;
+  }
+  .js .papers .lead {
+    font-size: 15.5px;
+  }
+  .planned li {
+    min-height: 28px;
+  }
+  .shelf-h {
+    margin-top: 10px;
+  }
+}
+/* the first screen of a paper: what it is, who wrote it, its parts, and which lessons help */
+.where-t a {
   display: inline-block;
   padding-block: 5px;
   color: var(--deep);
+}
+.paper .map li a {
+  padding: 7px 0;
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+/* one segment per step, grouped by part */
+.paper .pg-pos {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.paper .pg-pos i {
+  flex: 0 1 7px;
+  min-width: 3px;
+  width: auto;
+}
+.paper .pg-pos i.on {
+  flex: 0 0 16px;
+}
+.paper .pg-pos i[data-part] {
+  margin-left: 5px;
+}
+@media (max-width: 379px) {
+  .paper .pg-pos i[data-part] {
+    margin-left: 3px;
+  }
 }
 /* six parts wrap on a phone, where a dash would be left hanging at the end of a line */
 @media (max-width: 559px) {
@@ -1350,10 +1530,16 @@ html:not(.js) .home .step-fig {
   }
 }
 .needs {
-  margin-top: 4px;
   font-size: 13.5px;
   line-height: 1.3;
   color: var(--ink2);
+}
+.paper .needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
 }
 /* a source: a small label after a claim that opens the paper's own words */
 .src {

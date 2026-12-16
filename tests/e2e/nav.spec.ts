@@ -188,6 +188,53 @@ test('a source chip opens the paper’s own words, inside the screen, and Escape
   await expect(chip).toBeFocused();
 });
 
+test.describe('the top bar and the papers', () => {
+  test.skip(!course.papersPage || !course.papers.length, 'no papers');
+  const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name });
+
+  test('the Papers tab opens the list, and is the current one there', async ({ page }) => {
+    await open(page, L);
+    await expect(tab(page, 'Course')).toHaveAttribute('aria-current', 'true');
+    await tab(page, 'Papers').click();
+    await open(page, 'papers');
+    expect(new URL(page.url()).pathname).toBe('/papers/');
+    await expect(tab(page, 'Papers')).toHaveAttribute('aria-current', 'page');
+    for (const sel of ['#menu-btn', '#bar-mid', '#segs']) await expect(page.locator(sel)).toBeHidden();
+  });
+
+  test('from a paper, the Course tab opens the start page', async ({ page }) => {
+    await open(page, course.papers[0].id);
+    for (const sel of ['#menu-btn', '#bar-mid', '#segs']) await expect(page.locator(sel)).toBeHidden();
+    await tab(page, 'Course').click();
+    await page.locator('#home.on').waitFor();
+    expect(new URL(page.url()).pathname).toBe('/');
+  });
+
+  test('a part named on a paper’s first screen opens that part', async ({ page }) => {
+    const id = course.papers[0].id;
+    await open(page, id);
+    const link = page.locator(`#${id} .map a`, { hasText: 'see it work' });
+    const to = await link.getAttribute('href');
+    await link.click();
+    await expect.poll(() => screenKey(page)).toBe(`#${id}/${to!.slice(1)} text`);
+    await expect(page.locator(`#${id} .step.on .opt`)).toHaveText('See it work');
+    expect(new URL(page.url()).hash).toBe(to);
+  });
+
+  test('the bar fits a 360px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, L);
+    const over = await page.locator('.bar').evaluate((bar) => ({
+      scroll: bar.scrollWidth - bar.clientWidth,
+      menu:
+        document.querySelector('#menu-btn')!.getBoundingClientRect().right -
+        (bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight)),
+    }));
+    expect(over.scroll).toBeLessThanOrEqual(0);
+    expect(over.menu).toBeLessThanOrEqual(0.5);
+  });
+});
+
 test('a step number past the end shows the last step', async ({ page }) => {
   await page.goto(url(`${L}/999`));
   await settle(page);
@@ -327,6 +374,13 @@ test.describe('without JavaScript', () => {
     await expect(page.locator(`#${L} .pager`)).toBeHidden();
     const after = course.lessons[course.lessons.findIndex((l) => l.id === L) + 1];
     await expect(page.locator(`#${L} .noscript-next a`)).toHaveAttribute('href', `../../lessons/${after.id}/`);
+  });
+
+  test('both tabs are links on a lesson and on a paper', async ({ page }) => {
+    for (const id of [L, ...course.papers.slice(0, 1).map((p) => p.id)]) {
+      await page.goto(url(id));
+      for (const name of ['Course', 'Papers']) await expect(page.locator('.tabs').getByRole('link', { name })).toBeVisible();
+    }
   });
 
   test('a paper is one long article with all its words', async ({ page }) => {

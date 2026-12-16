@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-root="%root%">
+<html lang="en" data-root="%root%" data-section="<!-- course:section -->">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -27,12 +27,13 @@
         ><span>learn<em>LLMs</em></span
         ><span class="caret" aria-hidden="true"></span
       ></a>
+      <!-- course:tabs -->
       <span class="bar-mid" id="bar-mid"></span>
       <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch between light and dark">
         <span class="i-sun"><!-- course:icon:sun --></span><span class="i-moon"><!-- course:icon:moon --></span>
       </button>
-      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="toc">
-        <!-- course:icon:menu -->Lessons
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Lessons" aria-expanded="false" aria-controls="toc">
+        <!-- course:icon:menu --><span>Lessons</span>
       </button>
       <div class="segs" id="segs" aria-hidden="true"><!-- course:segs --></div>
     </header>

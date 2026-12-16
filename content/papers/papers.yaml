@@ -3,6 +3,15 @@
 
 title: Papers, explained
 heading: Research papers, ==one idea at a time==
-lead: Each page takes one research paper and walks through it the way the lessons do. What was the question,
-  what was the idea, and what did they find. You can touch the idea, and every claim points to the place in
-  the paper where it is made.
+lead: One paper per page, in the voice of the lessons. You touch the idea, and every claim points to its place
+  in the paper.
+
+# Papers that are not written yet, at most as many as the content check allows. The year is that of the first
+# arXiv version; the address is the record of that check and is not shown.
+planned:
+  - { name: Word vectors (word2vec), year: 2013, url: 'https://arxiv.org/abs/1301.3781', lesson: vectors }
+  - { name: Adam, year: 2014, url: 'https://arxiv.org/abs/1412.6980', lesson: learn }
+  - { name: Subword units (BPE), year: 2015, url: 'https://arxiv.org/abs/1508.07909', lesson: tokens }
+  - { name: Vision Transformer, year: 2020, url: 'https://arxiv.org/abs/2010.11929', lesson: see }
+  - { name: LoRA, year: 2021, url: 'https://arxiv.org/abs/2106.09685', lesson: finetune }
+  - { name: InstructGPT, year: 2022, url: 'https://arxiv.org/abs/2203.02155', lesson: prefer }

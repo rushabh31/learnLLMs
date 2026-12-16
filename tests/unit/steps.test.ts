@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadCourse, type Lesson } from '../../src/content/load';
-import { renderCourse } from '../../src/content/render';
-import type { Block } from '../../src/content/schema';
-import { toSteps, type Step } from '../../src/content/steps';
+import { fillPage, renderCourse } from '../../src/content/render';
+import { SECTIONS, SECTION_TITLES, type Block } from '../../src/content/schema';
+import { toPaperSteps, toSteps, type Step } from '../../src/content/steps';
 
 const text = (n: number): Block => ({ type: 'text', md: 'x'.repeat(n) });
 const heading: Block = { type: 'heading', md: 'H' };
@@ -111,9 +111,54 @@ describe('toSteps', () => {
 
 describe('the rendered steps', () => {
   const real = loadCourse(process.cwd()).course!;
-  const html = renderCourse(real)
-    .pages.map((p) => p.view)
-    .join('');
+  const rendered = renderCourse(real);
+  const html = rendered.pages.map((p) => p.view).join('');
+  const viewOf = (path: string): string => rendered.pages.find((p) => p.path === path)!.view;
+
+  it('marks the tab of the section on every page, and only that one', () => {
+    for (const page of rendered.pages) {
+      const out = fillPage('<!-- course:section -->|<!-- course:tabs -->', rendered, page);
+      const section = page.path.startsWith('papers/') ? 'papers' : 'course';
+      expect(out.split('|')[0], page.path).toBe(section);
+      const marked = [...out.matchAll(/aria-current="(\w+)">(\w+)</g)].map((m) => `${m[2]} ${m[1]}`);
+      const label = section === 'papers' ? 'Papers' : 'Course';
+      expect(marked, page.path).toEqual([`${label} ${page.path === '' || page.path === 'papers/' ? 'page' : 'true'}`]);
+    }
+  });
+
+  it('links each part on the first screen of a paper to the first step of that part', () => {
+    for (const p of real.papers) {
+      const steps = toPaperSteps(p);
+      const map = /<ol class="map"[^>]*>(.*?)<\/ol>/.exec(viewOf(`papers/${p.id}/`))![1];
+      const links = [...map.matchAll(/href="#(\d+)"/g)].map((m) => Number(m[1]));
+      expect(links).toHaveLength(SECTIONS.length);
+      SECTIONS.forEach((k, i) => {
+        const at = links[i] - 1;
+        expect(steps[at].label, k).toBe(SECTION_TITLES[k]);
+        expect(
+          steps
+            .slice(0, at)
+            .filter((x) => !x.optional)
+            .at(-1)!.label,
+          k,
+        ).not.toBe(SECTION_TITLES[k]);
+      });
+    }
+  });
+
+  it('groups the pager marks of a paper by part, and leaves a lesson’s alone', () => {
+    // six parts, the summary and the question each start a group
+    for (const p of real.papers) expect(viewOf(`papers/${p.id}/`).match(/<i data-part><\/i>/g), p.id).toHaveLength(8);
+    for (const l of real.lessons) expect(viewOf(`lessons/${l.id}/`)).not.toContain('data-part');
+  });
+
+  it('gives each planned paper the number of its lesson', () => {
+    const rows = [...viewOf('papers/').matchAll(/<span class="t">([^<]+)<\/span><span class="pill quiet"[^>]*>([^<]+)</g)];
+    expect(rows.map((m) => [m[1], m[2]])).toEqual(
+      real.papersPage!.planned.map((x) => [x.name, `Lesson ${real.lessons.find((l) => l.id === x.lesson)!.n}`]),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+  });
 
   it('writes every block of every lesson exactly once', () => {
     for (const l of real.lessons) {

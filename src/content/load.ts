@@ -163,6 +163,22 @@ export function checkPaper(
   return { data, problems };
 }
 
+/** What can be wrong with papers.yaml once it has the right shape, given the written papers and the lessons. */
+export function checkPapersPage(data: PapersFile, papers: readonly Pick<PaperFile, 'paper'>[], lessonIds: ReadonlySet<string>): Problem[] {
+  const problems: Problem[] = [];
+  const error = (message: string): void => void problems.push({ level: 'error', message });
+  data.planned.forEach((x, i) => {
+    if (!lessonIds.has(x.lesson)) error(`planned.${i}.lesson: there is no lesson "${x.lesson}"`);
+    if (papers.some((p) => p.paper.url === x.url)) error(`planned.${i}: this paper is written: remove it from planned`);
+  });
+  // measured on a short, wide screen (678x466): a card takes the room of about five planned rows
+  if (5 * papers.length + data.planned.length > 11)
+    error(
+      `the list of papers no longer fits one screen (${papers.length} papers, ${data.planned.length} planned): remove planned entries. From three papers on, the list needs pages, which are not built yet`,
+    );
+  return problems;
+}
+
 export function loadCourse(root: string): LoadResult {
   const issues: Issue[] = [];
   const files: string[] = [];
@@ -302,6 +318,10 @@ export function loadCourse(root: string): LoadResult {
     papers.push({ ...data, id, dir: rel(join(papersDir, id)) });
   }
   papers.sort((a, b) => a.paper.year - b.paper.year || a.title.localeCompare(b.title));
+  if (papersPage) {
+    for (const p of checkPapersPage(papersPage, papers, lessonIds)) error(join(papersDir, 'papers.yaml'), p.message);
+    papersPage.planned.sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
+  }
   if (paperFolders.length && !papersPage) error(join(papersDir, 'papers.yaml'), 'needed as soon as there is a paper: title, heading, lead');
 
   // links between pages are written "#lesson-id", "#papers" or "#papers/<id>": they must lead somewhere
