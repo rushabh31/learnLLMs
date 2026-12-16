@@ -1,0 +1,103 @@
+title: "Adam: A Method for Stochastic Optimization"
+topic: Adam
+subtitle: Two running averages guide every change
+heading: How far should we change one number when the latest clue keeps changing?
+lead: Adam listens to recent slopes in two ways. One average keeps their signs. The other remembers their sizes by squaring them [[method]].
+watch: { label: Follow one learning step, visual: adam-step }
+paper:
+  authors: [Diederik P. Kingma, Jimmy Lei Ba]
+  year: 2014
+  venue: ICLR 2015
+  url: https://arxiv.org/abs/1412.6980v9
+  version: arXiv version 9, 30 January 2017
+  checked: '2026-12-16'
+needs: [learn]
+sources:
+  method:
+    where: Algorithm 1
+    summary: Adam starts two running averages at zero and updates them with the gradient and its square. It corrects both, then divides the corrected gradient average by the square root of the corrected square average plus a small guard.
+  defaults:
+    where: Algorithm 1
+    summary: The suggested step size is 0.001, the two old-average shares are 0.9 and 0.999, and the small guard is 0.00000001.
+  noise:
+    where: Section 1
+    summary: A gradient can come from a sample of the training data, so the objective and its gradient can be noisy.
+  signal:
+    where: Section 2
+    summary: The gradient average in the numerator can shrink under changing gradient signs while the average of squared gradients stays large, reducing the size of updates.
+  bias:
+    where: Section 3
+    summary: Starting the averages at zero leaves them low in magnitude at first. Dividing each by its accumulated observation weight compensates for that start.
+  sparse:
+    where: Section 6.1
+    summary: In the IMDB bag-of-words logistic regression comparison Adam and AdaGrad reduced the training objective at similar rates.
+  network:
+    where: Section 6.2
+    summary: In the deterministic multilayer MNIST comparison, Adam made faster progress than SFO by iteration and by elapsed time. The authors report that an SFO iteration took five to ten times as long.
+  network-plot:
+    where: Figure 2, row (b)
+    summary: Panel (b) compares training cost on the deterministic multilayer network trained on MNIST.
+  sparse-plot:
+    where: Figure 1
+    summary: The IMDB panel plots training negative log likelihood against passes through the entire dataset.
+  scope:
+    where: Section 6.2
+    summary: The authors state that their convex convergence analysis does not apply to this nonlinear network's training objective.
+question:
+  - heading: Which way would you move?
+  - text: Imagine a bead marks one adjustable number. To reduce a cost, move left when the cost rises to the right. Move right when it falls to the right. Now imagine your latest estimate keeps changing sign [[method]] [[noise]].
+obstacle:
+  - heading: A small batch can tell a different story
+  - text: Each set of examples supplies another estimate of the slope. A strong clue from one batch may point the opposite way from a strong clue from another [[noise]].
+idea:
+  - heading: Give the slope two paths
+  - text: In our invented walk the bead starts at 5. A slope of +2 makes a square with side 2 and four little cells. Change the sign. Which path can tell the difference? [[method]]
+  - visual: adam-step
+  - text: Adam calls the slope a gradient. Its two moving averages are the first moment and the second raw moment. The second averages squares of the slopes [[method]].
+  - text: The paper suggests an initial step size of 0.001, retention shares of 0.9 and 0.999, and a guard of 0.00000001. The walk uses a bigger step size and equal shares to make the moves easy to follow [[defaults]].
+works:
+  - heading: Put opposite clues beside each other
+  - text: Try three made-up slopes of the same size. An arrow can undo some of an earlier arrow. Both arrows still make squares of the same size [[signal]].
+  - visual: adam-history
+  - text: The squared track measures slope size through an average of squares. The calculation never subtracts the mean before squaring, as a calculation of variance would [[method]].
+found:
+  - heading: Compare training on two tasks
+  - text: Move between a movie-review classifier and a handwritten-digit network. Each comparison asks how quickly the optimiser lowered the cost on the training data [[sparse-plot]] [[network-plot]].
+  - visual: adam-results
+  - text: Sparse word counts have many zeros because most words from the vocabulary are absent from a given review. Adam kept pace with AdaGrad on this task [[sparse]].
+  - text: On the network with a deterministic cost the comparison used SFO, a method that also estimates how the slope changes. Figure 2 compares progress by training passes and clock time [[network]] [[network-plot]].
+limits:
+  - heading: Read the curves as training evidence
+  - text: The curves compare training cost for these tasks. Use them to read how quickly the optimisers reduced that cost [[sparse-plot]] [[network-plot]].
+  - text: The paper's convex analysis has assumptions the multilayer network falls outside. Its performance there is an experimental result [[scope]].
+takeaway: Follow a running average of the signed slopes. Scale the move using a second average of their squares. Correct both for the weight left over from the empty start [[method]] [[bias]].
+more:
+  - title: The maths, gently
+    hint: fill a tray and undo the empty start
+    body:
+      - heading: Why undo the empty start?
+      - text: Draw one tray for the signed slope and one for its square. Keep a share of the old tray and fill the space with the next clue. How much space still comes from the empty start? [[bias]]
+      - visual: adam-empty
+      - text: On an actual training step Adam repeats this calculation for every adjustable number. Each track can retain a different share [[method]].
+  - title: The maths, in full
+    hint: read the original recipe beside the bead walk
+    advanced: true
+    body:
+      - heading: Read the update one line at a time
+      - text: Use Back and Next in Follow one learning step to see each line with its quantities. The walk works in slope units until the signed slope is divided by a size in the same units [[method]].
+      - text: At tick one the signed slope is +2. The square has 4 cells. The old averages are both zero. Keep half of each and add half the new observation. The first moment m₁ becomes 1 slope unit. The second raw moment v₁ becomes 2 squared slope units [[method]].
+      - text: β₁ and β₂ are the shares of old material kept in each track. Read their powers as repeated retention. After one tick with both shares at one half, each tray is half filled. Divide 1 and 2 by one half to get the corrected tracks m̂₁ = 2 and v̂₁ = 4 [[bias]].
+      - text: Measure the side of the corrected square to get √v̂₁ = 2 in slope units. Add the tiny guard ε to that side, then divide the corrected signed slope m̂₁ by this guarded size. The resulting signed ratio is close to 1 [[method]].
+      - text: Multiply the ratio by the learning rate α to get about 0.1 parameter units. Subtract that amount from the starting position θ₀ = 5. The new position θ₁ is about 4.9. Run the walk with a negative slope to see why subtracting a negative moves right [[method]].
+check:
+  question: Two recent slopes are equally steep but point opposite ways. What can Adam's two tracks record?
+  options:
+    - Both tracks can shrink because the slopes have opposite signs.
+    - The signed average can shrink while the average of squares still records steep slopes.
+    - Only the square track can tell which way each slope pointed.
+  answer: 2
+  hints:
+    - Build a square from each slope. How many cells does each one have?
+    - ""
+    - Compare the squares of two equally long arrows that point opposite ways.
+  why: The signs can cancel in the signed average. Squaring removes the sign, so both slopes still add weight to the squared track [[signal]].

@@ -141,7 +141,9 @@ describe('the rendered steps', () => {
       const steps = toPaperSteps(p);
       const map = /<ol class="map"[^>]*>(.*?)<\/ol>/.exec(viewOf(`papers/${p.id}/`))![1];
       const links = [...map.matchAll(/href="#(\d+)"/g)].map((m) => Number(m[1]));
-      expect(links).toHaveLength(SECTIONS.length);
+      const maths = steps.findIndex((step) => step.optional && step.label === 'The maths, gently');
+      expect(links.slice(SECTIONS.length), p.id).toEqual(maths < 0 ? [] : [maths + 1]);
+      if (maths >= 0) expect(map).toContain(`href="#${maths + 1}">Maths</a>`);
       SECTIONS.forEach((k, i) => {
         const at = links[i] - 1;
         expect(steps[at].label, k).toBe(SECTION_TITLES[k]);
@@ -163,10 +165,11 @@ describe('the rendered steps', () => {
   });
 
   it('gives each planned paper the number of its lesson', () => {
-    const rows = [...viewOf('papers/').matchAll(/<span class="t">([^<]+)<\/span><span class="pill quiet"[^>]*>([^<]+)</g)];
-    expect(rows.map((m) => [m[1], m[2]])).toEqual(
-      real.papersPage!.planned.map((x) => [x.name, `Lesson ${real.lessons.find((l) => l.id === x.lesson)!.n}`]),
-    );
+    // Keep exercising planned entries even after every scheduled paper has shipped.
+    const planned = [{ name: 'An upcoming paper', lesson: 'tokens', year: 2018, url: 'https://example.org/paper' }];
+    const shelf = renderCourse({ ...real, papersPage: { ...real.papersPage!, planned } }).pages.find((page) => page.path === 'papers/')!;
+    const rows = [...shelf.view.matchAll(/<span class="t">([^<]+)<\/span><span class="pill quiet"[^>]*>([^<]+)</g)];
+    expect(rows.map((m) => [m[1], m[2]])).toEqual(planned.map((x) => [x.name, `Lesson ${real.lessons.find((l) => l.id === x.lesson)!.n}`]));
     expect(rows.length).toBeGreaterThan(0);
   });
 

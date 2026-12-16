@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { catPatches, flattenCatPatch, patchShape, project, transfer } from '../../content/papers/vision-transformer/maths';
+import { catPatches, flattenCatPatch, patchShape, project, rgbShape, transfer } from '../../content/papers/vision-transformer/maths';
 
 test('patch counts and dense attention entries include the class row', () => {
   expect([patchShape(32), patchShape(16), patchShape(8)]).toEqual([
@@ -43,4 +43,14 @@ test('the mosaic yields all sixteen complete row-major pixel rows', () => {
   expect(flattened[catPatches.ear]).toBe('1011');
   expect(flattened[catPatches.eye]).toBe('1112');
   expect(flattened[catPatches.ground]).toBe('0000');
+});
+
+test('smaller patches make shorter inputs but more encoder rows', () => {
+  expect([rgbShape(32), rgbShape(16), rgbShape(8)].map(({ flattened, rows, width }) => [flattened, rows, width])).toEqual([
+    [3072, 50, 768],
+    [768, 197, 768],
+    [192, 785, 768],
+  ]);
+  expect(project([1, 1, 1, 0]).map(({ sum }) => sum)).toEqual([1, 1]);
+  expect(project([0, 0, 1, 1]).map(({ sum }) => sum)).toEqual([-2, 0]);
 });

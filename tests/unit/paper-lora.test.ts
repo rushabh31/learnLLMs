@@ -13,6 +13,10 @@ describe('LoRA explainer', () => {
         [-1, 1],
       ],
     });
+    expect(project(-2)).toMatchObject({ update: [8, -4], split: [10, -6] });
+    expect(project(2)).toMatchObject({ update: [0, 0], split: [2, 2] });
+    expect(project(3)).toMatchObject({ update: [-2, 1], split: [0, 4] });
+    expect(project(4)).toMatchObject({ update: [-4, 2], split: [-2, 6] });
     for (let second = -2; second <= 4; second++) {
       const { split, folded } = project(second);
       expect(split).toEqual(folded);

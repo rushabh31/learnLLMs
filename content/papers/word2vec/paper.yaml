@@ -1,0 +1,81 @@
+title: Efficient Estimation of Word Representations in Vector Space
+subtitle: Two ways to learn word vectors from nearby text
+topic: Word2Vec
+heading: Can a missing word teach us about its neighbours?
+lead: Hide “sat” in “the cat sat on the mat”. What clues do “cat” and “on” give you? Now try turning that puzzle around [[tasks]].
+watch: { label: Watch the words teach each other, visual: word2vec-window }
+paper:
+  authors: [Tomas Mikolov, Kai Chen, Greg Corrado, Jeffrey Dean]
+  year: 2013
+  venue: ICLR 2013 Workshop
+  url: https://arxiv.org/abs/1301.3781v3
+  version: arXiv version 3, 7 September 2013
+  checked: '2026-12-16'
+needs: [vectors]
+sources:
+  cost:
+    where: Section 3
+    summary: The authors remove a costly hidden layer to make it practical to learn word vectors from more text.
+  tasks:
+    where: Figure 1
+    summary: CBOW averages the neighbours to predict the centre. Skip-gram takes the centre as input and predicts individual neighbours.
+  sample:
+    where: Section 3.2
+    summary: Skip-gram samples the window radius. Nearby words qualify for more draws than distant words.
+  test:
+    where: Section 4.1
+    summary: Transfer the difference between two word vectors to a third. Exclude the input words and pick the candidate with the smallest cosine distance. The exact single-word reference answer is required.
+  results:
+    where: Table 3
+    summary: With the same training data and 640 numbers per word, CBOW scores 24% on meaning and 64% on grammar. Skip-gram scores 55% and 59%.
+question:
+  - heading: Where could the numbers come from?
+  - text: A [vector](#vectors) gives each word an ordered list of numbers. You could assign those numbers by hand, but the paper asks what a model can learn from the words already around it [[tasks]].
+obstacle:
+  - heading: The practice examples are everywhere
+  - text: Earlier neural models took more computation for each example. The authors tried a simpler design so they could practise on more text [[cost]].
+idea:
+  - heading: Use the sentence as its own answer key
+  - text: Keep the answer hidden while the neighbours supply clues. Then compare the predicted word to the answer already in the text. Skip-gram turns the task around [[tasks]].
+  - visual: word2vec-window
+  - text: The same sentence gives two training pairs at radius one. Widen the skip-gram window to get four pairs, including both occurrences of “the”. A shorter sampled radius brings distant words in less often [[sample]].
+works:
+  - heading: Share out the clues
+  - text: CBOW stands for Continuous Bag-of-Words. Each word supplies its row of numbers. Put the first entries in one lane and the second in another. Share each total among the same number of trays as context positions [[tasks]].
+  - visual: word2vec-average
+  - text: The invented first entries are 4 and 0. Their total, 4, divided across two places gives 2 per place. Swap the order and both averages stay put. The row is a learned list and the individual lanes in this drawing have no assigned meanings [[tasks]].
+found:
+  - heading: Which relationships improved?
+  - text: The authors used the same training data and 640 numbers per word. Look at meaning and grammar separately [[results]].
+  - visual: word2vec-evidence
+  - text: Skip-gram leads on meaning and CBOW leads on grammar in this table. The paper gives another column for a separate Microsoft Research test. The ruler shows percentages, with the full width representing every question in the relevant test category [[results]].
+limits:
+  - heading: The answer has to match
+  - text: The test takes one word per answer and counts a synonym as a miss if it differs from the reference. Multi-word answers such as “New York” are outside the test [[test]].
+takeaway: Predicting words from nearby words gives the model practice that shapes the numbers in each word’s vector.
+more:
+  - title: The maths, gently
+    hint: move an arrow from one word to another
+    body:
+      - heading: What is to “small” as “biggest” is to “big”?
+      - text: Put “big” one square up and “biggest” three squares up. The gap is two squares. Start that same arrow at “small”. The invention here is the little map. The paper uses vectors learned from text [[test]].
+      - visual: word2vec-arrow
+      - text: Follow rays from zero to compare directions. A word on the same ray matches perfectly in direction, even at a different distance from zero [[test]].
+  - title: The maths, in full
+    hint: calculate the match one operation at a time
+    advanced: true
+    body:
+      - heading: Compare the direction of two lists
+      - text: First move the gap arrow from “small” to find the landing point. For cosine, start both rays at zero. Call the ray to the landing point a and the ray to the candidate b. The x entry counts squares right. The y entry counts squares up. Multiply matching entries and add the products. Divide by the product of both arrow lengths. This gives cosine similarity. For nonzero arrows, the paper’s closest cosine distance picks the highest similarity [[test]].
+      - heading: Check the direction score
+      - text: Step through each product and length in “Move an arrow to a new word”.
+      - text: For the default landing point and “smallest”, the two matching products are 6 and 6, so their sum is 12. The length product is also 12. Dividing gives 1, a perfect match in direction [[test]].
+check:
+  question: A CBOW example shows “dogs often bark loudly”. Hold “bark” out as the answer. What happens if the same neighbours enter the shared tray in reverse order?
+  options: [The average stays the same, The average changes, The centre word becomes the input]
+  answer: 1
+  hints:
+    - ""
+    - Look at what gets added in each lane before you share it out.
+    - Which model uses the centre as its input?
+  why: Each neighbour contributes the same row once. The order of adding the entries cannot change their average.

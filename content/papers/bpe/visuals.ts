@@ -1,6 +1,6 @@
 import { h, set, UI } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
-import { end, matches, measured, read, train, type Pair, type Rule } from './model';
+import { contributions, end, join, matches, measured, read, train, type Pair, type Rule } from './model';
 import './figures.css';
 
 const wording = ([a, b]: Pair): string => `${a} + ${b}`;
@@ -18,10 +18,7 @@ const row = (tiles: string[], pair?: Pair, arrivals?: Pair): HTMLElement =>
           ].join(' '),
           'aria-label': tile.includes(end) ? tile.replace(end, ' word end').trim() : null,
         },
-        tile,
-        UI.motion() && arrivals?.join('') === tile
-          ? h('span.bpe-ghost', { 'aria-hidden': 'true' }, h('span', arrivals[0]), h('span', arrivals[1]))
-          : null,
+        UI.motion() && arrivals?.join('') === tile ? arrivals.map((part) => h('span.bpe-join-part', part)) : tile,
       ),
     ),
   );
@@ -122,6 +119,8 @@ function guide(host: HTMLElement, last: number, paint: (step: number, advance: b
 
 function build(host: HTMLElement): void {
   const f = UI.fig(host, { tag: 'sketch', do: 'Join letters and the word end ▮' });
+  const mathStep = host.closest('.view')?.querySelector('[data-fig="bpe-tally"]')?.closest<HTMLElement>('[data-step]')?.dataset.step;
+  const mathLink = mathStep ? ` <a href="#${mathStep}">Work a tally</a>.` : '';
   let lesson = train(2);
   let selected = 0;
   let step = 0;
@@ -152,7 +151,7 @@ function build(host: HTMLElement): void {
         h('div.bpe-tallies.depth-full', ...candidates.map(({ pair, count }) => h('span', `${wording(pair)} · ${count}`))),
       );
       f.say({
-        idea: `Next joins <b>${wording(winner.pair)}</b>, the pair found most often.`,
+        idea: `Next joins <b>${wording(winner.pair)}</b>, the most frequent pair.${mathLink}`,
         closer: `Take each outlined pair once per copy of its word. The winner appears <b>${winner.count}</b> times.`,
         full: 'First seen wins ties.',
       });
@@ -214,7 +213,7 @@ function apply(host: HTMLElement): void {
     set(
       tray,
       rail(fixed, step - 1),
-      h('div.bpe-row', h('b', word), row(current, undefined, advance && changed ? applied : undefined)),
+      h('div.bpe-row', h('b', word), row(current, fixed[step]?.pair, advance && changed ? applied : undefined)),
       h(
         'div.depth-closer',
         'Whole-word slot: ',
@@ -272,8 +271,18 @@ function results(host: HTMLElement): void {
         return h('div.bpe-plot-row', h('div', i === 0 ? 'WDict' : 'BPE-J90k', h('b', n.toFixed(1))), h('div.bpe-track', line));
       }),
       h('div.bpe-scale', h('span', '0'), h('span', '100')),
-      h('strong.depth-closer', `${delta > 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)} points · BPE vs WDict`),
-      h('div.depth-full', sample, h('div', 'English → German · newstest2015 · 8-model ensembles')),
+      h(
+        'div.bpe-gap.depth-closer',
+        { 'aria-hidden': 'true' },
+        h('span', { style: { left: `${Math.min(...values)}%`, width: `${Math.abs(delta)}%` } }),
+      ),
+      h('strong.depth-closer', `${delta > 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)} ${mode === 'bleu' ? 'BLEU' : 'percentage points'}`),
+      h(
+        'div.depth-full',
+        `${values[1].toFixed(1)} − ${values[0].toFixed(1)} = ${delta.toFixed(1).replace('-', '−')}`,
+        h('div', sample),
+        h('div', 'English → German · newstest2015'),
+      ),
     );
     const action =
       mode === 'bleu'
@@ -310,18 +319,22 @@ function budget(host: HTMLElement): void {
     const held = read('catnap', rules.slice(0, step)).at(-1)!;
     set(
       box,
-      h('div.bpe-row', h('b', 'Before ×5'), row(frames[0].rows[0].tiles)),
-      h('div.bpe-row', h('b', 'After ×5'), row(frames[step].rows[0].tiles, undefined, rules[step - 1]?.pair)),
+      ...frames[step].rows.map(({ word, count, tiles }, i) =>
+        h(
+          'div.bpe-budget-row',
+          h('b', `${word} ×${count}`),
+          row(tiles, undefined, rules[step - 1]?.pair),
+          h('span.depth-closer', `${frames[0].rows[i].tiles.length} → ${tiles.length}`),
+        ),
+      ),
       h('strong', `${frames[0].total} → ${frames[step].total} tiles in corpus`),
       h(
         'div.depth-closer',
-        ...frames
-          .slice(0, step + 1)
-          .map(({ total }, i) => h('div', i ? `Join ${i}: ${total} tiles (−${frames[i - 1].total - total})` : `Start: ${total} tiles`)),
+        step === 0 ? 'Count each row’s tiles.' : `Last join saved ${frames[step - 1].total - frames[step].total} tiles.`,
       ),
       h(
         'div.depth-full',
-        `Corpus = ${frames[step].rows.map(({ count, tiles }) => `${count}×${tiles.length}`).join(' + ')}`,
+        `${frames[step].rows.map(({ count, tiles }) => `${count}×${tiles.length}`).join(' + ')} = ${frames[step].total}`,
         h('div.bpe-row', h('b', 'catnap'), row(held)),
       ),
     );
@@ -336,9 +349,94 @@ function budget(host: HTMLElement): void {
   draw(0);
 }
 
+function tally(host: HTMLElement): void {
+  const f = UI.fig(host, { tag: 'Real maths', do: 'Pick two neighbours and count the copies' });
+  const box = h('div.bpe-diagram');
+  const { frames, rules } = train(2);
+  const pairs = [
+    ['c', 'a'],
+    ['a', 't'],
+    ['a', 'a'],
+    ['ca', 't'],
+  ] as const;
+  let choice = 0;
+  let joined = false;
+  function draw(): void {
+    const overlap = choice === 2;
+    const pair = pairs[choice];
+    const rows = overlap ? [{ word: 'aaa', tiles: ['a', 'a', 'a', end], count: 1 }] : frames[Number(joined)].rows;
+    const terms = contributions(rows, pair);
+    const total = terms.reduce((sum, term) => sum + term.total, 0);
+    set(
+      box,
+      ...terms.map(({ word, count, tiles, hits, total }) =>
+        h(
+          'div.bpe-diagram',
+          h('div.bpe-budget-row', h('b', word), row(tiles, pair), h('span.depth-closer', `${hits} × ${count} = ${total}`)),
+          overlap ? h('div.bpe-brackets', h('span', 'Slots 1–2'), h('span', 'Slots 2–3')) : null,
+        ),
+      ),
+      h('strong', `${wording(pair)} · ${total} hits across copies`),
+      h('div.depth-full', `C(a, b) = ${terms.map((term) => term.total).join(' + ')} = ${total}`),
+      overlap ? h('div.bpe-row', h('b', 'Join left'), row(join(rows[0].tiles, pair), undefined, pair)) : null,
+      !overlap && joined ? rail(rules.slice(0, 1)) : null,
+    );
+    apply.disabled = joined || overlap;
+    reset.disabled = !joined && choice === 0;
+    const action = overlap
+      ? 'Two hits share the middle a. Join once and save one tile.'
+      : joined
+        ? 'The first rule joined c and a. Look for ca beside t now.'
+        : 'Count touching tiles across all copies of each word.';
+    f.say({
+      idea: action,
+      closer: 'Each row counts hits in one word, then multiplies by its copies.',
+      full: 'C(a, b) adds those contributions across words. A hit never crosses a word boundary.',
+    });
+  }
+  const pick = UI.seg(
+    [
+      [0, 'c + a'],
+      [1, 'a + t'],
+      [2, 'a + a'],
+      [3, 'ca + t'],
+    ],
+    choice,
+    (v) => {
+      choice = v;
+      draw();
+    },
+    { label: 'Neighbour pair', wrap: true },
+  );
+  const apply = UI.btn(
+    'Join c + a',
+    () => {
+      joined = true;
+      draw();
+      if (document.activeElement === apply || document.activeElement === document.body) reset.focus();
+    },
+    'sm go',
+  );
+  const reset = UI.btn(
+    'Reset',
+    () => {
+      joined = false;
+      choice = 0;
+      pick.setValue(choice);
+      draw();
+      if (document.activeElement === reset || document.activeElement === document.body) apply.focus();
+    },
+    'sm ghost',
+  );
+  f.body.append(pick, h('div.bpe-buttons', apply, reset));
+  f.side.append(box);
+  draw();
+}
+
 export default defineVisuals({
   'bpe-case': build,
   'bpe-read': apply,
   'bpe-results': results,
   'bpe-budget': budget,
+  'bpe-tally': tally,
 });

@@ -212,7 +212,7 @@ check: # the question that marks the paper done
   why: Shown after the right answer is picked.
 ```
 
-Everything is required except `paper.venue`, `needs`, `more`, `topic` and `watch`. Use `topic` for a shorter Contents title when the official title is long. Define `watch: { label: "Try the idea", visual: example-figure }` to link the opener to a figure on the main path. The figure gets its own screen. Long linked paper titles wrap inside the opening panel. All six parts must have something in them, and `idea` or `works` must hold at least one visual. Blocks are the ones listed under "Blocks", without `recap` and `quiz`.
+Everything is required except `paper.venue`, `needs`, `more`, `topic` and `watch`. Use `topic` for a shorter Contents title when the official title is long. Define `watch: { label: "Try the idea", visual: example-figure }` to link the opener to a figure on the main path. The figure gets its own screen. A `more` section titled “The maths, gently” also gets a Maths link in the opener. The link takes readers straight to the worked example at any depth. Long linked paper titles wrap inside the opening panel. All six parts must have something in them, and `idea` or `works` must hold at least one visual. Blocks are the ones listed under "Blocks", without `recap` and `quiz`.
 
 Paper readers have the same three depths as lesson readers. Continue follows the six main sections at Idea. Closer includes ordinary `more:` sections, and In full also includes the section marked `advanced: true`. The summary links open any optional section at any depth, including its figures. Changing depth there preserves the current screen and figure settings.
 

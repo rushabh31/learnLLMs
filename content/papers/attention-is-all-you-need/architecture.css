@@ -124,7 +124,7 @@
   gap: 7px;
 }
 .arch-map div {
-  grid-template-columns: 34px minmax(0, 1fr) 10px 61px 8px 49px;
+  grid-template-columns: 34px minmax(0, 1fr) 14px 61px 14px 49px;
   gap: 2px;
 }
 .arch-chip {

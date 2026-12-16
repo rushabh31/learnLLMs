@@ -55,3 +55,10 @@ export const measured = {
   unseen: { label: 'Unseen', unit: 'Unigram F1 (%)', sample: '1,168 reference words', values: [36.8, 33.6] },
   bleu: { label: 'BLEU', unit: 'Corpus BLEU', sample: 'Entire test set', values: [24.2, 24.7] },
 };
+
+export function contributions(rows: readonly Row[], pair: Pair) {
+  return rows.map(({ word, count, tiles }) => {
+    const hits = tiles.filter((_, i) => matches(tiles, i, pair)).length;
+    return { word, count, tiles, hits, total: count * hits };
+  });
+}

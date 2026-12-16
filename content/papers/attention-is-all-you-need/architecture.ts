@@ -81,7 +81,7 @@ const samples = [
   [-5, 3, 4, 8],
   [4, 7, -6, -3],
 ];
-const strip = (x: number, y: number, values: readonly number[], motion = false) =>
+const strip = (x: number, y: number, values: readonly number[], motion = false, ellipsis = true) =>
   s(
     'g',
     { class: motion ? 'arch-arrive' : null },
@@ -89,7 +89,7 @@ const strip = (x: number, y: number, values: readonly number[], motion = false) 
     values.map((v, i) =>
       s('rect', { x: x - 20 + i * 10, y: v < 0 ? y : y - v, width: 5, height: Math.abs(v), rx: 1, class: v < 0 ? 'arch-neg' : 'arch-bar' }),
     ),
-    label(x + 29, y + 3, '…'),
+    ellipsis ? label(x + 29, y + 3, '…') : null,
   );
 
 const norm = (y: number, operation: string, x = 160) =>
@@ -302,7 +302,8 @@ export const architecture: Visual = (host) => {
         ];
       case 1:
         return english.map((word, i) => {
-          const f = Math.sin(i);
+          const stamp = stamps ? Math.sin(i) : 0;
+          const lookup = samples[i][0];
           return s(
             'g',
             {},
@@ -313,11 +314,15 @@ export const architecture: Visual = (host) => {
             strip(
               x(i),
               91,
-              samples[i].map((v, j) => v + (stamps ? 4 * Math.sin(i + j) : 0)),
+              samples[i].map((v, j) => v + (stamps ? (j % 2 === 0 ? Math.sin(i) : Math.cos(i)) : 0)),
               true,
             ),
             s('g', { class: 'depth-closer' }, label(x(i), 117, `Position ${i}`)),
-            s('g', { class: 'depth-full' }, label(x(i), 139, stamps ? `+ ${f.toFixed(2)}` : '+ 0')),
+            s(
+              'g',
+              { class: 'depth-full' },
+              label(x(i), 139, `${lookup} + ${stamp.toFixed(2)} ≈ ${(lookup + stamp).toFixed(2)}`.replaceAll('-', '−')),
+            ),
           );
         });
       case 2:
@@ -345,14 +350,20 @@ export const architecture: Visual = (host) => {
             ),
             label(250, 113, 'Keys →'),
           ),
-          s('g', { class: 'depth-full' }, label(160, 137, '8 × 64 → join → project to 512')),
+          s('g', { class: 'depth-full' }, label(160, 137, 'Join 8 × 64 = 512 → project to 512')),
         ];
       case 3:
         return [
           label(160, 19, 'The upper path keeps the original row'),
           norm(62, 'Attention'),
-          strip(252, 93, [5, -5, 5, -5], true),
-          s('g', { class: 'depth-closer' }, label(99, 104, 'Residual path ↗')),
+          strip(252, 99, [5, -5, 5, -5], true),
+          s(
+            'g',
+            { class: 'depth-closer' },
+            label(107, 91, '2 + 4 → 6 (add the branches)'),
+            label(110, 112, '6 − 4 → 2 (centre the row)'),
+            label(254, 119, '2 ÷ 2 → 1'),
+          ),
           s('g', { class: 'depth-full' }, label(160, 138, 'LayerNorm(x + Attention(x))')),
         ];
       case 4:
@@ -364,13 +375,14 @@ export const architecture: Visual = (host) => {
               {},
               label(32, y, word),
               route(`M52 ${y - 4} H295`),
-              box(80, y, 'Wide', false, 45),
-              strip(134, y - 4, [6, 0, 7, 0], true),
+              box(80, y, 'Expand', false, 45),
+              strip(134, y - 4, [6, 0, 7, 0], true, false),
               box(199, y, 'Shrink', false, 49),
               box(265, y, '+ Norm', false, 64),
             );
           }),
           ticks(102, 'Reader layers'),
+          s('g', { class: 'depth-closer' }, label(160, 120, 'Clamp eg. −2 → 0, 3 → 3')),
           s('g', { class: 'depth-full' }, label(160, 138, '512 → 2048 → ReLU → 512')),
         ];
       case 5:
@@ -401,7 +413,7 @@ export const architecture: Visual = (host) => {
             45,
           ),
           training ? input.map((_, i) => label(273, 37 + i * 25, `→ ${german[i]}`)) : box(238, 62, '→ Katze', true, 79),
-          s('g', { class: 'depth-full' }, label(280, 13, 'Mask = −∞')),
+          training ? s('g', { class: 'depth-full' }, label(274, 13, '−∞ → 0 share')) : null,
           !training ? norm(109, 'Prefix attention') : label(158, 138, 'Mask → attention → + Norm'),
         ];
       }
@@ -441,8 +453,8 @@ export const architecture: Visual = (host) => {
                 rx: 4,
                 class: i ? 'arch-bar arch-fill' : 'arch-mark arch-fill',
               }),
-              label(269, y, `${share}%`),
-              s('g', { class: 'depth-full' }, label(84, y + 14, `ln ${[7, 2, 1][i]}`)),
+              box(275, y, `${share}%`, false, 50),
+              s('g', { class: 'depth-full' }, label(155, y + 14, `exp(ln ${[7, 2, 1][i]}) = ${[7, 2, 1][i]}`)),
             );
           }),
           label(160, 138, 'Writer row → vocabulary scores → chances'),

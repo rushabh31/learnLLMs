@@ -80,20 +80,27 @@ more:
   - title: The maths, gently
     hint: change the cat vector and check both outputs
     body:
-      - text: Start with x = [2, 1]. A computes 2 − 1 = 1. Then B expands 1 into [2, −1]. Add it to W’s output [2, 1] to get [4, 0]. Change the second input to 2 and predict the new correction before looking. [[ours]]
+      - heading: When does the correction vanish?
+      - text: Our two cat numbers are 2 and 1. A takes the difference, which is 1. B sends twice that to the first output and its negative to the second. Add those to the unchanged inputs to get 4 and 0. Predict what happens when both inputs are equal. [[ours]]
       - visual: lora-worked
-      - text: At rank one this tiny two-by-two example has four original weights and four adapter weights. Use the rank figure to see how the comparison changes for a width of 64. [[ours]]
+      - text: At rank one this two-by-two toy has four base weights and four adapter weights. A larger projection leaves more room for a thin update to save trainable weights. [[ours]]
   - title: The maths, in full
-    hint: derive the merged update and the break-even rank
+    hint: fold the correction into the original weights
     advanced: true
     body:
-      - text: W maps k inputs to d outputs. A maps k to r and B maps r to d. In the paper the correction is multiplied by α/r. The toy sets α = r = 1 [[method]].
+      - heading: Can we do the addition earlier?
+      - text: Call the unchanged table W and the input column x. A squeezes the input and B expands it. The number r is the squeeze width. The paper scales the correction by α divided by r. Our toy sets both to one [[method]].
       - formula: |-
-          h = Wx + (α/r)B(Ax)
-            = (W + (α/r)BA)x
-      - text: Each column of BA is a combination of at most r columns of B. That limits the rank of the correction, even if the original W has full rank. The trained factors hold rk + dr entries. Set this equal to dk to obtain the break-even rank dk/(d + k), or 32 for a 64 × 64 matrix. Try rank 32 and rank 64 in the figure above. [[method]]
-      - text: For the worked example, the first row of W + BA is [3, −2] and the second is [−1, 2]. At x = [2, 1] these give 6 − 2 = 4 and −2 + 2 = 0. Set the worked figure to In full to see both routes evaluated row by row. [[ours]]
-      - text: Read [Section 4 of the paper](https://arxiv.org/pdf/2106.09685v2) for the equation and merging discussion. Continue with [Fine-tuning](#finetune) for the broader adaptation problem or [Vectors](#vectors) to practise reading the inputs. [[method]]
+          h = W · x + (α/r) B · (A · x)
+            = (W + (α/r) B · A) · x
+      - heading: Follow one output through both routes
+      - text: The output column h has the same values either way. In the first row, pair the first B entry with each A column to get [2, −2]. Add [1, 0] from W, then multiply the merged row by x to get 3 × 2 − 2 × 1 = 4. [[ours]]
+      - visual: lora-merge
+      - heading: When do the trainable counts tie?
+      - text: A has r rows of k entries. B has d rows of r entries. Add their counts to get r × k + d × r. Full tuning of W uses d rows of k entries. The counts tie when d × k divided by (d + k) equals r [[method]].
+      - text: In the width-64 exercise, that is 4,096 ÷ (64 + 64) = 32. Try rank 32 and rank 64. Each additional projection multiplies both counts by the same factor. [[ours]]
+      - heading: Why the correction has a rank limit
+      - text: The d outputs of B are formed from just r incoming numbers. Each column of the correction is a combination of at most r columns of B, so its rank can be at most r [[method]].
 check:
   question: What changes when you double the rank?
   options:

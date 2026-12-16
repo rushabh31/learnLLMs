@@ -39,3 +39,11 @@ export function flattenCatPatch(index: number): number[] {
   const y = Math.floor(index / patchesAcross) * patchWidth;
   return catPixels.slice(y, y + patchWidth).flatMap((row) => [...row.slice(x, x + patchWidth)].map(Number));
 }
+
+/** RGB arithmetic for a fixed-width example encoder. */
+export function rgbShape(size: 32 | 16 | 8) {
+  const { patches, rows } = patchShape(size);
+  const channels = 3;
+  const width = 768;
+  return { channels, width, area: size ** 2, flattened: size ** 2 * channels, patches, rows };
+}

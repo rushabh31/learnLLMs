@@ -72,14 +72,17 @@ more:
   - title: The maths, gently
     hint: change one pixel and follow its contribution
     body:
-      - text: Read a two-by-two patch left to right, then top to bottom. Our toy projection forms two sums from the same four brightness values. Try changing the top-right pixel and watch its contribution travel into both sums.
+      - text: What happens to top versus bottom and left versus right if you brighten the top-right pixel? Read a two-by-two patch across, then down. With brightnesses [1, 0, 1, 0], top minus bottom is 1 − 1 = 0. Left minus right is 2 − 0 = 2. Brighten the top-right pixel to 1 and both outputs become 1. Our toy projection adds no bias [[ours]].
       - visual: vit-projection
   - title: The maths, in full
     hint: connect patch width to matrix shape
     advanced: true
     body:
-      - text: A patch of width **P** with **C** colour channels flattens to **P²C** inputs. For RGB and 16-pixel patches this is 768. The shared projection has shape **(P²C) × D**, where **D** is the encoder width. The picture supplies **N** embedded rows. Prepending the class row gives **(N + 1) × D** [[shape]] [[patches]].
-      - text: For a fixed 224-pixel square and patches of width 16, there are 14 rows and 14 columns of patches. One attention head compares all 197 query rows against all 197 key rows, giving 38,809 score entries. This is a matrix size, with no timing claim [[pairwise]].
+      - text: If you cut smaller patches, will each patch give more input numbers or fewer? A 16-pixel square has 256 pixels. Each pixel contributes red, green and blue, giving 768 input numbers. This uses RGB values. The walkthrough uses one palette index per pixel [[shape]].
+      - visual: vit-shape
+      - text: Call the patch width **P**, the channel count **C**, and the fixed encoder width **D**. The projection table has one weight per input and output pair, giving **P²C × D** weights. All **N** patches share it. The extra class row gives an encoder input of **(N + 1) × D** [[patches]].
+      - text: With 16-pixel patches, 224 ÷ 16 gives 14 patches along each side. Then 14 × 14 gives 196 patch rows. Add one class row and each head compares 197 × 197 query and key rows, making 38,809 scores [[pairwise]].
+
 check:
   question: You double the picture’s width and height while keeping its patch width. What changes before the encoder?
   options:

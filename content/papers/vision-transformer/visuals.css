@@ -152,3 +152,63 @@
   font-size: 11px;
   text-anchor: middle;
 }
+
+.vit-strip {
+  fill: var(--mark-soft);
+}
+.vit-pair,
+.vit-rgb {
+  font-size: 0.82rem;
+}
+.vit-rgb svg {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.vit-rgb-block {
+  fill: var(--lav);
+  stroke: var(--deep);
+  stroke-width: 1.5;
+}
+.vit-rgb-output {
+  fill: var(--fill);
+}
+.vit-rgb text {
+  fill: var(--ink);
+  font-size: 11px;
+}
+.vit-gauges {
+  display: grid;
+  gap: 0.3rem;
+}
+.vit-meter {
+  position: relative;
+  height: 0.42rem;
+  background: var(--line);
+}
+.vit-meterbar,
+.vit-gap,
+.vit-zero {
+  position: absolute;
+  inset-block: 0;
+  background: var(--deep);
+}
+.vit-zero {
+  left: 50%;
+  width: 1px;
+  background: var(--ink);
+}
+.vit-gap {
+  background: var(--fill);
+}
+.vit-meterpick {
+  position: absolute;
+  inset-block: -2px;
+  width: 4px;
+  background: var(--mark);
+  outline: 1px solid var(--ink3);
+}
+.vit-focus-pixel {
+  fill: none;
+  stroke: var(--on-mark);
+}

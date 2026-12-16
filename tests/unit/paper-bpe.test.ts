@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { end, join, measured, read, train } from '../../content/papers/bpe/model';
+import { contributions, end, join, measured, read, train } from '../../content/papers/bpe/model';
 
 test('counts frequency-weighted neighbours and shortens the corpus', () => {
   const { frames, rules } = train(2);
@@ -25,4 +25,16 @@ test('matches the paper’s Table 2 English–German ensemble values', () => {
   expect(measured.rare.values).toEqual([36.8, 41.8]);
   expect(measured.unseen.values).toEqual([36.8, 33.6]);
   expect(measured.bleu.values).toEqual([24.2, 24.7]);
+});
+
+test('separates hit counts from replacements and retallies current spellings', () => {
+  const { frames } = train(2);
+  const counts = (frame: number, pair: readonly [string, string]) => contributions(frames[frame].rows, pair).map(({ total }) => total);
+  expect(counts(0, ['c', 'a'])).toEqual([5, 3, 2, 0]);
+  expect(counts(0, ['a', 't'])).toEqual([5, 3, 0, 0]);
+  expect(counts(1, ['a', 't'])).toEqual([0, 0, 0, 0]);
+  expect(counts(1, ['ca', 't'])).toEqual([5, 3, 0, 0]);
+  const tiles = ['a', 'a', 'a', end];
+  expect(contributions([{ word: 'aaa', count: 1, tiles }], ['a', 'a'])[0].hits).toBe(2);
+  expect(tiles.length - join(tiles, ['a', 'a']).length).toBe(1);
 });

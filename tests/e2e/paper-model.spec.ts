@@ -68,3 +68,29 @@ test('the equation uses a shared signed scale and reveals the blend calculation'
   await expect(eq.locator('.eq-detail')).toContainText('Their sum is');
   await expect(eq.getByRole('button', { name: 'Mix', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('keeps the selected key through the four attention calculations', async ({ page }) => {
+  const eq = await figure(page, 'eq1');
+  await depth(page, 3);
+  const pairs = eq.getByRole('img', { name: /^Pair 1:/ });
+  await expect(pairs).toHaveAccessibleName(/Pair 8: query .+, key .+/);
+  await expect(pairs.locator('.eq-pair-slot.chosen')).toHaveCount(2);
+  const key = eq.getByRole('button', { name: 'Last the', exact: true });
+  await key.click();
+  for (const part of ['Scale', 'Share', 'Mix']) {
+    await eq.getByRole('button', { name: part, exact: true }).click();
+    await expect(key).toHaveAttribute('aria-pressed', 'true');
+  }
+  await depth(page, 3);
+  await expect(eq.locator('.eq-detail')).toContainText('the₂');
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('counts the full grid then checks the causal triangle', async ({ page }) => {
+  const grid = await figure(page, 'pairs');
+  await expect(grid.getByText('16 allowed pairs')).toBeVisible();
+  await grid.getByRole('button', { name: '8 words' }).click();
+  await expect(grid.getByText('64 allowed pairs')).toBeVisible();
+  await grid.getByRole('button', { name: 'Causal mask' }).click();
+  await expect(grid.getByText('36 allowed pairs')).toBeVisible();
+});

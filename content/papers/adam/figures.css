@@ -1,0 +1,265 @@
+.adam-stage,
+.adam-guide {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.adam-tray {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.adam-piece {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0.22rem 0.48rem;
+  border: 1px solid currentColor;
+  border-radius: 0.45rem;
+}
+.adam-square {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 0.65rem);
+  gap: 2px;
+}
+.adam-square i {
+  aspect-ratio: 1;
+  background: currentColor;
+  opacity: 0.65;
+}
+.adam-working,
+.adam-notation,
+.adam-caption {
+  font-size: 0.82em;
+}
+.adam-notation {
+  border-inline-start: 2px solid currentColor;
+  padding-inline-start: 0.45rem;
+}
+.adam-number-line {
+  position: relative;
+  height: 0.5rem;
+  margin-block: 0.5rem;
+  border-block-end: 2px solid currentColor;
+}
+.adam-dot {
+  position: absolute;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+.adam-axis {
+  display: flex;
+  justify-content: space-between;
+}
+.adam-history {
+  display: flex;
+  gap: 0.4rem;
+}
+.adam-history > span {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.18rem;
+  border-block-end: 1px solid currentColor;
+}
+.adam-history > span::after {
+  content: '';
+  width: var(--adam-share);
+  height: 3px;
+  background: currentColor;
+}
+.adam-shares {
+  display: flex;
+  height: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+.adam-shares span {
+  background: currentColor;
+  outline: 1px solid var(--bg);
+  opacity: 0.65;
+}
+.adam-time {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(25, minmax(1px, 1fr));
+  margin-block: 0.2rem;
+}
+.adam-time i {
+  background: currentColor;
+  height: 0.43rem;
+}
+.adam-time .adam-time-range {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.adam-band {
+  display: flex;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  overflow: hidden;
+  margin-block: 0.2rem;
+}
+.adam-band span {
+  flex-grow: 0;
+  flex-shrink: 0;
+  padding: 0.16rem;
+  text-align: center;
+  font-size: 0.82em;
+}
+.adam-strip-fresh {
+  outline: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.adam-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+[data-fig^='adam-'] .fig-main {
+  gap: 0.48rem;
+}
+[data-fig^='adam-'] .fig-say {
+  margin-block: 0.28rem;
+}
+@media (max-width: 700px) {
+  [data-fig^='adam-'] .fig-body {
+    gap: 0.32rem;
+  }
+  [data-fig^='adam-'] .fig-side {
+    gap: 0.3rem;
+  }
+  [data-fig^='adam-'] .adam-stage {
+    gap: 0.24rem;
+  }
+  [data-fig^='adam-'] .adam-guide {
+    gap: 0.14rem;
+  }
+  [data-fig^='adam-'] .adam-working,
+  [data-fig^='adam-'] .adam-notation,
+  [data-fig^='adam-'] .adam-caption {
+    line-height: 1.25;
+  }
+}
+.adam-piece {
+  padding: 0.05rem 0.34rem;
+  background: var(--lav);
+  border-color: transparent;
+}
+.adam-square i {
+  background: var(--fill);
+  opacity: 1;
+}
+.adam-strip-held {
+  background: var(--lav);
+}
+.adam-strip-fresh {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+.adam-shares span {
+  background: var(--fill);
+  outline-color: var(--panel);
+  opacity: 1;
+}
+.adam-time i {
+  background: var(--fill);
+}
+.adam-time .adam-time-range {
+  border-color: var(--deep);
+}
+.adam-number-line {
+  border: 0;
+  height: 1.3rem;
+  margin-block: 0.15rem;
+}
+.adam-rail {
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  background: var(--deep);
+}
+.adam-dot {
+  top: 0.22rem;
+  background: var(--mark);
+  border: 1px solid var(--on-mark);
+}
+.adam-glide {
+  animation: adam-glide 0.38s var(--ease) both;
+}
+@keyframes adam-glide {
+  from {
+    left: 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adam-glide {
+    animation: none;
+  }
+}
+.adam-results-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+[data-fig='adam-results'] .ctl[hidden] {
+  display: none;
+}
+@media (max-width: 700px) {
+  [data-fig^='adam-'] .fig-say {
+    padding: 0.32rem 0.55rem;
+    line-height: 1.23;
+    margin: 0.1rem 0;
+  }
+  [data-fig^='adam-'] .fig-main {
+    gap: 0.3rem;
+  }
+  [data-fig^='adam-'] .ctl:not([hidden]) {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  [data-fig^='adam-'] .ctl-h {
+    flex: none;
+    gap: 0.24rem;
+  }
+  [data-fig^='adam-'] input[type='range'] {
+    flex: 1;
+    min-width: 2rem;
+    width: auto;
+  }
+  [data-fig^='adam-'] .adam-guide {
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  [data-fig^='adam-'] .adam-guide > strong {
+    font-size: 0.78rem;
+  }
+  [data-fig^='adam-'] .adam-guide .btn {
+    padding-inline: 0.5rem;
+  }
+  [data-fig^='adam-'] .adam-history > span {
+    grid-template-columns: auto auto;
+    align-items: center;
+  }
+  [data-fig^='adam-'] .adam-history > span::after {
+    grid-column: 1 / -1;
+  }
+}
+
+.adam-shares {
+  position: relative;
+}
+
+.adam-original-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border: 1px dashed var(--ink);
+  pointer-events: none;
+}

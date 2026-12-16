@@ -342,6 +342,7 @@ export function renderCourse(course: Course): Rendered {
     try {
       const needs = needsOf(p);
       const steps = toPaperSteps(p);
+      const mathsStep = steps.findIndex((s) => s.optional && s.label === 'The maths, gently') + 1;
       const translation = p.id === 'attention-is-all-you-need';
       const watch = p.watch;
       const watchStep = watch ? steps.findIndex((s) => !s.optional && s.fig?.name === watch.visual) + 1 : 0;
@@ -368,7 +369,7 @@ export function renderCourse(course: Course): Rendered {
         lead: p.lead,
         where: `<div class="where">
         <p class="where-t">Paper <span><a href="${esc(p.paper.url)}" target="_blank" rel="noopener">${inline(p.title)}</a>. ${esc(byline(p))}</span></p>
-        <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><a href="#${steps.findIndex((s) => s.kind === 'body' && s.label === SECTION_TITLES[k]) + 1}">${esc(lower(SECTION_TITLES[k]))}</a></li>`).join('')}</ol>
+        <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><a href="#${steps.findIndex((s) => s.kind === 'body' && s.label === SECTION_TITLES[k]) + 1}">${esc(lower(SECTION_TITLES[k]))}</a></li>`).join('')}${mathsStep ? `<li><a href="#${mathsStep}">Maths</a></li>` : ''}</ol>
         ${needsRow(needs)}
         ${watch && watchStep ? `<a class="paper-watch" href="#${watchStep}">${preview}<b>${esc(watch.label)} →</b></a>` : ''}
       </div>`,

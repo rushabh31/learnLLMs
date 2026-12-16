@@ -94,11 +94,13 @@ more:
     hint: trace why counts change after a join
     advanced: true
     body:
-      - heading: Tally on the current tiles
-      - formula: C(a, b) = Σ count(w) × adjacent occurrences of (a, b) in w
-      - text: The sum runs over distinct words. At each join we recompute it on the new tiles [[algorithm]].
-          For equal tallies, our illustration keeps the pair encountered first. Within a word it replaces left to right, without sharing a tile across two replacements.
-      - text: “aaa” has two adjacent a+a occurrences. Joining from the left gives “aa”, “a”. Stop at the merge budget or when no pairs remain.
+      - heading: Which neighbours touch most often?
+      - text: Choose any two current tiles, called a and b. Within each spelling w, count every place the two touch in that order. Multiply those hits by the number of copies of that spelling [[algorithm]].
+      - formula: C(a, b) = Σ<sub>w</sub> copies(w) × hits(w)
+      - heading: Read the sum one word at a time
+      - text: The sum sign Σ means add the contributions from all spellings. For c + a, “cat” adds five, “cats” adds three, “cap” adds two and “nap” adds zero. Predict which pair still touches after you join c + a.
+      - visual: bpe-tally
+      - text: In “aaa”, the two pairs share the middle a. Counting sees both. Joining left to right can use the middle tile once, leaving “aa”, “a” and the end tile [[algorithm]].
 check:
   question: You learned a rule that joins “sun”, then one that joins “sun” to the end tile. What can “sunspot” reuse?
   options:

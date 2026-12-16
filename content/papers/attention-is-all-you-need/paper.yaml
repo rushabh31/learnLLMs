@@ -283,6 +283,7 @@ limits:
   - heading: Looking everywhere costs work
   - text: Full attention among four words checks 4 × 4 = 16 pairs. With eight words, it checks 8 × 8 = 64.
       The work for those pairs grows with the square of the length [[look-row]].
+  - visual: aiayn-pairs
   - heading: Limit where each word looks
   - text: The decoder's mask blocks later words in each row [[mask]]. For long inputs, the authors suggest
       limiting attention to nearby positions as another way to reduce the number of pairs [[neighbours]].
@@ -296,28 +297,30 @@ more:
   - title: The maths, gently
     hint: work through the attention equation
     body:
-      - text: One line describes the attention calculation [[eq1]]. Q holds the questions (**queries**), K the
-          labels (**keys**) and V the lists to blend (**values**). The query width d<sub>k</sub> is 64 per
-          head in the base model [[heads]] and {{headwidth}} in ours.
+      - text: How much of the cat’s information reaches the final “the”? First match the question
+          and label. Then shrink the gaps, split one whole into shares, and mix the messages.
+          If two question entries are two and three and the matching entries are four and minus one, the match is
+          two times four plus three times minus one, giving five.
       - formula: |-
           Attention( Q, K, V ) =
           softmax( Q · K<sup>T</sup> / √d<sub>k</sub> ) · V
-      - text: Read it from the inside out. A **dot product** multiplies matching entries of a query and key
-          and adds them. Dividing by √d<sub>k</sub> keeps those scores small [[scale-why]]. Softmax turns the
-          available scores into shares that add up to one. Then · V blends the values by those shares [[scaled]].
+      - text: Q holds questions (**queries**), K labels (**keys**) and V messages (**values**) [[eq1]].
+          K<sup>T</sup> turns key rows into columns so each question meets each key. Match by multiplying
+          corresponding entries and adding. Divide by the square root of the number of entries in a key,
+          d<sub>k</sub> [[scale-why]]. It is 64 in the base model [[heads]]. **Softmax** turns scores into shares of one whole. Then · V mixes the messages by those shares [[scaled]].
       - visual: aiayn-eq1
   - title: The maths, in full
     hint: try the position-stamp waves
     advanced: true
     body:
       - heading: A stamp made of waves
-      - text: The paper’s position stamp is a list of waves. The first numbers in the list swing quickly as you
-          move along the sentence, and the last ones swing very slowly [[waves]]. Read together they mark a
-          place, the way the hands of a clock mark a time.
+      - text: What happens to the stamp as a word moves one place? Picture a point going around a circle.
+          Its height is the sine of the angle. Its horizontal position is the cosine. Each pair turns at its own speed [[waves]].
       - formula: |-
           PE( pos, 2i ) = sin( pos / w<sub>i</sub> )
           PE( pos, 2i + 1 ) = cos( pos / w<sub>i</sub> )
-      - text: Here pos is the place of the word and i counts pairs of numbers in the stamp. The width
+      - text: PE stands for position encoding. The place of the word is pos, and i counts pairs from zero.
+          The adjoining slots 2i and 2i + 1 also count from zero. The width
           w<sub>i</sub> = 10000<sup>2i / d</sup> sets how slowly pair i swings, where d is the length of the
           stamp [[sines]]. At place 3, pair 0 uses angle 3, giving about 0.141 and −0.990. The figure computes
           the paper formula at our model’s width. Our actual model learns its stamps [[ours]].

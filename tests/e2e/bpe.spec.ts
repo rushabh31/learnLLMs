@@ -56,3 +56,21 @@ for (const id of ['case', 'read']) {
     await expect(next).toBeEnabled();
   });
 }
+
+test('works a weighted tally, retallies after joining, and keeps the pair at a new depth', async ({ page }) => {
+  const host = await figure(page, 'tally');
+  const pair = (name: string) => host.getByRole('button', { name, exact: true });
+  await expect(host.getByText('c + a · 10 hits across copies')).toBeVisible();
+  await pair('a + t').click();
+  await expect(host.getByText('a + t · 8 hits across copies')).toBeVisible();
+  await pair('Join c + a').click();
+  await expect(host.getByText('a + t · 0 hits across copies')).toBeVisible();
+  await pair('ca + t').click();
+  await page.locator('.view.on .pg-depth').click();
+  await page.locator('#depth [data-depth="3"]').click();
+  await expect(pair('ca + t')).toHaveAttribute('aria-pressed', 'true');
+  await expect(host.getByText('C(a, b) = 5 + 3 + 0 + 0 = 8')).toBeVisible();
+  await pair('a + a').click();
+  await expect(host.getByText('a + a · 2 hits across copies')).toBeVisible();
+  await expect(host.getByText('Slots 2–3')).toBeVisible();
+});

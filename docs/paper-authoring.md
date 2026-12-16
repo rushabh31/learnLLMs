@@ -67,7 +67,45 @@ Distinguish what the learner is seeing.
 - **Real model** reads actual engine values. Pin the result in a numerical test.
 - **Published results or sizes** reproduce the reported values. Store each number once with a table reference. Keep missing values distinct from zero. When joining results, match task, split and measurement method.
 
-## 5. Check what a learner actually sees
+## 5. Take every formula apart for a first-time reader
+
+Make an inventory of the mathematics in the article, including figure labels, results, shape annotations and optional sections. For each expression, record the question it answers, the illustration that teaches it and the step where a learner can reproduce it. Include intermediate operations hidden inside a name like “average”, “normalise” or “dot product”. A glossary alone leaves the reader to do the hardest part.
+
+1. **Ask a concrete question first.** What will each word contribute to the answer? Draw the words and the result they will build. Let the reader predict which word matters more. Give a direct route to the worked example from the main path at Idea.
+2. **Give every quantity a job.** Name the thing being counted, its unit and where it came from. Explain the unfamiliar words before the notation. Pair each symbol with the object it names and keep that pairing as the illustration moves. Explain subscripts as “which one”, a sum as “add these up” and a divisor as “share among this many” when that is what the operation means. Distinguish the size of a grid from multiplying two values.
+3. **Show one operation at a time.** Use small numbers and carry the same example through each step. Highlight the inputs, animate the operation and leave its result visible as the next input. Include the reason for each operation. Show a skipped step if a beginner would otherwise have to supply it. For matrix multiplication, pick one row and one column, pair their entries, multiply each pair and add the products to fill one output cell.
+4. **Build back to the paper.** At Idea, teach the action with objects and plain words. At Closer, show the counts, arithmetic and a comparison. At In full, put the original notation beside the substituted numbers. Read the equation aloud in ordinary language. Label invented values, approximations, omitted dimensions and any simplifications. Explain what changes in the real model.
+5. **Give the answer meaning.** Ask the reader to change one input and predict the effect. Recalculate every dependent mark and number from the same values. Provide a way to step back and try again. End by interpreting the result in the original task and giving a quick sanity check.
+
+### Pick a drawing that explains the operation
+
+Use only the rows you need. Keep the object and its unit in view while the calculation runs.
+
+| Operation                        | What to draw and ask                                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sum or Σ                         | Put the pieces end to end. Which pieces count? Include a row that contributes zero.                                                                              |
+| Subtraction and negative numbers | Start on a number line. Turn the second arrow around and follow it. Where do you land if it already pointed left?                                                |
+| Multiply by a fraction           | Shade half a strip, then a third of the shaded part. How much of the whole strip remains?                                                                        |
+| Divide or average                | Share a pile equally among trays. Point to the trays when naming the number underneath the fraction bar.                                                         |
+| Square and square root           | Build a square from its side, then recover the side from the area. Show why opposite slopes have the same square.                                                |
+| Exponential and logarithm        | Pair a growth dial with an output bar. Turning the dial forward gives the size. Reading it backwards asks which setting produced that size. Label the base.      |
+| Probability and expectation      | Divide the whole strip among outcomes. Give each outcome its fraction of the strip, then add its weighted contribution. Check that the fractions fill the strip. |
+| Vectors and matrices             | Treat a vector as an ordered list. Trace one input across a row or column. Include the signs, the products, the running total and the cell that receives it.     |
+| Sine and cosine                  | Move a point round a unit circle. Project it onto both axes and trace the two heights as the angle grows. Identify which coordinate is which.                    |
+
+### Worked storyboard for a weighted average
+
+Suppose two words contribute hints of strength 8 and 4 along one feature. We already have the attention shares in this invented example. The question is how to combine the hints.
+
+- **Idea** draws four equal spaces in a tray. Three take the first word's colour and label. One takes the second's. Move a divider to give the second word more space. Which way should the combined hint move?
+- **Closer** fills the spaces with 8, 8, 8 and 4. Add to get 28, then share equally across four spaces to get 7. Moving the divider to half and half gives 6. The answer moved towards 4.
+- **In full** labels the shares as weights and the hints as values. Show `w₁v₁ + w₂v₂` beside `¾ × 8 + ¼ × 4`. The first word contributes 6 and the second contributes 1. Together they make 7. The weights add to one, so the result must lie between 4 and 8. Real attention repeats this for each feature. This example starts after the scores have been converted to shares.
+
+### Review the maths
+
+Have a reviewer cover the formula and explain the drawing, then cover the drawing and reconstruct the arithmetic from the words. Test a second input and a boundary case against independently calculated answers. Reject unexplained symbols, detached numbers, ambiguous units, mismatched rounding, transitions that obscure a step or drawings that stay the same when an operand changes. Include these checks in the paper's tests and record the mapping from formulas to figures in its README.
+
+## 6. Check what a learner actually sees
 
 Run from the repository root. Replace the example id and include the new paper's regression tests.
 
@@ -85,3 +123,9 @@ npm run test:e2e
 - Exercise every slider endpoint, repeated clicks, rapid reversals, pause, replay and navigation away. Hit the centre of each plotted label and verify the selected item. Check intermediate frames for collisions, cropped arrowheads and stale results.
 - Test both themes and reduced motion, all configured viewports, short landscape and 320 × 568. Inspect the longest label, largest value and a near-zero value. Check the static article without JavaScript. Keep size budgets and accessibility checks intact.
 - Ask an independent reviewer to explain the mechanism from the drawing, reproduce one calculation, verify the evidence and try to break the controls. Resolve findings, rebuild and have the reviewer check the actual fixes. Report coverage, links and any outstanding limitations accurately.
+
+### Check the drawing against the calculation
+
+Test what the browser actually drew. When a control changes a number, measure the corresponding bar, position, area or group of tiles. Two equal values on one scale must have equal lengths. A nonzero result needs a visible mark. A genuine zero belongs on the baseline. Check labels against their backgrounds and keep connectors clear of digits. For an inverse operation such as a logarithm, use the displayed input to reproduce the answer. Increase the displayed precision near zero if rounding changes the lesson.
+
+Test one worked example with keyboard input at 320 × 568, with reduced motion, in both themes. Visit every stage, including the last one. Repeat with the widest number and a changed sign. Run the same layout checks in Linux Chromium to catch differences in font metrics. Record the state that exposed a bug in a browser regression test.

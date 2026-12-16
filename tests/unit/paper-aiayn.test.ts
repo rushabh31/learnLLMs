@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
 import * as LM from '../../src/model/engine';
 import { W } from '../../src/model/weights';
+import { attentionWorking, signedNumber, stampPair, sum } from '../../content/papers/attention-is-all-you-need/maths';
 
 const M = LM.Model.from(W);
 const CAT = 'the cat sat on the';
@@ -90,5 +91,28 @@ describe('Attention Is All You Need: the abstract figure', () => {
   it.each(['network architecture', 'attention mechanisms', 'recurrence', 'convolutions'])('has "%s" in it exactly once', (term) => {
     expect(code).toMatch(new RegExp(`\\[\\s*'${term}',`));
     expect(claim?.split(term)).toHaveLength(2);
+  });
+});
+
+describe('Attention arithmetic shown on the paper', () => {
+  it('reconstructs all six scores, shares and the blended total', () => {
+    const work = attentionWorking(f, animal);
+    work.raw.forEach((raw, i) => {
+      expect(raw).toBeCloseTo(f.sc[animal][t][i] * Math.sqrt(LM.DH), 10);
+      expect(work.weights[i] / work.total).toBeCloseTo(work.shares[i], 10);
+    });
+    expect(sum(work.shares)).toBeCloseTo(1, 10);
+    expect(sum(work.mix)).toBeCloseTo(work.result, 10);
+  });
+
+  it('reads both projections at the origin and keeps the slowest sine nonzero', () => {
+    for (let pair = 0; pair < LM.DH; pair++) {
+      const { sine, cosine } = stampPair(0, pair, LM.D);
+      expect([sine, cosine]).toEqual([0, 1]);
+    }
+    const { sine, cosine } = stampPair(3, 0, LM.D);
+    expect(sine).toBeCloseTo(0.141, 3);
+    expect(cosine).toBeCloseTo(-0.99, 3);
+    expect(Number(signedNumber(stampPair(1, LM.DH - 1, LM.D).sine))).toBeGreaterThan(0);
   });
 });

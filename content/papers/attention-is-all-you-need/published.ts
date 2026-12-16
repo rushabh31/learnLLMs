@@ -3,6 +3,7 @@ import * as LM from '@/model/engine';
 import { UI, h, s, set } from '@/ui';
 import type { Visual } from '@/visuals/define';
 import { model } from '@/visuals/shared';
+import { signedNumber, stampPair, waveDivisor } from './maths';
 import './published.css';
 
 /* Every number from the paper is typed here once. arXiv 1706.03762, version 7. */
@@ -352,8 +353,19 @@ export const results: Visual = (host) => {
     leader.setAttribute('dx', '-9');
     leader.setAttribute('dy', de ? '10' : '4');
     set(box, ch.el);
+    const { x: lx, y: ly, width: lw, height: lh } = leader.getBBox();
+    leader.before(
+      s('rect', {
+        x: lx - 2,
+        y: ly - 1,
+        width: lw + 4,
+        height: lh + 2,
+        rx: 2,
+        fill: 'var(--panel)',
+      }),
+    );
     key.textContent = '□ Ensemble · ○ Single system';
-    math.textContent = `${signed(b - d)} BLEU · ${(selected.cost! / prior.cost!).toPrecision(2)}× the prior leader’s cost`;
+    math.textContent = `${b} − ${d} = ${signed(b - d)} BLEU · ${(selected.cost! / prior.cost!).toPrecision(2)}× the prior leader’s cost`;
     const summary = `In ${de ? 'German' : 'French'}, ${size} scores ${b > d ? 'higher' : 'lower'} at <b>${b}</b> BLEU. The ${prior.name} scored <b>${d}</b>.`;
     f.say({
       idea: summary,
@@ -473,7 +485,7 @@ export const headcount: Visual = (host) => {
 };
 
 // Section 3.5 (paper). Pair i uses sin and cos of position divided by 10000 ** (2i / d).
-const divisor = (i: number): number => 10000 ** ((2 * i) / LM.D);
+const divisor = (i: number): number => waveDivisor(i, LM.D);
 
 export const waves: Visual = (host) => {
   const f = UI.fig(host, { do: 'Move the word and switch wave pairs', tag: 'Real maths' });
@@ -491,6 +503,25 @@ export const waves: Visual = (host) => {
   const cells = range(LM.D).map(() => h('i'));
   const readings = h('div.pub-readout');
   const math = h('div.depth-full.pub-readout');
+  const orbit = s('svg', { class: 'pub-orbit', viewBox: '0 0 88 90', role: 'img' });
+  const horizontal = s('line', { class: 'pub-cos' });
+  const vertical = s('line', { class: 'pub-guide' });
+  const hand = s('line', { class: 'pub-link', x1: 44, y1: 44 });
+  const sineMark = s('circle', { class: 'pub-picked', r: 3 });
+  const cosineMark = s('rect', { class: 'pub-picked', width: 6, height: 6 });
+  orbit.append(
+    s('circle', { class: 'pub-hollow', cx: 44, cy: 44, r: 34 }),
+    s('path', { class: 'pub-guide', d: 'M10 44 H78 M44 10 V78' }),
+    horizontal,
+    vertical,
+    hand,
+    sineMark,
+    cosineMark,
+  );
+  const reading = (value: number): string => (value > 0 ? '+' : '') + signedNumber(value);
+  const points = (line: SVGLineElement, x1: number, y1: number, x2: number, y2: number): void => {
+    Object.entries({ x1, y1, x2, y2 }).forEach(([attr, value]) => line.setAttribute(attr, String(value)));
+  };
   let hair: SVGLineElement;
   let dots: [SVGCircleElement, SVGRectElement];
   let pair = 0;
@@ -513,9 +544,17 @@ export const waves: Visual = (host) => {
     cells.forEach((cell, i) => cell.classList.toggle('chosen', i >> 1 === pair));
   };
   const draw = (pos: number): void => {
-    const div = divisor(pair);
-    const angle = pos / div;
-    const [sin, cos] = funcs.map((fn) => fn(angle));
+    const { divisor: div, angle, sine: sin, cosine: cos } = stampPair(pos, pair, LM.D);
+    const ox = 44 + cos * 34;
+    const oy = 44 - sin * 34;
+    points(hand, 44, 44, ox, oy);
+    points(horizontal, ox, 44, ox, oy);
+    points(vertical, 44, oy, ox, oy);
+    sineMark.setAttribute('cx', '44');
+    sineMark.setAttribute('cy', String(oy));
+    cosineMark.setAttribute('x', String(ox - 3));
+    cosineMark.setAttribute('y', '41');
+    orbit.setAttribute('aria-label', `A point on a circle. Vertical sine ${reading(sin)}, horizontal cosine ${reading(cos)}.`);
     const x = ch.sx(pos);
     hair.setAttribute('x1', String(x));
     hair.setAttribute('x2', String(x));
@@ -524,12 +563,12 @@ export const waves: Visual = (host) => {
     dots[1].setAttribute('x', String(x - 4));
     dots[1].setAttribute('y', String(ch.sy(cos) - 4));
     const first = pair * 2 + 1;
-    set(readings, h('span', `○ Sine ${signed(sin)}`), h('span', `□ Cosine ${signed(cos)}`));
-    math.textContent = `Pair i = ${pair} · ${pos} ÷ ${div.toFixed(2)} = ${angle.toFixed(3)} radians`;
+    set(readings, h('span', `○ Sine ${reading(sin)}`), h('span', `□ Cosine ${reading(cos)}`));
+    math.textContent = `Pair ${pair} → divisor ≈ ${signedNumber(div)} → ${pos} ÷ ${signedNumber(div)} ≈ ${signedNumber(angle, 3)} rad`;
     f.say({
       idea: `At place <b>${pos}</b>, the two waves give <b>${signed(sin)}</b> and <b>${signed(cos)}</b>.`,
       closer: `Sine fills cell <b>${first}</b> and cosine fills cell <b>${first + 1}</b> of this ${LM.D}-number stamp.`,
-      full: 'Divide the position by the pair’s divisor, then take sine and cosine of that same angle.',
+      full: `Formula indices ${2 * pair} and ${2 * pair + 1} are cells ${first} and ${first + 1}. Both read the same angle.`,
     });
   };
   const sl = UI.slider({ label: 'Place in the sentence', min: 0, max: end, value: 3, on: draw });
@@ -538,6 +577,7 @@ export const waves: Visual = (host) => {
       [
         [0, 'Fast pair'],
         [2, 'Slow pair'],
+        [LM.D / 2 - 1, 'Slowest'],
       ],
       0,
       (next) => {
@@ -550,7 +590,7 @@ export const waves: Visual = (host) => {
     sl.el,
   ]);
   UI.add(f.side, [
-    ch.el,
+    h('div.pub-wave-plots', orbit, ch.el),
     readings,
     h('div.depth-closer.pub-cells', { role: 'img', 'aria-label': 'Position stamp cells' }, cells),
     math,

@@ -175,3 +175,17 @@
     padding-block: 4px;
   }
 }
+[data-fig='aiayn-waves'] .pub-wave-plots {
+  display: grid;
+  grid-template-columns: minmax(52px, 1fr) minmax(0, 3.3fr);
+  align-items: center;
+  gap: 4px;
+}
+[data-fig='aiayn-waves'] .pub-orbit {
+  display: block;
+  width: 100%;
+}
+
+[data-fig='aiayn-waves'] .pub-wave-plots .chart text {
+  font-size: 14px;
+}

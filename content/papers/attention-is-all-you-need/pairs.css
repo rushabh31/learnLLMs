@@ -1,0 +1,30 @@
+[data-fig='aiayn-pairs'] .pairs-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--pairs), 1fr);
+  gap: 2px;
+  width: min(100%, 112px);
+  margin-block: 4px;
+}
+[data-fig='aiayn-pairs'] .pairs-grid i {
+  aspect-ratio: 1;
+  border: 1px solid var(--ink2);
+  background: var(--card);
+}
+[data-fig='aiayn-pairs'] .pairs-grid .allowed {
+  background: var(--fill);
+}
+[data-fig='aiayn-pairs'] .pairs-grid .picked {
+  background: var(--mark);
+}
+[data-fig='aiayn-pairs'] .pairs-grid .blocked {
+  border-style: dashed;
+}
+
+@container pane (max-width: 335px) and (max-height: 485px) {
+  [data-fig='aiayn-pairs'] .fig-main {
+    gap: 5px;
+  }
+  [data-fig='aiayn-pairs'] .pairs-grid {
+    width: min(100%, 88px);
+  }
+}

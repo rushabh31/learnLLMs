@@ -38,23 +38,7 @@
   background: var(--mark);
   color: var(--on-mark);
 }
-[data-fig='aiayn-eq1'] .eq-expression {
-  font: 600 18px var(--mono);
-}
-[data-fig='aiayn-eq1'] .signed::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 50%;
-  border-inline-start: 1px solid var(--ink2);
-}
 [data-fig='aiayn-order'] .wiped .tok > .s {
   border-block-end: 1px dashed var(--deep);
   padding: 2px 3px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-fig='aiayn-eq1'] .tr i {
-    transition:
-      left 300ms,
-      width 300ms;
-  }
 }

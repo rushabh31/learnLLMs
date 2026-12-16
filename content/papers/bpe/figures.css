@@ -1,4 +1,4 @@
-:is([data-fig='bpe-case'], [data-fig='bpe-read'], [data-fig='bpe-results'], [data-fig='bpe-budget']) {
+:is([data-fig='bpe-case'], [data-fig='bpe-read'], [data-fig='bpe-results'], [data-fig='bpe-budget'], [data-fig='bpe-tally']) {
   .bpe-guide,
   .bpe-diagram,
   .bpe-detail {
@@ -81,9 +81,6 @@
     padding-top: 4px;
     font-size: 12px;
   }
-  .bpe-ghost {
-    display: none;
-  }
   .bpe-track {
     height: 11px;
     background: var(--line);
@@ -101,37 +98,18 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is([data-fig='bpe-case'], [data-fig='bpe-read'], [data-fig='bpe-budget']) {
+  :is([data-fig='bpe-case'], [data-fig='bpe-read'], [data-fig='bpe-budget'], [data-fig='bpe-tally']) {
     .bpe-rule-new {
       animation: bpe-file 400ms ease-out both;
     }
-    .bpe-ghost {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      justify-content: center;
-      pointer-events: none;
-      animation: bpe-fade 400ms both;
-    }
-    .bpe-ghost span {
-      padding-inline: 2px;
-      background: var(--mark);
-      color: var(--on-mark);
+    .bpe-join-part {
+      display: inline-block;
       animation: bpe-join 400ms ease-out both;
-      --separation: -6px;
+      --separation: -3px;
     }
-    .bpe-ghost span + span {
-      --separation: 6px;
+    .bpe-join-part + .bpe-join-part {
+      --separation: 3px;
     }
-  }
-}
-@keyframes bpe-fade {
-  0%,
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
 @keyframes bpe-join {
@@ -176,4 +154,32 @@
     padding-block: 0;
     font-size: 11px;
   }
+}
+:is([data-fig='bpe-tally'], [data-fig='bpe-budget']) .bpe-budget-row {
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+[data-fig='bpe-tally'] .bpe-brackets {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: 68px;
+  font-size: 12px;
+}
+[data-fig='bpe-tally'] .bpe-brackets span {
+  border-block-end: 2px solid var(--deep);
+  padding-inline: 4px;
+}
+[data-fig='bpe-results'] .bpe-gap {
+  position: relative;
+  min-height: 9px;
+}
+[data-fig='bpe-results'] .bpe-gap span {
+  position: absolute;
+  height: 9px;
+  border: 1px solid var(--deep);
+  border-block-start: 0;
 }

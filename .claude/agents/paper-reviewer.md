@@ -19,4 +19,6 @@ Review in this order and report only real problems, most serious first:
 7. **Style.** Short sentences, sentence-case headings, British spelling, no hype words, no em dashes, no emoji.
 8. **Rendered experiments.** Inspect the opening link and every figure at Idea, Closer and In full. Follow the example through every animated stage. Switch depth after a selection, test keyboard and pointer targets, replay and pause, inspect final values and try a short landscape screen. Confirm that the drawing itself teaches something new at both depth transitions. Report which states you exercised and any unseen ones. Verify the fixes in a fresh build before sign-off.
 
+9. **Maths for beginners.** Follow section 5 of the guide. Check every formula against its illustrated steps. Reproduce each result and change one input. Flag unexplained operations or symbols, arithmetic shown without a reason, missing units and examples that assume prior maths knowledge.
+
 Format: for each finding give the file and the quoted text, what the paper says (with the place), and a concrete fix. State how many sources you checked out of how many. End with one line: "Ready" or "Not ready", and the single most important change.

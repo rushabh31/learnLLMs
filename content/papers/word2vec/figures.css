@@ -1,0 +1,135 @@
+.w2-stage,
+.w2-tray,
+.w2-result {
+  display: grid;
+  gap: 0.35rem;
+}
+.w2-controls,
+.w2-sentence,
+.w2-line,
+.w2-slider {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.w2-slider input {
+  flex: 1;
+  min-width: 5rem;
+}
+.w2-controls > span {
+  font-size: 0.8em;
+}
+.w2-tray {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.w2-chip {
+  padding: 0.12rem 0.34rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  text-align: center;
+}
+.w2-selected {
+  outline: 2px solid currentColor;
+  outline-offset: -1px;
+  font-weight: 700;
+}
+.w2-detail {
+  font-size: 0.85em;
+}
+.w2-slide {
+  animation: word2vec-slide 380ms ease-out both;
+}
+@keyframes word2vec-slide {
+  from {
+    transform: translateX(-0.65rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w2-slide {
+    animation: none;
+  }
+}
+.w2-strip {
+  display: inline-block;
+  width: clamp(1.1rem, calc(var(--cells) * 0.8rem), 7rem);
+  background: repeating-linear-gradient(90deg, transparent 0 0.69rem, currentColor 0.7rem 0.75rem);
+  border: 1px solid;
+  border-bottom-width: 3px;
+  min-width: max-content;
+  padding-inline: 0.35rem;
+  text-shadow: 0 0 3px var(--paper);
+}
+.w2-negative {
+  border-bottom-style: dashed;
+}
+.w2-square {
+  display: grid;
+  place-items: center;
+  width: calc(1rem + var(--side) * 0.8rem);
+  aspect-ratio: 1;
+  border: 1px solid;
+  font-size: 0.8em;
+}
+.w2-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+}
+.w2-ruler {
+  height: 0.65rem;
+  border: 1px solid;
+  position: relative;
+}
+.w2-ruler div {
+  background: currentColor;
+  height: 100%;
+  transition: width 380ms ease-out;
+}
+.w2-ruler .w2-gap {
+  background: transparent;
+  border-inline: 2px solid;
+}
+.w2-marker {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-inline-start: 2px solid var(--paper);
+  border-inline-end: 1px solid currentColor;
+}
+.w2-stage svg {
+  display: block;
+  width: 100%;
+  max-width: 10.5rem;
+  margin-inline: auto;
+}
+.w2-stage svg text {
+  fill: currentColor;
+  font: 15px system-ui;
+}
+.w2-stage svg circle {
+  fill: currentColor;
+}
+.w2-stage svg line {
+  stroke: currentColor;
+}
+.w2-grid {
+  opacity: 0.22;
+}
+.w2-vector {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3px;
+}
+.w2-ray {
+  stroke-width: 2px;
+  stroke-dasharray: 4 2;
+}
+
+[data-fig^='word2vec-'] .w2-chip {
+  font-size: 0.85em;
+}
+
+[data-fig^='word2vec-'] .w2-stage {
+  gap: 0.2rem;
+}

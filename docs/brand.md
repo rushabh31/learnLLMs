@@ -736,7 +736,9 @@ Run `npm run new:paper -- <id> --title "Title of the paper" --url <address> --ye
 title: Title of the paper, as published
 subtitle: One line in plain words on what it is about
 heading: A full phrase with a verb in it
-lead: Two or three sentences. Start from "The cat sat on the ___" and say what this paper changed.
+lead: Start with one thing the reader can try. Explain what this paper changed.
+topic: Short title for the menu
+watch: { label: Follow the example, visual: short-idea }
 paper:
   authors: [As printed on the paper]
   year: 2017
@@ -771,9 +773,18 @@ limits:
 takeaway: The whole paper in one or two sentences, with no new idea.
 more:
   - title: The maths, gently
-    hint: a few plain words
+    hint: try one small calculation
     body:
-      - text: One idea, with every symbol said in words.
+      - text: Ask the reader to predict what happens when one input changes.
+      - visual: short-maths
+      - text: Name the result and why it changed.
+  - title: The maths, in full
+    hint: match each number to the paper’s notation
+    advanced: true
+    body:
+      - text: Give each symbol a job in the picture the reader just saw.
+      - formula: Replace with the paper’s equation
+      - text: Work through the same numbers one operation at a time, then try a boundary case.
 check:
   question: A question that tests the idea, not a word.
   options:

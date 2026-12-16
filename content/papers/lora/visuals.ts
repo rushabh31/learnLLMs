@@ -10,6 +10,8 @@ type Mode = 'base' | 'adapter' | 'merged';
 
 function dualPath(host: HTMLElement): void {
   const f = UI.fig(host, { do: 'Trace the two routes.', tag: 'sketch', say: 'right' });
+  const mathStep = host.closest('.view')?.querySelector('[data-fig="lora-worked"]')?.closest<HTMLElement>('[data-step]')?.dataset.step;
+  const mathLink = mathStep ? ` <a href="#${mathStep}">Work an example</a>.` : '';
   const drawing = h('div');
   const details = h('div.lora-grid.depth-closer');
   const shapes = h('div.lora-shapes.depth-full');
@@ -185,7 +187,7 @@ function dualPath(host: HTMLElement): void {
         ? 'Folding BA into a copy of W gives the same output.'
         : 'Only frozen W acts on x.';
     f.say({
-      idea: story,
+      idea: story + mathLink,
       closer: story + ` Wx gives ${vector(input)}.`,
       full: story + ` With α/r = 1, output is ${vector(output)}.`,
     });
@@ -244,7 +246,7 @@ function bottleneck(host: HTMLElement): void {
         h('span', { style: { width: (100 * adapter) / (base * 2) + '%' } }),
         h('i', { title: 'Equal counts at rank 32' }),
       ),
-      h('div.lora-shapes.depth-full', `${copies} × (64 + 64) × ${rank} = ${integer(adapter)} · break-even at r = 32`),
+      h('div.lora-shapes.depth-full', `(${rank} × 64 + 64 × ${rank}) × ${copies} = ${integer(adapter)} adapter entries`),
     );
     const summary =
       adapter === base
@@ -255,7 +257,7 @@ function bottleneck(host: HTMLElement): void {
     f.say({
       idea: summary,
       closer: summary + ' Each projection has its own A and B.',
-      full: 'With d = k = 64, r(k + d) = dk at rank 32. W remains in use at every rank.',
+      full: 'Rows × columns counts each table. Equal counts occur at rank 32 because 4,096 ÷ (64 + 64) = 32.',
     });
   };
   const slider = UI.slider({
@@ -290,7 +292,7 @@ function evidence(host: HTMLElement): void {
   let task = 0;
   let setup = 0;
   const numbers = h('div.lora-grid');
-  const bars = UI.bars(f.side, { lw: '5.8rem' });
+  const bars = UI.bars(f.side, { lw: '6.7rem' });
   const equations = h('div.lora-shapes.depth-full');
   const draw = (): void => {
     const row = adapters[setup];
@@ -347,36 +349,132 @@ function evidence(host: HTMLElement): void {
   draw();
 }
 
+const signed = (n: number): string => String(n).replace('-', '−');
+const operand = (n: number): string => (n < 0 ? `(${signed(n)})` : signed(n));
+const rowPicker = (on: (index: number) => void) =>
+  UI.seg(
+    [
+      [0, 'Output 1'],
+      [1, 'Output 2'],
+    ],
+    0,
+    on,
+    { label: 'Output to trace' },
+  );
+
 function worked(host: HTMLElement): void {
-  const f = UI.fig(host, { do: 'Change the second input and compare both routes.', tag: 'Real maths' });
+  const f = UI.fig(host, { do: 'Change the cat input and trace one output.', tag: 'Real maths' });
   const results = h('div');
-  const operations = h('div');
-  const draw = (second: number): void => {
-    const { ax, product, merged, update, input, split, folded } = project(second);
-    const difference = split.map((v, i) => v - folded[i]);
-    set(results, h('div.lora-grid', matrix('Split output', [split]), matrix('Merged output', [folded])));
+  const operations = h('div.lora-math-lines');
+  let second = 1;
+  let index = 0;
+  const draw = (): void => {
+    const { ax, merged, update, input, split, folded } = project(second);
+    const [a, b] = merged[index];
+    const effect = index === 0 ? 2 : -1;
+    const correction = update[index];
+    const gauge = h(
+      'div.lora-zero',
+      { role: 'img', 'aria-label': `Correction ${signed(correction)}, on a scale of minus eight to eight` },
+      h('span', { style: { left: `${50 + Math.min(0, correction) * 6.25}%`, width: `${Math.abs(correction) * 6.25}%` } }),
+      h('i', '0'),
+    );
+    set(results, h('div.lora-grid', matrix('Cat input', [input]), matrix('Split', [[split[index]]]), matrix('Merged', [[folded[index]]])));
     set(
       operations,
-      h('div.lora-grid.depth-closer', matrix('BA', product), matrix('Merged W + BA', merged), matrix('Correction × x', [update])),
+      h('div.depth-closer', h('b', `Base ${signed(input[index])} + correction ${operand(correction)} = ${signed(split[index])}`), gauge),
       h(
-        'div.lora-grid.depth-full',
-        matrix('Split − merged', [difference]),
-        h(
-          'div.lora-shapes',
-          h('span', `Row 1 · 2 + 2 × (${ax}) = 3 × 2 − 2 × (${second})`),
-          h('span', `Row 2 · ${second} − (${ax}) = −2 + 2 × (${second})`),
-        ),
+        'div.depth-full',
+        h('div.lora-grid', matrix('A row', [[1, -1]]), matrix('B row', [[effect]]), matrix('Merged row', [[a, b]])),
+        h('div', `A · x = 1 × 2 + (−1) × ${operand(second)} = ${signed(ax)}`),
+        h('div', `B × ${operand(ax)} = ${operand(effect)} × ${operand(ax)} = ${signed(correction)}`),
+        h('div', `Merged · x = ${operand(a)} × 2 + ${operand(b)} × ${operand(second)} = ${signed(folded[index])}`),
       ),
     );
     f.say({
-      idea: `For x = ${vector(input)}, both routes give ${vector(split)}.`,
-      closer: `A reads 2 − ${second} = ${ax}. B sends ${vector(update)} to the sum.`,
-      full: `Wx + B(Ax) = (W + BA)x. The component differences are ${vector(difference)}.`,
+      idea: `Both routes give <b>${signed(split[index])}</b> for output ${index + 1}.`,
+      closer: correction === 0 ? 'The correction is zero. This output keeps its base value.' : 'A signed correction moves the base output.',
+      full: 'Each route gives the same answer. Subtract one from the other and the difference is zero.',
     });
   };
-  f.body.append(UI.slider({ label: 'Second input', min: -2, max: 4, value: 1, on: draw }).el, results);
+  f.body.append(
+    UI.slider({
+      label: 'Second input',
+      min: -2,
+      max: 4,
+      value: 1,
+      on: (v) => {
+        second = v;
+        draw();
+      },
+    }).el,
+    rowPicker((v) => {
+      index = v;
+      draw();
+    }),
+    results,
+  );
   f.side.append(operations);
-  draw(1);
+  draw();
+}
+
+function mergeMath(host: HTMLElement): void {
+  const f = UI.fig(host, { do: 'Trace one row, then fold the correction into W.', tag: 'Real maths' });
+  const picture = h('div.lora-math-lines');
+  const { input, ax, product, merged, split, folded, update } = project(1);
+  let index = 0;
+  let isMerged = false;
+  const draw = (): void => {
+    const base = [Number(index === 0), Number(index === 1)];
+    const [a, b] = merged[index];
+    const factor = product[index][0];
+    const active = h(
+      'div.lora-grid',
+      isMerged ? matrix('Merged row', [merged[index]]) : matrix('Base row', [base]),
+      isMerged ? matrix('Merged output', [[folded[index]]]) : matrix('Separate output', [[split[index]]]),
+      matrix('Cat input', [input]),
+    );
+    set(
+      picture,
+      active,
+      h('div.lora-grid.depth-closer', matrix('B row', [[factor]]), matrix('A row', [[1, -1]]), matrix('Correction row', [product[index]])),
+      h('div.depth-closer', `First cell = ${operand(factor)} × 1 = ${signed(factor)}`),
+      h(
+        'div.depth-full',
+        h('div.lora-grid', matrix('B · A', product), matrix('W + B · A', merged)),
+        h('div', `Separate = ${input[index]} + ${operand(update[index])} = ${signed(split[index])}`),
+        h('div', `Merged = ${operand(a)} × 2 + ${operand(b)} × 1 = ${signed(folded[index])}`),
+        h('div', `α/r = 1. Both B rows multiply the same A · x = ${ax}.`),
+      ),
+    );
+    if (isMerged && UI.motion())
+      active.querySelector('.lora-matrix')?.animate([{ transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 240 });
+    f.say({
+      idea: `Both routes give output ${index + 1} the same value: <b>${signed(split[index])}</b>.`,
+      closer: 'Each correction cell pairs one row of B with one column of A.',
+      full: 'Multiply after adding the tables, or add after multiplying.',
+    });
+  };
+  f.body.append(
+    rowPicker((v) => {
+      index = v;
+      draw();
+    }),
+    UI.seg(
+      [
+        [0, 'Separate'],
+        [1, 'Merged'],
+      ],
+      0,
+      (v) => {
+        isMerged = Boolean(v);
+        draw();
+      },
+      { label: 'Route' },
+    ),
+  );
+  f.side.append(picture);
+  draw();
 }
 
 export default defineVisuals({
@@ -384,4 +482,5 @@ export default defineVisuals({
   'lora-rank': bottleneck,
   'lora-results': evidence,
   'lora-worked': worked,
+  'lora-merge': mergeMath,
 });

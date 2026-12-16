@@ -1,0 +1,109 @@
+title: Training language models to follow instructions with human feedback
+topic: InstructGPT
+watch: { label: Follow one instruction, visual: ig-route }
+subtitle: From a person's example to a score a writer can learn from
+heading: Who teaches a language model to follow the instruction?
+lead: A person writes one good answer, then ranks answers from a model. InstructGPT turns rankings into scores and uses those scores to train a writer. [[route]]
+paper:
+  authors: [Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, Pamela Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Ray, John Schulman, Jacob Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda Askell, Peter Welinder, Paul Christiano, Jan Leike, Ryan Lowe]
+  year: 2022
+  venue: NeurIPS 2022
+  url: https://arxiv.org/abs/2203.02155v1
+  version: arXiv version 1, 4 March 2022
+  checked: "2026-12-16"
+needs: [prefer]
+sources:
+  goal:
+    where: Section 1
+    summary: Training to guess the next piece of internet text gives a different signal from asking a model to follow the user's intent.
+  route:
+    where: Figure 2
+    summary: Train on written demonstrations, train a scorer on ranked answers, then use the trained scorer to guide changes to the writer.
+  loss:
+    where: Equation 1
+    summary: Take the scorer's gap between the preferred and rejected answers, turn the gap into a chance and take its negative natural log. Average unique pairs within each prompt.
+  groups:
+    where: Section 3.5
+    summary: A labeller ranked groups of four to nine answers. The scorer trained on all answer pairs from each ranked group, kept together for one prompt.
+  objective:
+    where: Equation 2
+    summary: The writer aims for high reward while paying for drift from the supervised model. The PPO-ptx variant adds an objective on pretraining text.
+  evidence:
+    where: Section 4.1
+    summary: In direct comparisons, 175B InstructGPT won 85 ± 3% against plain GPT-3 and 71 ± 4% against GPT-3 given a few-shot prefix.
+  figure:
+    where: Figure 1
+    summary: The graph compares models to the 175B supervised model. Error bars are 95% confidence intervals. The 1.3B InstructGPT comparison with 175B GPT-3 is a separate result.
+  evaluation:
+    where: Section 3.6
+    summary: The main measure is how labellers rate answers. Labellers can interpret an instruction differently from the customer who wrote it.
+  test-set:
+    where: Section 1
+    summary: The main human evaluation uses API prompts from customers who were held out of training.
+  limits:
+    where: Section 5.2
+    summary: The setup learns preferences from particular people and prompts, and instructions may still lead the model towards harmful output.
+question:
+  - heading: Describe the sleeping cat in exactly three words
+  - text: “The cat sleeps.” “A cat is asleep.” Both describe the scene. Which follows the whole request? Keep that example in mind as you follow a person's feedback into the writer.
+obstacle:
+  - heading: Plausible text can miss the request
+  - text: Guessing what text comes next teaches a model a lot about language. Following the request needs a different signal. Here the second answer describes the cat accurately and misses the word limit. [[goal]]
+idea:
+  - heading: A person can show and compare
+  - text: First collect a demonstration. Then ask a person to rank several model answers. Three ranked answers give three comparisons, because each answer meets each other answer once. Try reordering them below. Real groups in the study were larger. [[route]] [[groups]]
+  - visual: ig-route
+works:
+  - heading: How wrong is the scorer about this pair?
+  - text: Say the higher-ranked answer gets two points and its rival gets one. That's a gap of one point. Should a tie cost the scorer more? Change the scores and follow that gap all the way to a training cost. These scores are invented. [[loss]]
+  - visual: ig-loss
+found:
+  - heading: Who did the comparison use?
+  - text: Labellers compared answers to API prompts from customers held out of training. Keep the 175B InstructGPT writer fixed and change what GPT-3 sees. A few-shot prefix shows GPT-3 examples before the new instruction. [[test-set]] [[evidence]]
+  - visual: ig-results
+  - text: The ruler shows the direct comparisons in the text. Figure 1 uses the supervised model as its common baseline. The preference for the 1.3B InstructGPT over the 175B GPT-3 comes from a separate comparison. [[evidence]] [[figure]]
+limits:
+  - heading: A preference tells you who chose what
+  - text: The raters judged which answer worked better for these prompts. A preference percentage measures those choices. Accuracy needs its own measure. A user may interpret the request differently from a rater. [[evaluation]] [[limits]]
+takeaway: People show and rank answers. The rankings teach a scorer, whose feedback guides a separate writer.
+more:
+  - title: The maths, gently
+    hint: balance reward against drift
+    body:
+      - heading: Balance reward and drift
+      - text: Imagine the writer has just two one-token answers. It favours one, while the fixed reference gives them equal chances. Will making the writer more confident help once it has to pay for drifting away? Change the chances or the cost of drift. The values are invented. [[objective]]
+      - visual: ig-drift
+      - text: The paper averages over prompts and responses. Its extra branch uses a separate batch of pretraining text. The figure uses one made-up example for each batch so you can see what is added. Read [Preferences](#prefer) for the broader training method. [[objective]]
+  - title: The maths, in full
+    hint: rebuild the paper’s two objectives
+    advanced: true
+    body:
+      - heading: From a gap to a cost
+      - text: In the ranking figure, r_w and r_l are the scorer’s points for the preferred answer and its rival. Subtract to get the gap d. To grow the winner’s odds strip, raise e (about 2.718) to that gap. The rival gets one unit. Divide the winner’s units by their total to get its share p. [[loss]]
+      - text: At scores two and one the gap is one and the odds are about 2.718 to 1. The share is about 0.731. Find the power of e that gives that share. This reverse operation is the natural log, ln. Reverse its sign so a smaller share costs more. [[loss]]
+      - formula: |-
+          d = r_w − r_l
+          p = exp(d) / (1 + exp(d))
+          pair cost = −ln(p)
+      - heading: From several outcomes to one objective
+      - text: In the drift figure, p is the writer’s chance of an answer and q is the fixed reference’s chance of the same answer. A chance of three quarters against one half is one and a half times as large. Take ln of each such ratio, multiply by the writer’s chance and add. This is the average drift, KL. [[objective]]
+      - heading: Add the average rewards
+      - text: E means an average. For the new replies, multiply each reward r by its chance and add. The figure gives an expected reward of about 1.500 and a drift of about 0.131. At drift weight β equal to one, the writer keeps about 1.369. [[objective]]
+      - text: For the old text, average log chances on that separate batch. In this example there is one old text with chance 0.5. At pretraining weight γ equal to 0.1, it contributes about −0.069. With the extra branch on, the total is about 1.300. This is the objective PPO trains towards. [[objective]]
+      - formula: |-
+          KL = Σ p × ln(p / q)
+          objective = E[r] − β × KL
+            + γ × E[ln chance of old text]
+      - text: The sum sign Σ says to add the contributions for all the possible answers. Try equal writer and reference chances in the drift figure. Every ratio becomes one, so every log contribution is zero. [[objective]]
+check:
+  question: A person ranks three replies to a request for a short recipe. What does that ranking teach directly?
+  options:
+    - Which reply should score higher in each pair.
+    - The exact score each reply deserves.
+    - Which recipe claims are true.
+  answer: 1
+  hints:
+    - ""
+    - Could you add the same amount to every score and keep the same order?
+    - The label gives a preference. What separate evidence would check the claims?
+  why: The ranking supplies the ordering for each pair. The scorer learns from those comparisons, and the writer can then use scores for new replies. [[loss]] [[route]]
