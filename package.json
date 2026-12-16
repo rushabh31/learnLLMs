@@ -2,7 +2,7 @@
   "name": "learnllms",
   "version": "1.0.0",
   "private": true,
-  "description": "LLMs from scratch: an interactive course that explains large language models to complete beginners.",
+  "description": "learnLLMs, LLMs from scratch: an interactive course that explains large language models to complete beginners.",
   "type": "module",
   "engines": {
     "node": ">=20"

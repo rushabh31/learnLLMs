@@ -36,7 +36,7 @@ Lesson numbers are never written in `course.yaml`. They come from the order. If 
 ## course.yaml
 
 ```yaml
-title: LLMs from scratch
+title: learnLLMs
 description: One or two sentences for search engines and link previews.
 parts:
   - title: What a language model does
