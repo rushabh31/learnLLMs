@@ -71,7 +71,15 @@ function split(body: readonly Block[], lesson: Lesson, course: Outline): Cut[] {
         out.push({ text: [], solo: b });
         break;
       default:
-        if (used && used + cost(b) > BUDGET) close();
+        if (used && used + cost(b) > BUDGET) {
+          // a formula never opens a step alone: the sentence that leads into it comes along
+          const lead = b.type === 'formula' && text.at(-1)?.type === 'text' && text.at(-2)?.type !== 'heading' ? text.pop() : undefined;
+          close();
+          if (lead) {
+            text.push(lead);
+            used = cost(lead);
+          }
+        }
         text.push(b);
         used += cost(b);
     }

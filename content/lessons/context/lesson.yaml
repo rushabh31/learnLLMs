@@ -33,8 +33,10 @@ more:
       - text: "The three lists have names: the question is the **query** (q), the label is the **key** (k), and the
           list handed over is the **value** (v). Each is made by multiplying the word’s vector with its own
           learned table."
-      - formula: score(t, s) = ( q<sub>t</sub> · k<sub>s</sub> ) / √d
-      - formula: shares = softmax( scores ) &nbsp;&nbsp; blend<sub>t</sub> = Σ share(t, s) × v<sub>s</sub>
+      - formula: |-
+          score(t, s) = ( q<sub>t</sub> · k<sub>s</sub> ) / √d
+          shares = softmax( scores )
+          blend<sub>t</sub> = Σ share(t, s) × v<sub>s</sub>
       - text: "**Softmax** raises e to the power of each score and divides by the total, so the results are positive
           and add up to 1. The division by √d (d is the length of the lists, 8 here) just keeps the scores in
           a comfortable range."

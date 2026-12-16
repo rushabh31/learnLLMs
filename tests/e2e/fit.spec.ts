@@ -163,6 +163,61 @@ function checkScreen({ figs, scrollOk }: { figs: boolean; scrollOk: string[] }):
     }
   }
 
+  // 4b. words keep clear of the edge of the box drawn around them: a card, a chip, a button, a highlighted row.
+  // Sideways the floor is 3.5px (the tightest inline tile in the course has 4px), or 2px in a tile or grid cell
+  // under 48px wide, which holds a few characters at a fixed size. Up and down the words may not poke out by
+  // 2px or more (a font's own box is a little taller than a tight line). Not judged: text cut off on purpose
+  // ([data-clip-ok]), text for screen readers only, SVG text, and a highlighter band painted as a background
+  // image, which hugs its words by design.
+  const alpha = (c: string): number => {
+    if (c === 'transparent') return 0;
+    const m = /[,/]\s*([\d.]+)(%?)\s*\)$/.exec(c);
+    return m && (c.startsWith('rgba') || c.includes('/')) ? Number(m[1]) / (m[2] ? 100 : 1) : 1;
+  };
+  const fillOf = (e: Element | null): string => {
+    for (; e; e = e.parentElement) {
+      const c = getComputedStyle(e).backgroundColor;
+      if (alpha(c) > 0.05) return c;
+    }
+    return '';
+  };
+  /** The inner edge of the box drawn by `e`, or null when `e` draws no box of its own. */
+  const drawnBox = (e: Element): DOMRect | null => {
+    const s = getComputedStyle(e);
+    const w = (['Top', 'Right', 'Bottom', 'Left'] as const).map((side) =>
+      s[`border${side}Style`] !== 'none' && alpha(s[`border${side}Color`]) > 0.05 ? parseFloat(s[`border${side}Width`]) : 0,
+    );
+    const outlined = w.filter((x) => x > 0).length >= 3;
+    const filled = alpha(s.backgroundColor) > 0.05 && s.backgroundColor !== fillOf(e.parentElement);
+    if (!outlined && !filled) return null;
+    const b = e.getBoundingClientRect();
+    return new DOMRect(b.left + w[3], b.top + w[0], b.width - w[1] - w[3], b.height - w[0] - w[2]);
+  };
+  const tight = new Set<string>();
+  for (const root of [step, pager, bar]) {
+    if (!root) continue;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const e = n.parentElement;
+      if (!e || !n.textContent!.trim() || e instanceof SVGElement || !shown(e) || !judged(e) || scrolledAway(e)) continue;
+      if (e.closest('[data-clip-ok], .sr') || getComputedStyle(e).visibility === 'hidden') continue;
+      let holder: Element | null = e;
+      let box: DOMRect | null = null;
+      for (; holder && holder !== root.parentElement; holder = holder.parentElement) if ((box = drawnBox(holder))) break;
+      if (!holder || !box) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) {
+        if (r.width < 1 || r.height < 1) continue;
+        const side = Math.min(r.left - box.left, box.right - r.right);
+        const upDown = Math.min(r.top - box.top, box.bottom - r.bottom);
+        if (side < (box.width < 48 ? 2 : 3.5) || upDown <= -2)
+          tight.add(`words ${Math.max(0, Math.round(Math.min(side, upDown)))}px from the edge of their box: ${name(holder)}`);
+      }
+    }
+  }
+  problems.push(...tight);
+
   // 5. which blocks this screen shows
   const seen = [...step.querySelectorAll('[data-b]')]
     .filter((e) => shown(e) && (!judged(e) || scrolledAway(e) || inside(e.getBoundingClientRect())))

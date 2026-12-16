@@ -84,6 +84,8 @@ export default defineVisuals({
     let tr: LM.Trainer;
     let hist: number[];
     let ema: number;
+    /** how far the story has got: it only moves forward, so the message cannot flip back at a threshold */
+    let phase = 0;
     let loop: Loop | null = null;
     let seed = 11;
 
@@ -109,9 +111,9 @@ export default defineVisuals({
     const pad = (title: string, el: Node): HTMLElement => h('div.pad', h('div.pad-h', title), el);
     const views = UI.panels([
       ['Loss', pad('Loss while training', ch.el)],
-      ['Where it looks', pad('Where the blank looks', tk)],
-      ['Its guess', pad('Its guess', bx)],
-      ['It writes', pad('It writes', story)],
+      ['Looks', pad('Where the blank looks', tk)],
+      ['Guess', pad('Its guess', bx)],
+      ['Writes', pad('It writes', story)],
     ]);
     const tabs = Array.from(views.querySelectorAll<HTMLButtonElement>(':scope > .seg button'));
     tabs.forEach((b) => b.addEventListener('click', () => b.classList.remove('news')));
@@ -157,16 +159,17 @@ export default defineVisuals({
       }
       const n = tr.steps;
       const startThe = m.next([])[LM.id.the];
-      if (n >= TOTAL) discover(2, 3);
-      else if (n > 0 && a > 0.5) discover(1, 2);
-      else if (n > 0 && ema < 1.15) discover(3, 1);
-      else if (n > 0 && startThe > 0.8) discover(0, 0);
+      phase = n === 0 ? 0 : Math.max(phase, n >= TOTAL ? 5 : a > 0.5 ? 4 : ema < 1.15 ? 3 : startThe > 0.8 ? 2 : 1);
+      if (phase === 5) discover(2, 3);
+      else if (phase === 4) discover(1, 2);
+      else if (phase === 3) discover(3, 1);
+      else if (phase === 2) discover(0, 0);
       f.say(
         n === 0
           ? '3,643 random numbers. The loss is about ' +
               hist[0].toFixed(1) +
               ', as lost as it can be with 43 words to choose from. Press <b>Start training</b>.'
-          : n >= TOTAL
+          : phase === 5
             ? 'Done: ' +
               TOTAL +
               ' nudges, ' +
@@ -177,17 +180,17 @@ export default defineVisuals({
               pct(a) +
               ' of its attention on <b>cat</b>. You have just pretrained a transformer. ' +
               '<b>Start again</b> takes a slightly different road.'
-            : a > 0.5
+            : phase === 4
               ? 'Watch the highlighter. The blank has learned to look back at <b>cat</b> (' +
                 pct(a) +
                 '), because that is what tells it where the animal sits. Mat is at ' +
                 pct(pm) +
                 '.'
-              : ema < 1.15
+              : phase === 3
                 ? 'Grammar has clicked: an animal, an action, ' +
                   q('on the') +
                   ', a place. It writes proper sentences now, but it has not yet worked out which animal goes where.'
-                : startThe > 0.8
+                : phase === 2
                   ? 'First discovery: every sentence starts with ' + q('the') + '. The loss drops sharply for that alone.'
                   : 'The loss is already falling. Each nudge uses 24 sentences.',
       );

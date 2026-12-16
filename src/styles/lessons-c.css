@@ -122,6 +122,16 @@
     align-items: start;
   }
 }
+/* three real models on one row, also in a phone-wide slot */
+[data-fig='law'] .presets {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+[data-fig='law'] .presets .chip {
+  padding: 0 10px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
 [data-fig='law'] .law-h {
   align-items: baseline;
 }
@@ -141,6 +151,9 @@
   [data-fig='ft'] .stack > .seg button {
     padding: 0 7px;
     font-size: 13.5px;
+  }
+  [data-fig='ft'] .stat div {
+    padding-block: 5px;
   }
 }
 /* attention percentages under the tiles: 0.68em would be under the 11px floor */

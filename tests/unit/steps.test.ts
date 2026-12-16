@@ -56,7 +56,14 @@ describe('toSteps', () => {
   it('counts list items and formula lines', () => {
     const list: Block = { type: 'list', items: Array.from({ length: 10 }, () => 'x'.repeat(10)) };
     expect(shape(body([text(200), list]))).toEqual(['text', 'list']);
-    expect(shape(body([text(200), { type: 'formula', md: 'a\nb\nc' }]))).toEqual(['text', 'formula']);
+    const formula: Block = { type: 'formula', md: 'a\nb\nc' };
+    expect(shape(body([formula, text(200)]))).toEqual(['formula', 'text']);
+  });
+
+  it('never lets a formula open a step alone: the sentence before it comes along', () => {
+    const formula: Block = { type: 'formula', md: 'a\nb\nc' };
+    expect(shape(body([text(200), formula]))).toEqual(['text formula']);
+    expect(shape(body([text(300), text(200), formula]))).toEqual(['text', 'text formula']);
   });
 
   it('makes one step per earlier course part for a recap', () => {

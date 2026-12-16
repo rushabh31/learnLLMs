@@ -71,6 +71,11 @@
   font-size: 14.5px;
   line-height: 1.42;
 }
+.fig-say a {
+  color: var(--deep);
+  /* an inline link's box grows to a comfortable touch target without moving the lines */
+  padding: 6px 0;
+}
 .fig-say:empty {
   display: none;
 }
@@ -301,7 +306,8 @@ button.tok:active > .w {
 }
 .tok.sel > .w {
   outline: 2px solid var(--deep);
-  outline-offset: 2px;
+  /* 1px, so the ring stays clear of the number under the tile */
+  outline-offset: 1px;
 }
 .tok.dim > .w {
   color: var(--ink2);
@@ -453,6 +459,13 @@ button.chip:hover {
 }
 .seg button.on {
   background: var(--lav);
+}
+/* in a phone-wide slot four short names still fit one row */
+@container slot (max-width: 380px) {
+  .seg button {
+    padding: 0 10px;
+    font-size: 14px;
+  }
 }
 .seg.wrap {
   border-radius: 18px;
@@ -680,6 +693,10 @@ input[type='range']:active::-webkit-slider-thumb {
   align-items: center;
   gap: 8px;
   min-height: 24px;
+  /* room for the "chosen" ring, so it never lies over a neighbour or touches the label */
+  padding: 1px 6px;
+  margin-inline: -6px;
+  border-radius: 8px;
 }
 .vrow .vl {
   font: 600 13.5px/1.1 var(--mono);
@@ -689,16 +706,12 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .vrow .vl small {
   display: block;
-  font: 400 12px/1.2 var(--body);
+  font: 400 12px/1.15 var(--body);
   color: var(--ink3);
-  margin-top: 2px;
 }
 .vrow.sel {
   background: var(--mark-soft);
-  border-radius: 8px;
-  box-shadow:
-    0 0 0 4px var(--mark-soft),
-    0 0 0 5.5px var(--mark);
+  outline: 1.5px solid var(--mark);
 }
 .vrow.sel .vl small {
   color: var(--ink2);
@@ -784,6 +797,11 @@ input[type='range']:active::-webkit-slider-thumb {
 .svgt {
   font: 600 12px var(--mono);
   fill: var(--ink);
+  /* a halo in the colour of the card, so a label stays readable over a dot, a line or another label */
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .svgm {
   font: 500 11px var(--mono);
@@ -858,6 +876,8 @@ input[type='range']:active::-webkit-slider-thumb {
   color: var(--on-mark);
   border-radius: 5px;
   padding: 0.05em 0.25em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .story .cur {
   display: inline-block;

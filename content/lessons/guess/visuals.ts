@@ -185,8 +185,8 @@ export default defineVisuals({
       f.say(
         prod >= 0.001
           ? 'Multiply the chances of each step and you get the chance of the whole sentence. A sentence like the ones it has read scores well.'
-          : 'One very unlikely step is enough to sink the whole sentence. ' +
-              'The model has, in effect, an opinion on every sentence you could write with its words.',
+          : 'One very unlikely step sinks the whole sentence. ' +
+              'The model has, in effect, an opinion on every sentence its words can make.',
       );
     };
     const sents = ['the cat sat on the mat .', 'the dog ate the bone .', 'the mat sat on the cat .'];

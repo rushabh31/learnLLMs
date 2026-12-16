@@ -175,7 +175,7 @@ export default defineVisuals({
     const draw = (t = 1): void => {
       const py = (i: number): number => H / 2 + (sy(ys[i]) - H / 2) * t;
       set(svg, s('rect', { x: 1, y: 1, width: W - 2, height: H - 2, rx: 10, fill: 'var(--card)', stroke: 'var(--line)' }));
-      const placed: [number, number][] = [];
+      const placed: [number, number, number][] = [];
       // words outside the chosen group: faint dots in the background
       ws.forEach((w, i) => {
         const k = LM.kind(w);
@@ -188,10 +188,14 @@ export default defineVisuals({
         if (k !== kind) return;
         const x = sx(xs[i]);
         const y = py(i);
-        // move the label up until it no longer sits on another label
-        let ly = y - 9;
-        while (placed.some((p) => Math.abs(p[0] - x) < 34 && Math.abs(p[1] - ly) < 12)) ly -= 12;
-        placed.push([x, ly]);
+        // move the label up until it sits on no other label and on no other dot
+        const half = w.length * 3.7 + 2;
+        const clash = (ly: number): boolean =>
+          placed.some((p) => Math.abs(p[0] - x) < p[2] + half && Math.abs(p[1] - ly) < 13) ||
+          ws.some((_, j) => j !== i && Math.abs(sx(xs[j]) - x) < half + 7 && py(j) > ly - 18 && py(j) < ly + 11);
+        let ly = y - 12;
+        for (let n = 0; n < 10 && clash(ly); n++) ly -= 6;
+        placed.push([x, ly, half]);
         const g = s('g', { style: 'cursor:pointer', tabindex: 0, role: 'button', 'aria-label': w });
         UI.add(g, [
           s('circle', { cx: x, cy: y, r: 16, fill: 'transparent' }),

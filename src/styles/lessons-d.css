@@ -103,11 +103,12 @@
 .try.y {
   border-color: var(--good);
 }
+/* the marks are small text: the status colours alone are under 4.5:1 on a card in the light theme */
 .try.y b {
-  color: var(--good);
+  color: color-mix(in oklab, var(--good) 80%, var(--ink));
 }
 .try.n b {
-  color: var(--bad);
+  color: color-mix(in oklab, var(--bad) 80%, var(--ink));
 }
 
 /* ---------- images ---------- */
@@ -316,19 +317,6 @@
   grid-area: tr;
   height: 9px;
 }
-[data-fig='votes'] .delta {
-  position: absolute;
-  right: 0;
-  top: -6px;
-  padding: 3px 5px;
-  border-radius: 7px;
-  background: var(--ink);
-  color: var(--paper);
-  font: 600 11px/1 var(--mono);
-  font-style: normal;
-  pointer-events: none;
-}
-
 [data-fig='scratch'] .story > .now {
   animation: line-in 0.35s var(--ease);
 }
@@ -340,11 +328,14 @@
 }
 
 [data-fig='rl'] .row {
+  flex-wrap: nowrap;
   gap: 6px;
 }
 [data-fig='rl'] .row .btn {
-  padding: 0 10px;
-  font-size: 14px;
+  flex: none;
+  padding: 0 9px;
+  font-size: 13.5px;
+  white-space: nowrap;
 }
 [data-fig='rl'] .try {
   min-height: 44px;
@@ -380,7 +371,7 @@
 }
 
 [data-fig='patches'] .patches {
-  --sq: min(280px, max(136px, calc(100cqh - 390px)));
+  --sq: min(280px, max(128px, calc(100cqh - 398px)));
 }
 [data-fig='patches'] .pad-h {
   flex-wrap: wrap;
@@ -407,10 +398,6 @@
 }
 [data-fig='clip'] .grid .gh.l {
   padding-right: 3px;
-}
-/* the label sits on a pastel square */
-[data-fig='clip'] .svgm {
-  fill: var(--on-mark);
 }
 @container pane ((min-width: 600px) and (max-height: 560px)) or (min-width: 900px) {
   [data-fig='clip'] .sq {
@@ -501,7 +488,7 @@
 }
 [data-fig='versus'] .cmp th,
 [data-fig='versus'] .cmp td {
-  padding: 6px 5px;
+  padding: 5px 5px;
 }
 /* a sentence, not a number: the body font keeps it on one line */
 [data-fig='versus'] .cmp tr:last-child td.me {
@@ -522,7 +509,7 @@
     display: flex;
     align-items: baseline;
     gap: 8px;
-    padding: 6px 10px;
+    padding: 4px 10px;
   }
   [data-fig='window'] .stat b {
     flex: none;

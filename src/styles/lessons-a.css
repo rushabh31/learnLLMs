@@ -107,9 +107,10 @@
   color: var(--ink2);
 }
 [data-fig='guess-chain'] .total b {
-  font: 500 22px/1 var(--display);
+  font: 500 19px/1 var(--display);
   color: var(--ink);
   text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -121,8 +122,14 @@
   flex-wrap: nowrap;
 }
 [data-fig='tok-bpe'] .row .btn {
-  padding: 4px 12px;
+  padding: 4px 10px;
   line-height: 1.2;
+}
+/* both buttons on one line each in a phone-wide slot */
+@container slot (max-width: 380px) {
+  [data-fig='tok-bpe'] .row .btn {
+    font-size: 13.5px;
+  }
 }
 [data-fig='tok-bpe'] .row .btn.ghost {
   flex: none;
@@ -175,4 +182,17 @@
 }
 [data-fig='tok-ids'] .pad {
   padding: 5px 6px;
+}
+
+/* vec-map: five group names in two rows on a phone, and the height that saves goes to the map,
+   whose labels are drawn at 12px and must not shrink far below that */
+[data-fig='vec-map'] .chip {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+@container pane (max-width: 599px) {
+  [data-fig='vec-map'] .sq {
+    --sq: calc(46cqh + 40px);
+  }
 }

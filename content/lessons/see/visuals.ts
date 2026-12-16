@@ -276,15 +276,32 @@ export default defineVisuals({
           }),
         );
       }
-      for (let i = 0; i < 4; i++) {
-        const x = X(P[i * 2]);
-        const y = Y(P[i * 2 + 1]);
-        const tx = X(P[8 + i * 2]);
-        const ty = Y(P[9 + i * 2]);
+      // circles under squares, labels on top; each label takes the first side of its circle where it sits on nothing
+      type Box = readonly [number, number, number, number];
+      const hit = (p: Box, q: Box): boolean => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+      const at = [0, 1, 2, 3].map((i) => ({ x: X(P[i * 2]), y: Y(P[i * 2 + 1]), tx: X(P[8 + i * 2]), ty: Y(P[9 + i * 2]) }));
+      const taken: Box[] = at.flatMap((q): Box[] => [
+        [q.x - 15, q.y - 15, q.x + 15, q.y + 15],
+        [q.tx - 8, q.ty - 8, q.tx + 8, q.ty + 8],
+      ]);
+      // the dotted lines count too, but less: a point every few pixels along each one
+      const dashes: Box[] = [];
+      for (const q of at) {
+        const n = Math.ceil(Math.hypot(q.tx - q.x, q.ty - q.y) / 4);
+        for (let j = 1; j < n; j++) {
+          const px = q.x + ((q.tx - q.x) * j) / n;
+          const py = q.y + ((q.ty - q.y) * j) / n;
+          dashes.push([px - 1, py - 1, px + 1, py + 1]);
+        }
+      }
+      at.forEach((q, i) => {
+        kids.push(s('circle', { cx: q.tx, cy: q.ty, r: 5, fill: 'var(--card)', stroke: CLIP_COLOURS[i], 'stroke-width': 3 }));
+      });
+      at.forEach((q, i) => {
         kids.push(
           s('rect', {
-            x: x - 13,
-            y: y - 13,
+            x: q.x - 13,
+            y: q.y - 13,
             width: 26,
             height: 26,
             rx: 5,
@@ -292,16 +309,28 @@ export default defineVisuals({
             stroke: 'var(--ink)',
             'stroke-width': 1.5,
           }),
-          s('text', { class: 'svgm', x, y: y + 4, 'text-anchor': 'middle', fill: 'var(--on-mark)' }, 'pic'),
-          s('circle', { cx: tx, cy: ty, r: 5, fill: 'var(--card)', stroke: CLIP_COLOURS[i], 'stroke-width': 3 }),
-          // on the right half of the map a label reads leftwards, so it stays inside
-          s(
-            'text',
-            { class: 'svgt', x: tx + (tx > W / 2 ? -9 : 9), y: ty + 4, 'text-anchor': tx > W / 2 ? 'end' : 'start' },
-            '“' + CLIP_NAMES[i] + '”',
-          ),
         );
-      }
+      });
+      at.forEach((q, i) => {
+        const label = '“' + CLIP_NAMES[i] + '”';
+        const w = label.length * 7.4;
+        // above or below, a label near the edge slides sideways to stay on the map
+        const cx = UI.clamp(q.tx, w / 2 + 3, W - w / 2 - 3);
+        // right, left, above, below; then the same again further out
+        const all = [9, 24, 40].flatMap((d): { box: Box; x: number; y: number; anchor: string }[] => [
+          { box: [q.tx + d, q.ty - 9, q.tx + d + w, q.ty + 7], x: q.tx + d, y: q.ty + 4, anchor: 'start' },
+          { box: [q.tx - d - w, q.ty - 9, q.tx - d, q.ty + 7], x: q.tx - d, y: q.ty + 4, anchor: 'end' },
+          { box: [cx - w / 2, q.ty - d - 16, cx + w / 2, q.ty - d], x: cx, y: q.ty - d - 3, anchor: 'middle' },
+          { box: [cx - w / 2, q.ty + d, cx + w / 2, q.ty + d + 16], x: cx, y: q.ty + d + 12, anchor: 'middle' },
+        ]);
+        const sides = all.filter((c) => c.box[0] >= 2 && c.box[2] <= W - 2 && c.box[1] >= 2 && c.box[3] <= H - 2);
+        // the first side that sits on nothing; in a crowd, the side that sits on least
+        const hits = (c: (typeof all)[number]): number =>
+          100 * taken.filter((t) => hit(c.box, t)).length + dashes.filter((t) => hit(c.box, t)).length;
+        const side = (sides.length ? sides : all).reduce((best, c) => (hits(c) < hits(best) ? c : best));
+        taken.push(side.box);
+        kids.push(s('text', { class: 'svgt', x: side.x, y: side.y, 'text-anchor': side.anchor }, label));
+      });
       set(svg, kids);
 
       const S = sims(P);

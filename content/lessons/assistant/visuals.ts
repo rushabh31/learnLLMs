@@ -141,9 +141,9 @@ export default defineVisuals({
 
     const choose = UI.seg<View>(
       [
-        ['you', 'What you see'],
-        ['model', 'What the model sees'],
-        ['graded', 'What is graded'],
+        ['you', 'You see'],
+        ['model', 'The model sees'],
+        ['graded', 'Graded'],
       ],
       view,
       (v) => {

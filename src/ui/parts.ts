@@ -476,7 +476,8 @@ export function chart(o: ChartOptions): Chart {
     svg.appendChild(s('text', { x: sx(t), y: H - 6, 'text-anchor': 'middle' }, o.xf ? o.xf(t) : t));
   });
   if (o.xl) svg.appendChild(s('text', { x: W - pr, y: H - 6, 'text-anchor': 'end' }, o.xl));
-  if (o.yl) svg.appendChild(s('text', { x: pl + 4, y: pt + 8 }, o.yl));
+  // top right: a falling curve starts top left, and the label must not sit on it
+  if (o.yl) svg.appendChild(s('text', { x: W - pr, y: pt + 8, 'text-anchor': 'end' }, o.yl));
   const g = s('g');
   svg.appendChild(g);
   const d = (pts: readonly Pt[]): string => pts.map((p, i) => (i ? 'L' : 'M') + sx(p[0]).toFixed(1) + ' ' + sy(p[1]).toFixed(1)).join('');

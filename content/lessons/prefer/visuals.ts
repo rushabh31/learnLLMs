@@ -166,21 +166,9 @@ export default defineVisuals({
         () => {},
         () => {
           draw();
-          if (!UI.motion()) return;
-          // how far this vote moved each quality, rising off its bar
+          // the qualities this vote moved
           d.forEach((v, i) => {
-            if (!v) return;
-            const step = VOTE_RATE * (1 - p) * v;
-            const chip = h('i.delta', { 'aria-hidden': 'true' }, (step > 0 ? '+' : '−') + Math.abs(step).toFixed(2));
-            bars.el.children[i].appendChild(chip);
-            UI.tween(
-              host,
-              500,
-              (t) => {
-                chip.style.transform = 'translateY(' + -12 * t + 'px)';
-              },
-              () => chip.remove(),
-            );
+            if (v) UI.pulse(bars.el.children[i]);
           });
         },
       );

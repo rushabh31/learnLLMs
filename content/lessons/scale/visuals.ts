@@ -238,7 +238,7 @@ export default defineVisuals({
     UI.add(f.body, [h('div.stack', sn.el, sd.el)]);
     UI.add(f.side, [
       h(
-        'div.row',
+        'div.row.presets',
         { role: 'group', 'aria-label': 'Try a real model' },
         presetChip('GPT-2 small', 8, 10),
         presetChip('GPT-3', 11.25, 11.5),

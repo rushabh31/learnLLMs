@@ -17,8 +17,8 @@ interface Method {
 
 const METHODS: Record<Mode, Method> = {
   full: { label: 'Every number', trained: 3643 },
-  lora: { label: 'Small plug-in', trained: 118 },
-  mix: { label: 'Mix in old stories', trained: 3643 },
+  lora: { label: 'Plug-in', trained: 118 },
+  mix: { label: 'With old stories', trained: 3643 },
 };
 
 const MODES: readonly Mode[] = ['full', 'lora', 'mix'];

@@ -243,6 +243,7 @@ html:not(.js) .pager {
   padding: 3px 18px;
   line-height: 1.15;
   text-align: center;
+  text-wrap: balance;
 }
 .pager .pg-next.nudge {
   animation: nudge 0.5s var(--ease);
@@ -388,8 +389,12 @@ html:not(.js) .pager {
   background: var(--panel);
   padding: 0.1em 0.38em;
   border-radius: 6px;
+  /* a chip that wraps keeps its padding and corners on both lines */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
-.step-text p a:not([class]),
+/* links inside sentences only: a component that happens to be a <p> (the "Go deeper" cards) keeps its own padding */
+.step-text p:not(.deeper) a:not([class]),
 .step-text li a:not([class]) {
   color: var(--deep);
   /* an inline link's box grows to a comfortable touch target without moving the lines */
@@ -535,6 +540,7 @@ html:not(.js) .pager {
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--card);
+  color: var(--deep);
   font-size: 15.5px;
   font-weight: 700;
   line-height: 1.25;

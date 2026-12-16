@@ -15,6 +15,7 @@ body:
       dial, **top-p**, removes the least likely words from the draw altogether.
   - visual: topp
   - heading: Hear the difference
+  - text: Same model, three settings of the dial. Read what each one writes.
   - visual: stories
 takeaway: The model proposes, a sampling rule chooses. Low temperature is predictable, high temperature is
   adventurous, and top-p trims the nonsense.

@@ -78,7 +78,7 @@ export default defineVisuals({
             { style: { 'font-size': '16px' } },
             mark(SCRATCH.fastAnswer),
             ' ',
-            h('b', { style: { color: 'var(--bad)' } }, '✗'),
+            h('b', { style: { color: 'color-mix(in oklab, var(--bad) 80%, var(--ink))' } }, '✗'),
           ),
         );
         f.say(
@@ -94,7 +94,7 @@ export default defineVisuals({
           'div',
           i === k ? { cls: 'now' } : null,
           i === k ? mark(st.text) : h('span', underlined, st.text),
-          i === 4 && k === 4 ? [' ', h('b', { style: { color: 'var(--good)' } }, '✓')] : null,
+          i === 4 && k === 4 ? [' ', h('b', { style: { color: 'color-mix(in oklab, var(--good) 80%, var(--ink))' } }, '✓')] : null,
         );
       });
       const nextStep = (): void => {
@@ -187,8 +187,8 @@ export default defineVisuals({
               pct(p[2]) +
               ' of the time. Nobody showed it how. Only the final answers were marked, and what worked was reinforced.'
             : p[1] > 0.6 && rounds > 6
-              ? 'It has settled on working in steps, right about 7 times in 10. Checking would be better still, ' +
-                'but it has hardly tried that yet, so it has not found out. Keep going: a few lucky tries are all it takes.'
+              ? 'It has settled on working in steps, right about 7 times in 10. ' +
+                'It has hardly tried checking, so it has not found out that is better. Keep going.'
               : p[0] < 0.4
                 ? 'Guessing is fading. Attempts that used steps were right more often than average, so those habits grew.'
                 : 'Each ✓ makes whatever that attempt did a little more likely, and each ✗ a little less. Keep going.',

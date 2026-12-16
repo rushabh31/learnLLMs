@@ -54,12 +54,23 @@ async function judge({ a, b }: { a: string; b: string }): Promise<{ nodes: numbe
     if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(n);
+    // a box that clips (a list that fades out at its foot) hides what lies outside it: judge only what shows
+    const clip = { left: 0, top: 0, right: B.width, bottom: B.height };
+    for (let p: Element | null = e; p; p = p.parentElement) {
+      const o = getComputedStyle(p);
+      if (p instanceof SVGElement || (o.overflowX === 'visible' && o.overflowY === 'visible')) continue;
+      const c = p.getBoundingClientRect();
+      clip.left = Math.max(clip.left, c.left);
+      clip.top = Math.max(clip.top, c.top);
+      clip.right = Math.min(clip.right, c.right);
+      clip.bottom = Math.min(clip.bottom, c.bottom);
+    }
     const box = [...range.getClientRects()]
       .map((r) => ({
-        x0: Math.max(0, Math.ceil(r.left)),
-        y0: Math.max(0, Math.ceil(r.top)),
-        x1: Math.min(B.width, Math.floor(r.right)),
-        y1: Math.min(B.height, Math.floor(r.bottom)),
+        x0: Math.ceil(Math.max(clip.left, r.left)),
+        y0: Math.ceil(Math.max(clip.top, r.top)),
+        x1: Math.floor(Math.min(clip.right, r.right)),
+        y1: Math.floor(Math.min(clip.bottom, r.bottom)),
       }))
       .filter((r) => r.x1 - r.x0 >= 2 && r.y1 - r.y0 >= 2);
     if (box.length) found.push({ e, text, box });
@@ -107,12 +118,39 @@ async function judge({ a, b }: { a: string; b: string }): Promise<{ nodes: numbe
   return { nodes: found.length, failures };
 }
 
-async function measure(page: Page): Promise<{ nodes: number; failures: string[] }> {
+/** Runs in the page: where every piece of text is. */
+function layout(): string {
+  const at: string[] = [];
+  const walker = document.createTreeWalker(document.querySelector('.view.on')!, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent!.trim() || !n.parentElement!.checkVisibility()) continue;
+    const r = n.parentElement!.getBoundingClientRect();
+    at.push(`${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`);
+  }
+  return at.join(' ');
+}
+
+/**
+ * A figure that is still running (training, typing, points drifting on a map) moves its text while it is
+ * measured, and then the two screenshots and the boxes read after them do not belong together. So the layout
+ * is read before, between and after, and a screen that moved is measured again a moment later.
+ */
+async function measure(page: Page, tries = 12): Promise<{ nodes: number; failures: string[] }> {
+  const was = await page.evaluate(layout);
   const a = await page.screenshot(shot);
   const style = await page.addStyleTag({ content: NO_TEXT });
   const b = await page.screenshot(shot);
+  const mid = await page.evaluate(layout);
   await style.evaluate((el) => (el as Element).remove());
-  return page.evaluate(judge, { a: a.toString('base64'), b: b.toString('base64') });
+  // taking the tag away starts every `transition: color` again from transparent: finish them, or the colours read next are half way
+  await page.evaluate(() => document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()));
+  const res = await page.evaluate(judge, { a: a.toString('base64'), b: b.toString('base64') });
+  if (mid === was && (await page.evaluate(layout)) === was) return res;
+  if (tries > 1) {
+    await page.waitForTimeout(300);
+    return measure(page, tries - 1);
+  }
+  return { nodes: 0, failures: [`${await page.evaluate(() => location.hash)} never stood still long enough to be measured`] };
 }
 
 test.beforeEach(({ browserName: _any }, info) => {
