@@ -1,19 +1,88 @@
 # Lesson: Clean data
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/clean.test.ts.
 
 title: Clean data
 subtitle: What goes into the library
-heading: Clean data
-lead: This lesson is being written.
+heading: A model believes what its library repeats
+lead: “The cat sat on the mat.” Our model expects that, because its {{sentences}} sentences were written with care. A
+  real library is scraped from the web, where pages are copied, broken and full of junk. Before training, someone has
+  to decide what goes in.
 focus: clean the library
 needs: [pretrain]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: Suppose a scraper met one odd page, “the cat sat on the roof.”, and saved it 60 times on top of the library
+      from [Pretraining](#pretrain). What will the model say after “the cat sat on the”? Decide, then train it. After that, try the other three.
+  - visual: { name: clean-copies, wide: true }
+  - text: So the copies have to go. A copy is called a **duplicate**. But try the last choice, with every repeat
+      removed. Now mat is no likelier than chair. Mat turning up more often than chair is exactly how the model knew.
+      So a cleaner goes after pages that were copied, and tries to keep what many different people wrote.
+  - heading: Almost the same is the hard part
+  - text: An exact copy is easy to find. A page with one word changed, a **near-duplicate**, is not, and the web is full
+      of those. To catch them you measure how much two texts share. Cut each into runs of two words, and count the runs
+      they have in common.
+  - visual: clean-near
+  - heading: A few plain rules
+  - text: Much of the rest is a row of simple filters. Drop what is too short, what is not language, what is a copy,
+      and any question from the exam the model will sit later. That last one keeps the testing honest, and
+      [Exams](#exam) shows why.
+  - visual: clean-rules
+takeaway: A model learns whatever its library repeats, so cleaning decides what it will believe. Take out copied pages,
+  junk and exam questions.
+recap:
+  text: Copies, junk and exam questions come out before training.
+more:
+  - title: The maths, gently
+    hint: shared over all
+    body:
+      - text: Cut “the cat sat” into runs of two words and you get “the cat” and “cat sat”. Do that to two texts. Count
+          the runs both texts have, and the runs either one has.
+      - formula: overlap = shared runs / all runs
+      - text: "“The cat sat on the mat.” and “The kitten sat on the mat.” share 4 runs out of 8, so their overlap is
+          **0.5**. Two copies score 1. Two texts with no run in common score 0. This measure is the **Jaccard index**.
+          Runs are used so that order counts: “cat sat” is not “sat cat”."
+  - title: The maths, in full
+    hint: comparing without reading twice
+    advanced: true
+    body:
+      - text: Comparing every pair of pages in a library of billions is out of reach. The trick is to give each page a
+          short **fingerprint**, made once, so that similar pages get similar fingerprints.
+      - heading: The smallest hash
+      - text: A hash function turns each run into a number that looks random. Take the smallest number a page’s runs
+          produce. Two pages get the same smallest number when the run that came out smallest of all is one they share.
+          So the chance of a match is their overlap, J.
+      - formula: P( same smallest ) = J
+      - heading: Ask k times
+      - text: One hash function gives a yes or a no. Use k different ones, keep the smallest number under each, and count
+          the places where two pages agree. Those k numbers are the fingerprint, a **MinHash signature**.
+      - formula: estimate = matches / k
+      - heading: How good is the estimate?
+      - text: It is k coin flips that each say yes with chance J. So the estimate is typically off by this much.
+      - formula: miss = √( J × ( 1 − J ) / k )
+      - text: For our cat and kitten sentences J = **0.5**. With k = 16 the typical miss is **0.125**. With 64 it is half
+          that, **0.0625**.
+      - visual: clean-hash
+  - title: In real LLMs
+    hint: trillions of tokens, filtered
+    body:
+      - text: "[FineWeb](https://arxiv.org/abs/2406.17557), a public library for pretraining published in 2024, holds 15
+          trillion tokens of English text from 96 crawls of the web. Its makers blocked adult sites, applied rules for
+          quality and for repetition, and removed near-copies within each crawl with MinHash."
+      - heading: One model’s library
+      - text: "Meta pretrained [Llama 3](https://arxiv.org/abs/2407.21783) on about 15 trillion tokens. It removed copies
+          at three levels: older fetches of the same web address, near-copies of whole documents with MinHash, and lines
+          that turned up again and again. Rules then dropped more low-quality pages."
+      - text: The line rule was blunt. The authors say it also removed good text that was simply common. They kept the
+          rule anyway, because the model came out much better with it.
+      - heading: An old trick
+      - text: "MinHash goes back to a 1997 paper by Andrei Broder, [On the resemblance and containment of
+          documents](https://www.cs.princeton.edu/courses/archive/spring13/cos598C/broder97resemblance.pdf). It compares
+          two documents using a small sketch of each, and was tested by grouping over 30 million web pages."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: A scraped library holds one web page 60 times. What is the risk if nobody removes the copies?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - Training takes a little longer, and nothing else changes
+    - The model treats that page’s words as far more likely than they are
+    - The dictionary grows
   answer: 2
-  why: One sentence carries the whole course.
+  why: A model’s chances follow how often things appear in its library. Sixty copies count as sixty votes.

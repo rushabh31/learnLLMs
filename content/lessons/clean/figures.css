@@ -1,0 +1,130 @@
+/* Figures of the lesson "Clean data". Every rule is scoped to one figure. */
+
+[data-fig='clean-copies'] .size {
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+[data-fig='clean-copies'] .prog {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line2);
+  overflow: hidden;
+}
+[data-fig='clean-copies'] .prog i {
+  display: block;
+  height: 100%;
+  background: var(--fill);
+}
+[data-fig='clean-copies'] .fig-side .toks {
+  margin-bottom: 8px;
+}
+
+[data-fig='clean-near'] .a {
+  font: 500 14px/1.3 var(--mono);
+}
+[data-fig='clean-near'] .a b {
+  font-family: var(--body);
+}
+[data-fig='clean-near'] .runs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+[data-fig='clean-near'] .runs > div {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+[data-fig='clean-near'] .runs b {
+  font-size: 13px;
+  line-height: 1.1;
+}
+[data-fig='clean-near'] .runs span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1.5px dashed var(--line);
+  border-radius: 8px;
+  font: 500 12.5px/1.45 var(--mono);
+  color: var(--ink2);
+}
+[data-fig='clean-near'] .runs span.same {
+  border-style: solid;
+  border-color: var(--deep);
+  background: var(--card);
+  color: var(--ink);
+}
+[data-fig='clean-near'] .runs i {
+  font-style: normal;
+}
+[data-fig='clean-near'] .sum {
+  margin-top: 6px;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+[data-fig='clean-rules'] .filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+[data-fig='clean-rules'] .filters .chip {
+  padding-inline: 6px;
+  font-family: var(--body);
+}
+[data-fig='clean-rules'] .lines {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+[data-fig='clean-rules'] .lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.3em 2.9em;
+  gap: 5px;
+  align-items: center;
+  min-height: 22px;
+  margin: 0;
+  padding: 1px 6px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background: var(--card);
+  font: 500 12px/1.15 var(--mono);
+}
+[data-fig='clean-rules'] .lines .v {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+[data-fig='clean-rules'] .lines .why {
+  font: 600 11.5px/1 var(--body);
+}
+[data-fig='clean-rules'] .lines li.out {
+  border-style: dashed;
+  border-color: var(--line);
+  background: none;
+  color: var(--ink2);
+}
+[data-fig='clean-rules'] .lines li.out .t {
+  text-decoration: line-through;
+}
+
+[data-fig='clean-hash'] .pair {
+  font: 500 13px/1.45 var(--mono);
+}
+[data-fig='clean-hash'] .sq-row {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+}
+[data-fig='clean-hash'] .sq-row i {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  border: 1.5px dashed var(--line);
+}
+[data-fig='clean-hash'] .sq-row i.on {
+  border: 1.5px solid var(--deep);
+  background: var(--fill);
+}
