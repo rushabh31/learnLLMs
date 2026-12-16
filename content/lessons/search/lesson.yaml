@@ -1,19 +1,91 @@
 # Lesson: Thinking longer
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/search.test.ts.
 
 title: Thinking longer
 subtitle: More tries at answer time
-heading: Thinking longer
-lead: This lesson is being written.
+heading: The same model, given more tries
+lead: "“The cat sat on the ___.” So far, when we wanted better answers, we changed the model’s numbers. There is another
+  way that changes nothing: let it try several times and keep the best. [Reasoning](#reason) let a model think step by
+  step. This lesson lets it think many times over."
 focus: think longer
 needs: [choose, reason]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: "Think of asking a room. One person shouting an answer is often wrong. Ask thirty and take the most common
+      answer. Here is our model made careless, at temperature 1.5: it says mat only 37% of the time. Mat is still its
+      most common answer. How often do you think a vote of 33 answers lands on mat? Guess, then try it."
+  - visual: search-votes
+  - heading: Better than a vote, a checker
+  - text: "A vote needs the right answer to be the most common one. If something can check an answer, one good try is
+      enough. Here the model writes whole sentences, wildly, and a checker keeps the first one that is a real sentence
+      from our library. A checker is also called a **verifier**."
+  - visual: search-best
+  - heading: Checking as you go
+  - text: "A long answer is built in steps, and a wrong step early wastes everything after it. So score the steps, not
+      only the result: grow several partial answers, score each, drop the weak, grow the strong. The scorer is a model
+      trained to say whether a step looks right."
+  - visual: search-tree
+takeaway: A model can do better with no retraining, by trying many times and keeping what a vote or a checker prefers.
+  It costs as many times more compute.
+recap:
+  text: More tries at answer time buy better answers, at a price.
+more:
+  - title: The maths, gently
+    hint: why more tries help
+    body:
+      - text: "Say one try passes the checker with chance p. For all of n tries to fail, ( 1 − p ) has to happen n times
+          in a row. So the chance that at least one passes is:"
+      - formula: P( one passes ) = 1 − ( 1 − p )<sup>n</sup>
+      - text: "For our wild writer p = 0.71. One try works 71% of the time, two tries 92%, four tries 99%. Each extra try
+          helps less than the one before."
+      - heading: And a vote, and the price
+      - text: "A vote is weaker, because it has no checker. It only works when the right answer is the single most common
+          one. Then more voters make its lead surer."
+      - text: "The price is plain. n tries cost n times the compute, the work the computer does, and you wait for all of
+          them."
+  - title: The maths, in full
+    hint: what a try is worth
+    advanced: true
+    body:
+      - text: "Try number n is only worth anything when every try before it failed. So what it adds is the chance of all
+          those failures, times the chance that it passes."
+      - formula: gain of try n = p × ( 1 − p )<sup>n − 1</sup>
+      - text: "At p = 0.71 the second try adds **21** points, the third **6**, the fourth **1.7**. Each costs the same.
+          Past a few tries you pay full price for almost nothing."
+      - heading: A checker that makes mistakes
+      - text: "Real checkers are often models, and they err. Say ours passes a right answer with chance t and a wrong one
+          with chance f, and we keep the first answer that passes. Then the share of kept answers that are right is:"
+      - formula: |-
+          kept = p × t + ( 1 − p ) × f
+          right, of those kept = p × t / kept
+      - heading: The ceiling
+      - text: "Take p = 0.71, t = 1 and f = 0.1. A right answer passes 0.71 of the time and a wrong one slips through
+          0.029 of the time, so **96%** of what is kept is right. More tries make it likelier that something is kept.
+          They do nothing for that 96%. The checker’s mistakes set the ceiling."
+      - visual: search-cost
+  - title: In real LLMs
+    hint: votes, verifiers and trees
+    body:
+      - text: "The vote has a name, **self-consistency**. [Wang and others](https://arxiv.org/abs/2203.11171) (2022) had a
+          model write out several chains of reasoning for one problem and kept the most common final answer. It did better
+          than a single chain on a range of arithmetic and common-sense tests."
+      - text: "With a checker, far more tries can pay. [Brown and others](https://arxiv.org/abs/2407.21787) (2024) gave one
+          model real software issues to fix: it solved 15.9% with one try and 56% with 250. Where nothing could check the
+          answers, picking by vote or with a scoring model stopped improving after several hundred tries."
+      - heading: Scoring the steps
+      - text: "A model trained to score each step of a solution is a **process reward model**. On hard maths problems,
+          [Lightman and others](https://arxiv.org/abs/2305.20050) (2023) found it clearly better than a model trained to
+          score only the final result."
+      - text: "[Tree of Thoughts](https://arxiv.org/abs/2305.10601) (2023) searches a tree of partial answers, with the
+          language model scoring its own partial answers. And [Snell and others](https://arxiv.org/abs/2408.03314) (2024)
+          found that, on problems a smaller model can already sometimes solve, spending compute at answer time let it beat a
+          model 14 times larger at the same total compute."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: A model answers the same question 33 times and the most common answer is kept. What did this cost?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - Nothing, because the model was not retrained
+    - About 33 times the compute of a single answer
+    - A larger dictionary
   answer: 2
-  why: One sentence carries the whole course.
+  why: No numbers changed, but every try is a full run of the model. Better answers were bought with compute at answer
+    time.

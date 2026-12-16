@@ -1,0 +1,142 @@
+/* Figures of the lesson "Thinking longer". Every rule is scoped to one figure. */
+
+[data-fig='search-votes'] .cols6 {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+[data-fig='search-votes'] .cols6 > div {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-width: 0;
+}
+[data-fig='search-votes'] .cols6 b {
+  font: 600 12.5px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+[data-fig='search-votes'] .cols6 span {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 58px;
+  border-bottom: 1px solid var(--line);
+}
+[data-fig='search-votes'] .cols6 i {
+  display: block;
+  width: 70%;
+  height: 0;
+  border-radius: 6px 6px 0 0;
+  background: repeating-linear-gradient(to top, var(--fill) 0 5px, transparent 5px 6.5px);
+}
+[data-fig='search-votes'] .cols6 small {
+  font: 500 11.5px/1.2 var(--mono);
+  color: var(--ink2);
+  padding: 1px 3px;
+  border-radius: 6px;
+}
+[data-fig='search-votes'] .cols6 .win i {
+  background: repeating-linear-gradient(to top, var(--mark) 0 5px, transparent 5px 6.5px);
+  outline: 1px solid var(--deep);
+}
+[data-fig='search-votes'] .cols6 .win small {
+  background: var(--mark);
+  color: var(--on-mark);
+  font-weight: 700;
+}
+@media (max-height: 720px) {
+  [data-fig='search-votes'] .cols6 span {
+    height: 40px;
+  }
+}
+
+[data-fig='search-best'] .written {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+[data-fig='search-best'] .written li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+[data-fig='search-best'] .written code {
+  padding: 0;
+  background: none;
+  font: 500 11.5px/1.35 var(--mono);
+  min-width: 0;
+  white-space: normal;
+}
+[data-fig='search-best'] .written li span {
+  flex: none;
+  white-space: nowrap;
+}
+[data-fig='search-best'] .written li.kept {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+[data-fig='search-tree'] svg {
+  display: block;
+  max-width: 24rem;
+  margin-inline: auto;
+}
+[data-fig='search-tree'] rect.node {
+  fill: var(--card);
+  stroke: var(--line);
+}
+[data-fig='search-tree'] rect.keep {
+  fill: var(--lav);
+  stroke: var(--deep);
+  stroke-width: 1.5;
+}
+[data-fig='search-tree'] rect.drop {
+  stroke-dasharray: 3 3;
+}
+[data-fig='search-tree'] rect.path {
+  fill: var(--mark);
+  stroke: var(--deep);
+  stroke-width: 2;
+}
+[data-fig='search-tree'] text {
+  font: 600 13px var(--mono);
+  fill: var(--ink);
+}
+[data-fig='search-tree'] text.drop {
+  fill: var(--ink2);
+  font-weight: 400;
+}
+[data-fig='search-tree'] text.path {
+  fill: var(--on-mark);
+}
+[data-fig='search-tree'] .edge {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+[data-fig='search-tree'] .edge.path {
+  stroke: var(--deep);
+  stroke-width: 2.5;
+}
+
+[data-fig='search-cost'] .legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 12px;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+[data-fig='search-cost'] .legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
