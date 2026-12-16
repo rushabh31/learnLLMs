@@ -9,7 +9,23 @@ import { loadCourse } from '../../src/content/load';
 const loaded = loadCourse(process.cwd()).course;
 if (!loaded) throw new Error('content has errors: run `npm run content:check`');
 export const course = loaded;
-export const pages = ['home', ...course.lessons.map((l) => l.id)];
+/** Every page of the site, by the id of its view: the start, each lesson, the list of papers, each paper. */
+export const pages = [
+  'home',
+  ...course.lessons.map((l) => l.id),
+  ...(course.papersPage ? ['papers'] : []),
+  ...course.papers.map((p) => p.id),
+];
+/** Pages that are one screen and have no pager. */
+export const single = (id: string): boolean => id === 'home' || id === 'papers';
+
+/** The address of a page, and of one of its steps: url('learn'), url('learn/3'). */
+export function url(hash: string): string {
+  const [id, n] = hash.split('/');
+  const path =
+    id === 'home' ? '' : id === 'papers' ? 'papers/' : course.papers.some((p) => p.id === id) ? `papers/${id}/` : `lessons/${id}/`;
+  return '/' + path + (n ? '#' + n : '');
+}
 
 /** `FIT_FIGS=0` leaves figure faces out of the fit and contrast checks. */
 export const FIGS = process.env.FIT_FIGS !== '0';
@@ -28,7 +44,10 @@ export async function settle(page: Page): Promise<void> {
 }
 
 export async function open(page: Page, hash: string): Promise<void> {
-  await page.goto('/#' + hash);
+  // on the page already: only the step changes, and the figures built so far stay
+  const [path, step] = url(hash).split('#');
+  if (new URL(page.url()).pathname === path) await page.evaluate((n) => (location.hash = n), step ?? '1');
+  else await page.goto(url(hash));
   const id = hash.split('/')[0];
   const n = hash.split('/')[1];
   await page.locator(n ? `#${id}.on .step.on[data-step="${n}"]` : `#${id}.on`).waitFor();
@@ -41,7 +60,8 @@ function key(): string {
   const step = view?.querySelector<HTMLElement>('.step.on');
   return `#${view?.id}/${step?.dataset.step ?? 1} ${step?.dataset.face ?? 'text'}`;
 }
-export const screenKey = (page: Page): Promise<string> => page.evaluate(key);
+/** '' while the browser is between two pages. */
+export const screenKey = (page: Page): Promise<string> => page.evaluate(key).catch(() => '');
 
 /** Press Continue or Back and wait for the screen to change. */
 export async function press(page: Page, which: 'next' | 'back'): Promise<void> {
@@ -51,25 +71,33 @@ export async function press(page: Page, which: 'next' | 'back'): Promise<void> {
   await settle(page);
 }
 
-const inLesson = async (page: Page, id: string): Promise<boolean> => (await screenKey(page)).startsWith(`#${id}/`);
+/** Continue would leave this page now: there is no step left on its path, and no figure face left to flip to. */
+const leaves = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const step = document.querySelector<HTMLElement>('.view.on .step.on')!;
+    const next = document.querySelector('.view.on .pg-next')!;
+    const flips = getComputedStyle(step).getPropertyValue('--faces').trim() === '2' && step.dataset.face !== 'fig';
+    return !flips && !next.getAttribute('href')!.startsWith('#');
+  });
 
 /**
  * Show every screen of a page and call `onScreen` on each: the main path with Continue, then every
  * optional step that has not been reached yet. `onScreen` must leave the screen where Continue works.
- * Returns the number of screens on the main path.
+ * The walk stops on the last screen: the next Continue would load another page. Returns the number of screens on the main path.
  */
 export async function walk(page: Page, id: string, onScreen: () => Promise<void>): Promise<number> {
   await open(page, id);
-  if (id === 'home') {
+  if (single(id)) {
     await onScreen();
     return 1;
   }
   let main = 0;
-  for (; main < 80 && (await inLesson(page, id)); main++) {
+  for (let last = false; main < 80 && !last; main++) {
     await onScreen();
-    await press(page, 'next');
+    last = await leaves(page);
+    if (!last) await press(page, 'next');
   }
-  expect(main, `${id}: Continue should leave the lesson within 80 screens`).toBeLessThan(80);
+  expect(main, `${id}: Continue should reach the end of the page within 80 screens`).toBeLessThan(80);
 
   const optional = await page.locator(`#${id} .step[data-optional]`).evaluateAll((els) => els.map((e) => e.getAttribute('data-step')));
   const seen = new Set<string | null>();
@@ -81,6 +109,7 @@ export async function walk(page: Page, id: string, onScreen: () => Promise<void>
       if ((await step.getAttribute('data-optional')) === null) break;
       seen.add(await step.getAttribute('data-step'));
       await onScreen();
+      if (await leaves(page)) break;
       await press(page, 'next');
     }
   }
@@ -162,7 +191,13 @@ export async function exercise(page: Page, id: string, figures: boolean, after: 
     if (k >= (await buttons.count())) break;
     const b = buttons.nth(k);
     const name = ((await b.textContent()) ?? '').trim();
-    await b.click({ timeout: 5000 });
+    try {
+      await b.click({ timeout: 5000 });
+    } catch (e) {
+      // an animation can disable its own button between the count and the click
+      if (k >= (await buttons.count())) break;
+      throw e;
+    }
     await wait(page, 400);
     await after(`after "${name}"`);
     if (/train|fine-tune|run|roll|nudge|play/i.test(name)) {
