@@ -1,19 +1,92 @@
 # Lesson: Making examples
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/craft.test.ts.
 
 title: Making examples
 subtitle: Written by a model, checked by a rule
-heading: Making examples
-lead: This lesson is being written.
+heading: When there are no examples, write some
+lead: A model that has read “the cat sat on the mat” can write sentences like it. That matters, because
+  [Becoming an assistant](#assistant) needed a great many example conversations, and people cannot write them all. So a
+  strong model writes them, and rules decide which to keep. These written examples are **synthetic data**.
 focus: make examples
 needs: [choose, assistant]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: "Our model can play the teacher. Ask it for 20 sentences and it rolls the dice from
+      [Choosing a word](#choose), word after word. Choose a temperature and look at what it writes: how many are true to
+      the library, and how many are different from each other?"
+  - visual: craft-write
+  - text: A cool teacher repeats itself. A hot one invents nonsense. You want both, many different examples and every one
+      correct. That is what the checking is for.
+  - heading: Can a pupil learn from them?
+  - text: Now the real question. A brand-new model reads a wild teacher’s sentences and nothing else. It never sees the
+      library. Will it learn where the cat sits? A **checker** can first throw out every sentence that is not in the
+      library. Or the teacher can write four each time and keep its own favourite. Which pupil learns best? Decide, then
+      train all three.
+  - visual: { name: craft-keep, wide: true }
+  - heading: Making an example harder
+  - text: "For an assistant, the examples are questions and answers. So there is a second trick: take a plain one and
+      rewrite it into a better one. Make it harder, ask it in somebody’s voice, or show the working."
+  - visual: craft-grow
+takeaway: A model can write training examples for another model. What decides their worth is the checking. Keep the
+  correct ones, and keep them varied.
+recap:
+  text: A teacher model writes examples; a checker keeps the good, varied ones.
+more:
+  - title: A closer look
+    hint: the pipeline, step by step
+    body:
+      - heading: Start from a few
+      - text: People write a small set of tasks by hand. These are the seeds. A strong model is shown a few of them and
+          asked for more like them, again and again. For us it would be a handful of cat sentences, and a request for
+          hundreds.
+      - heading: Check what comes back
+      - text: Where a rule exists, use the rule. A sum can be worked out again, and a program can be run. Our rule was
+          “is this sentence in the library?”. Where no rule exists, another model reads the answer and grades it, as in
+          [Judges](#judges).
+      - heading: Write several, keep one
+      - text: A model that is right seven times out of ten will usually be right at least once in three. So ask for
+          several answers, check each, and keep one that passes. This is called **rejection sampling**.
+      - heading: Keep them varied
+      - text: Rewrite examples to be harder, or to come from different askers. Then remove the ones that are nearly the
+          same, as in [Clean data](#clean). A thousand copies of one good example are still one example.
+  - title: The maths, in full
+    hint: what checking buys, counted
+    advanced: true
+    body:
+      - text: One try can fail. For all of several tries to fail is much less likely. Say a share p of what the teacher
+          writes passes the checker, and it writes n. All n fail with chance ( 1 − p )<sup>n</sup>, and otherwise at
+          least one is good.
+      - formula: P( one is good ) = 1 − ( 1 − p )<sup>n</sup>
+      - heading: With our teacher’s numbers
+      - text: "At temperature 2, **213** of our teacher’s 300 sentences are true to the library, so p = **0.71**. Two
+          tries give 1 − 0.29<sup>2</sup> = **92%**. Four tries give **99%**."
+      - heading: What the pupil shows
+      - text: "The pupil’s loss on the real library tells you how good the examples were. Everything the wild teacher
+          wrote: **0.86**. Only what the checker passed: **0.76**. The teacher itself: **0.70**. The checker closed much
+          of the distance."
+      - heading: The price of favourites
+      - text: Keeping the teacher’s favourite of four raises the share of true sentences to **99%**, and cuts the
+          different ones from **179** to **76**. The pupil’s loss rises to **0.92**. A library of favourites is a small
+          library. The formula counts how often you get a good one. It says nothing about variety.
+      - visual: craft-yield
+  - title: In real LLMs
+    hint: from 175 tasks to 52,000
+    body:
+      - text: "[Self-Instruct](https://arxiv.org/abs/2212.10560) (2022) started from 175 tasks written by people. GPT-3
+          wrote new instructions and examples, invalid or too similar ones were filtered out, and the result was about
+          52,000 instructions. GPT-3 was then fine-tuned on them."
+      - text: "[WizardLM](https://arxiv.org/abs/2304.12244) (2023) had a model rewrite instructions step by step into
+          more complex ones, a method called **Evol-Instruct**. [Auto Evol-Instruct](https://arxiv.org/abs/2406.00770)
+          (2024) goes further, and has models work out the rewriting rules themselves."
+      - heading: Where a rule exists
+      - text: "Code can be checked by running it. For [Code Llama](https://arxiv.org/abs/2308.12950) (2023), models wrote
+          programming questions, tests for them, and ten Python solutions to each. The tests were run, and the first
+          solution that passed went into the training set."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: A teacher model writes examples and you keep only its most confident answers. What is the risk?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - The examples become too long
+    - The examples are correct but too alike, and the pupil learns a narrow slice
+    - The pupil’s dictionary shrinks
   answer: 2
-  why: One sentence carries the whole course.
+  why: A model’s favourites are a small set. Training needs correct examples that also differ from each other.

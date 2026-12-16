@@ -1,0 +1,71 @@
+/* Figures of the lesson "Making examples". Every rule is scoped to one figure. */
+
+[data-fig='craft-write'] .said {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-fig='craft-write'] .said li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 5px;
+  border-radius: 7px;
+  font: 500 11px/1.12 var(--mono);
+  color: var(--ink);
+}
+[data-fig='craft-write'] .panels {
+  gap: 5px;
+}
+[data-fig='craft-write'] .said li.no {
+  outline: 1px dashed var(--ink2);
+  outline-offset: -1px;
+}
+[data-fig='craft-write'] .said small {
+  flex: none;
+  font: 600 11px/1.12 var(--body);
+  color: var(--ink2);
+}
+[data-fig='craft-write'] .stack,
+[data-fig='craft-keep'] .stack {
+  gap: 8px;
+}
+
+[data-fig='craft-keep'] .stat b {
+  font-size: 18px;
+}
+[data-fig='craft-keep'] .loss {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+[data-fig='craft-keep'] .loss b {
+  font: 500 20px/1 var(--display);
+}
+
+[data-fig='craft-grow'] .stack {
+  gap: 6px;
+  align-items: flex-start;
+}
+[data-fig='craft-grow'] .qa {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+[data-fig='craft-grow'] .qa .pad-h {
+  margin: 0;
+}
+[data-fig='craft-grow'] .qa p {
+  margin: 0;
+}
+
+[data-fig='craft-yield'] .bar-row .v {
+  white-space: nowrap;
+}
