@@ -342,6 +342,12 @@ main {
 .demo .toks {
   font-size: clamp(18px, 5.3vw, 25px);
 }
+/* stacked under the intro on an open foldable: one size down keeps the sentence and its blank on one line */
+@media (min-width: 560px) and (max-width: 759px) {
+  .demo .toks {
+    font-size: 21px;
+  }
+}
 .demo-hint {
   font-size: 14.5px;
   color: var(--ink2);
@@ -840,7 +846,7 @@ main {
   }
 }
 /* the intro sits beside the live model only when both get a comfortable column (an open foldable held upright is too narrow) */
-@media (min-width: 700px) {
+@media (min-width: 760px) {
   .hero-grid {
     grid-template-columns: 1fr 1fr;
     align-items: start;
