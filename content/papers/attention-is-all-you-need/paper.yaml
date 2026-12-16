@@ -5,6 +5,7 @@
 # its own words. [[ours]] marks a number of our own small model (pinned in tests/unit/paper-aiayn.test.ts).
 # The paper's text disagrees with itself in one place: Section 6.1 says the big model scores 41.0 on English to
 # French, while the abstract and Table 2 say 41.8. This page does not quote that score in its text.
+# "What came after" is the one place that goes past the paper, and its sources carry a `url`.
 
 title: Attention Is All You Need
 subtitle: The paper that introduced the transformer
@@ -207,6 +208,30 @@ sources:
     where: Figure 3
     quote: An example of the attention mechanism following long-distance dependencies in the encoder
       self-attention in layer 5 of 6.
+  claim:
+    where: Abstract
+    quote: We propose a new simple network architecture, the Transformer, based solely on attention mechanisms,
+      dispensing with recurrence and convolutions entirely.
+  gpt:
+    where: The GPT paper, section 3.1
+    url: https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf
+    quote: In our experiments, we use a multi-layer Transformer decoder [34] for the language model, which is a
+      variant of the transformer [62].
+  bert:
+    where: The BERT paper, abstract
+    url: https://arxiv.org/abs/1810.04805
+    quote: We introduce a new language representation model called BERT, which stands for Bidirectional Encoder
+      Representations from Transformers.
+  gpt3:
+    where: The GPT-3 paper, abstract
+    url: https://arxiv.org/abs/2005.14165
+    quote: we train GPT-3, an autoregressive language model with 175 billion parameters, 10x more than any
+      previous non-sparse language model
+  vit:
+    where: The Vision Transformer paper, section 1
+    url: https://arxiv.org/abs/2010.11929
+    quote: we split an image into patches and provide the sequence of linear embeddings of these patches as an
+      input to a Transformer. Image patches are treated the same way as tokens (words) in an NLP application.
 
 question:
   - heading: Does a model have to read in a queue?
@@ -333,9 +358,28 @@ more:
           w<sub>i</sub> = 10000<sup>2i / d</sup> sets how slowly pair i swings, where d is the length of the
           stamp [[sines]].
       - visual: aiayn-waves
+  - title: What came after
+    hint: four later papers, each with its source
+    body:
+      - heading: Half the model turned out to be enough
+      - text: Everything else on this page keeps to what the paper says. This step does not. These are later
+          papers, each with its own source.
+      - list:
+          - '**GPT**, 2018. More in [Pretraining](#pretrain). It kept only the writing half and trained it to guess
+            the next word [[gpt]]. Our small model is built that way too.'
+          - '**BERT**, 2018. It kept only the reading half. Its name says so [[bert]].'
+      - heading: Larger, and past words
+      - list:
+          - '**GPT-3**, 2020. More in [Scale](#scale). A model that guesses the next word, grown to 175 billion
+            numbers [[gpt3]].'
+          - '**Vision Transformer**, 2020. More in [Images](#see). It cut a picture into patches and fed them in like
+            words [[vit]].'
   - title: Read it yourself
     hint: where to look in the paper
     body:
+      - text: Papers pack a lot into few words. One sentence near the top of this one holds its whole claim
+          [[claim]]. Unpack it before you open the paper.
+      - visual: aiayn-abstract
       - text: The paper is short and free to read. [Open it on arXiv](https://arxiv.org/abs/1706.03762). You now
           know enough to follow most of it. This order works well for a first read.
       - list:

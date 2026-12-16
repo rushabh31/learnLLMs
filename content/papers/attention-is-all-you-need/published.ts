@@ -70,8 +70,8 @@ export const relay: Visual = (host) => {
     dot,
   );
   const hops = h('b');
-  const direct = h('div', h('b', '1'), h('span', 'Direct look'));
-  UI.add(f.side, [svg, h('div.stat', h('div', hops, h('span', 'Relay')), direct)]);
+  const direct = h('div', h('b', '1'), h('span', 'step, looking straight there'));
+  UI.add(f.side, [svg, h('div.stat', h('div', hops, h('span', 'hand-overs, word by word')), direct)]);
 
   let n = 3;
   let run: Loop | null = null;
@@ -109,8 +109,11 @@ export const relay: Visual = (host) => {
         ? s('rect', { class: 'mark', x: x(i) - 9, y: 51, width: 18, height: 18, rx: 5 })
         : s('circle', { class: 'mark', cx: x(i), cy: 60, r: Math.min(5, 120 / n) }),
     );
-    set(marks, els);
-    svg.setAttribute('aria-label', 'A row from “cat” to the blank with ' + n + (n === 1 ? ' word' : ' words') + ' between them');
+    // at its start the words in between are the running sentence's own
+    const between = n === 3 ? ['sat', 'on', 'the'] : [];
+    set(marks, [...els, ...between.map((w, i) => s('text', { class: 'end', x: x(i + 1), y: 87, 'text-anchor': 'middle' }, w))]);
+    const what = between.length ? between.join(', ') : n + (n === 1 ? ' word' : ' words');
+    svg.setAttribute('aria-label', 'A row from “cat” to the blank with ' + what + ' between them');
     show(0);
     rest();
   };
@@ -559,4 +562,67 @@ export const waves: Visual = (host) => {
   const sl = UI.slider({ label: 'Place in the sentence', min: 0, max: END, value: 3, lo: '0', hi: String(END), on: draw });
   f.body.appendChild(sl.el);
   draw(3);
+};
+
+/* ---------- read it yourself: the abstract's claim, term by term ---------- */
+
+// Abstract, arXiv 1706.03762 version 7
+const CLAIM =
+  'We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.';
+
+/** In the order they appear in the sentence. */
+const TERMS: readonly (readonly [term: string, gloss: string])[] = [
+  ['network architecture', 'The design of a model: which parts it has and how numbers move through them. Not the numbers it learns.'],
+  [
+    'attention mechanisms',
+    'A way for a word to look at other words and take what it needs. It is the look-back from the lesson Attention.',
+  ],
+  ['recurrence', 'Reading one word at a time and handing a note along. It is the relay from earlier on this page.'],
+  ['convolutions', 'Sliding a small window along the text and reading a few neighbouring words at a time.'],
+];
+
+export const abstract: Visual = (host) => {
+  const f = UI.fig(host, { do: 'Tap an underlined term, or read it in plain words', tag: 'From the abstract' });
+
+  const pick = (k: number): void => {
+    btns.forEach((e, i) => {
+      e.classList.toggle('on', i === k);
+      e.setAttribute('aria-pressed', String(i === k));
+    });
+    f.say(k < 0 ? 'Four terms carry the whole claim. Tap one.' : b(TERMS[k][0]) + ': ' + TERMS[k][1]);
+  };
+  const btns = TERMS.map(([term], i) => h('button.aq-term', { type: 'button', onclick: () => pick(i) }, term));
+
+  const q = h('p.aq-q', '“');
+  let rest = CLAIM;
+  TERMS.forEach(([term], i) => {
+    const [before, after] = rest.split(term);
+    q.append(before, btns[i]);
+    rest = after;
+  });
+  q.append(rest + '”');
+  const plain = h(
+    'p.aq-plain',
+    { hidden: true },
+    'We built a new design for a model and called it the Transformer. It works only by letting words look at each other. It drops two older methods completely: reading one word at a time, and sliding a small window along the text.',
+  );
+  UI.add(f.side, [h('div.pad.aq', q, plain), h('p.note', 'From the paper’s abstract.')]);
+
+  f.body.appendChild(
+    UI.seg<'paper' | 'plain'>(
+      [
+        ['paper', 'The paper’s words'],
+        ['plain', 'Plain words'],
+      ],
+      'paper',
+      (v) => {
+        q.hidden = v === 'plain';
+        plain.hidden = v !== 'plain';
+        pick(-1);
+        if (v === 'plain') f.say('The same claim without the four terms. Switch back and tap one to see what it stood for.');
+      },
+      { label: 'Wording' },
+    ),
+  );
+  pick(-1);
 };

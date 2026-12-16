@@ -1,5 +1,7 @@
 /** Pins every number of our own model that the paper explainer "Attention Is All You Need" and its figures rely on. */
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { parse as parseYaml } from 'yaml';
 import * as LM from '../../src/model/engine';
 import { W } from '../../src/model/weights';
 
@@ -72,5 +74,21 @@ describe('Attention Is All You Need: our model', () => {
     expect(first.p - second.p).toBeGreaterThan(0.015);
     if (s === CAT) expect(first.w).toBe('mat');
     else expect(first.w).not.toBe('mat');
+  });
+});
+
+describe('Attention Is All You Need: the abstract figure', () => {
+  const dir = 'content/papers/attention-is-all-you-need/';
+  const code = readFileSync(dir + 'published.ts', 'utf8');
+  const { sources } = parseYaml(readFileSync(dir + 'paper.yaml', 'utf8')) as { sources: { claim: { quote: string } } };
+  const claim = /const CLAIM =\s*'([^']+)'/.exec(code)?.[1];
+
+  it('shows the sentence the source quotes', () => {
+    expect(claim).toBe(sources.claim.quote);
+  });
+
+  it.each(['network architecture', 'attention mechanisms', 'recurrence', 'convolutions'])('has "%s" in it exactly once', (term) => {
+    expect(code).toMatch(new RegExp(`\\[\\s*'${term}',`));
+    expect(claim?.split(term)).toHaveLength(2);
   });
 });

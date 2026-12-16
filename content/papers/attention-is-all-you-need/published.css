@@ -269,3 +269,41 @@
   stroke: var(--ink);
   stroke-width: 1.5;
 }
+
+/* ---------- aiayn-abstract ---------- */
+[data-fig='aiayn-abstract'] .fig-side {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+[data-fig='aiayn-abstract'] .aq-q {
+  font: 400 19px/1.6 var(--display);
+}
+[data-fig='aiayn-abstract'] .aq-plain {
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+[data-fig='aiayn-abstract'] .aq-term {
+  display: inline-block;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  line-height: 28px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--deep);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+[data-fig='aiayn-abstract'] .aq-term.on {
+  background: var(--mark);
+  color: var(--on-mark);
+  text-decoration-color: transparent;
+}
+[data-fig='aiayn-abstract'] .note {
+  font-size: 13px;
+  line-height: 1.3;
+}
