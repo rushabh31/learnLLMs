@@ -287,7 +287,7 @@ export default defineVisuals({
       drawn = v;
       ch.clear();
       ch.line(grid.map((x): Pt => [x, at(x)]));
-      const low = grid.reduce((a, b) => (at(b) < at(a) ? b : a));
+      const low = Math.log10(MX.lawBest(C));
       ch.text(low, at(low), 'best', 'svgm', 'middle').setAttribute('dy', '-12');
       ch.dot(v, at(v));
     };
@@ -322,7 +322,7 @@ export default defineVisuals({
       label: 'Parameters in the model',
       min: 6,
       max: 12.5,
-      step: 0.01,
+      step: 0.001,
       value: drawn,
       fmt: (v) => UI.big(10 ** v),
       on: draw,
@@ -332,7 +332,7 @@ export default defineVisuals({
       note.innerHTML = 'Budget: ' + (BUDGETS.find((b) => b.C === c)?.note ?? '') + ' operations';
       const best = MX.lawBest(C);
       // open on the best split, on the slider's grid, so the figure shows the numbers the text quotes
-      const v = Math.round(Math.log10(best) * 100) / 100;
+      const v = Math.round(Math.log10(best) * 1000) / 1000;
       sl.set(v);
       draw(v);
     };
