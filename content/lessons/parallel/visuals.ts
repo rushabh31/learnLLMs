@@ -30,7 +30,7 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Split the batch across machines', tag: 'real' });
     const M = model();
     const barBox = h('div.mt');
-    const bars = UI.bars(barBox, { lw: '7.2em' });
+    const bars = UI.bars(barBox, { lw: '7.8em' });
     const cards = h('div.cards');
     const head = h('div.pad-h');
     const st = h('div.stat.two.mt');
@@ -54,7 +54,7 @@ export default defineVisuals({
       set(
         st,
         h('div', h('b', UI.num(M.n)), h('span', 'slopes, one for each number')),
-        h('div', h('b', k === 1 ? '?' : r.diff.toFixed(6)), h('span', 'largest difference from one machine')),
+        h('div', h('b', k === 1 ? '?' : r.diff.toFixed(6)), h('span', 'biggest gap from one machine')),
       );
       f.say(
         k === 1

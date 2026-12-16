@@ -251,7 +251,7 @@ export default defineVisuals({
     let seed = 1;
     const J = overlap(PAIR[0], PAIR[1]).value;
     const barBox = h('div');
-    const bars = UI.bars(barBox, { lw: '5.2em' });
+    const bars = UI.bars(barBox, { lw: '5.8em' });
     const squares = h('div.sq-row', { role: 'img' });
 
     const draw = (): void => {

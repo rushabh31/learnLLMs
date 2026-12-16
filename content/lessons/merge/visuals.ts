@@ -37,7 +37,7 @@ function train(host: HTMLElement, o: { each: () => void; done: () => void; left:
 
 /** The three bar rows of every figure here. Returns a function that shows a model on them. */
 function rows(host: HTMLElement): (m: Model) => [number, number, number] {
-  const bars = UI.bars(host, { lw: '7.6em' });
+  const bars = UI.bars(host, { lw: '8.4em' });
   return (m) => {
     const p = read(m);
     bars.set(READ.map((r, i) => ({ t: r.t, p: p[i] })));
