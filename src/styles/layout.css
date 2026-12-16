@@ -302,7 +302,8 @@ html:not(.js) :is(.pager, .depth-pop) {
   gap: 4px;
   padding: 0 14px 0 10px;
 }
-@media (max-width: 419px) {
+/* Back and the depth are icons alone until there is room for their words beside 28 marks and "Next: …" */
+@media (max-width: 519px) {
   .pager .pg-back {
     width: 44px;
     padding: 0;
@@ -366,7 +367,7 @@ html:not(.js) :is(.pager, .depth-pop) {
 .pg-depth[data-depth='3'] b {
   background: var(--deep);
 }
-@media (max-width: 419px) {
+@media (max-width: 519px) {
   .pg-depth {
     width: 44px;
     padding: 0;
@@ -425,7 +426,7 @@ html:not(.js) :is(.pager, .depth-pop) {
 .pg-pos i[data-part] {
   margin-left: calc(var(--g) / 2 + var(--pm));
 }
-@media (max-width: 419px) {
+@media (max-width: 559px) {
   .pg-pos {
     --gm: 2px;
     --pm: 1px;
