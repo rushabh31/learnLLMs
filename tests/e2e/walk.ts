@@ -32,9 +32,13 @@ export function url(hash: string): string {
 /** `FIT_FIGS=0` leaves figure faces out of the fit and contrast checks. */
 export const FIGS = process.env.FIT_FIGS !== '0';
 
+/** Wait until no figure on screen is still training something it shows when it opens (`UI.work`). */
+const idle = (page: Page): Promise<unknown> => page.waitForFunction(() => !document.querySelector('.view.on .step.on [data-busy]'));
+
 /** Wait until the step on screen has its figures and has finished sliding in. */
 export async function settle(page: Page): Promise<void> {
   await page.locator('.view.on .step.on[data-ready]').waitFor();
+  await idle(page);
   await page.evaluate(() =>
     Promise.all(
       document
@@ -118,8 +122,13 @@ export async function walk(page: Page, id: string, onScreen: () => Promise<void>
   return main;
 }
 
-const wait = (page: Page, ms: number): Promise<void> =>
-  page.evaluate((t) => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => void setTimeout(done, t)))), ms);
+const wait = async (page: Page, ms: number): Promise<void> => {
+  await page.evaluate(
+    (t) => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => void setTimeout(done, t)))),
+    ms,
+  );
+  await idle(page);
+};
 
 /**
  * Use whatever the current screen offers (the check question, the quiz, a figure's controls)

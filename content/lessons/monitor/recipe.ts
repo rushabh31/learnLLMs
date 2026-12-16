@@ -20,6 +20,9 @@ export interface GapRun {
   step(n: number): boolean;
 }
 
+const finished = new Map<number, readonly Point[]>();
+const unfinished = new Map<number, GapRun>();
+
 /** A fresh model learning from the first n library sentences, with the loss on the rest measured beside it. */
 export function gapRun(n: number): GapRun {
   const lib = LM.library();
@@ -37,22 +40,26 @@ export function gapRun(n: number): GapRun {
         tr.step();
         if (tr.steps % GAP.every === 0) measure();
       }
-      return tr.steps >= GAP.steps;
+      if (tr.steps < GAP.steps) return false;
+      // every run for n stories is the same run, so the first one to finish serves the rest
+      if (!finished.has(n)) finished.set(n, points);
+      return true;
     },
   };
 }
 
-const finished = new Map<number, readonly Point[]>();
+/** Do one nudge of the run for n stories. True once it has finished, and gapPoints(n) costs nothing. */
+export function gapStep(n: number): boolean {
+  if (finished.has(n)) return true;
+  let r = unfinished.get(n);
+  if (!r) unfinished.set(n, (r = gapRun(n)));
+  return r.step(1);
+}
 
 /** The whole run for n stories, computed once. */
 export function gapPoints(n: number): readonly Point[] {
-  let p = finished.get(n);
-  if (!p) {
-    const r = gapRun(n);
-    r.step(GAP.steps);
-    finished.set(n, (p = r.points));
-  }
-  return p;
+  while (!gapStep(n));
+  return finished.get(n)!;
 }
 
 /** The measurement with the lowest loss on unseen stories. */
@@ -82,25 +89,32 @@ export interface FaultRun {
   brokeAfter: number | null;
 }
 
-const faults = new Map<FaultName, FaultRun>();
+const faults = new Map<FaultName, { run: FaultRun; tr: LM.Trainer; done: boolean }>();
+
+/** Do one nudge of a run. True once it has finished or broken, and faultRun() costs nothing. */
+export function faultStep(name: FaultName): boolean {
+  let f = faults.get(name);
+  if (!f) {
+    const tr = new LM.Trainer(new LM.Model(FAULT.seed), LM.library(), { ...RULES[name], batch: FAULT.batch, seed: FAULT.seed });
+    faults.set(name, (f = { run: { loss: [], norm: [], brokeAfter: null }, tr, done: false }));
+  }
+  if (f.done) return true;
+  const before = f.tr.steps;
+  const loss = f.tr.step();
+  if (!Number.isFinite(loss) || !Number.isFinite(f.tr.norm)) {
+    f.run.brokeAfter = before;
+    f.done = true;
+  } else {
+    f.run.loss.push(loss);
+    f.run.norm.push(f.tr.norm);
+    f.done = f.tr.steps >= FAULT.steps;
+  }
+  return f.done;
+}
 
 export function faultRun(name: FaultName): FaultRun {
-  let r = faults.get(name);
-  if (r) return r;
-  const tr = new LM.Trainer(new LM.Model(FAULT.seed), LM.library(), { ...RULES[name], batch: FAULT.batch, seed: FAULT.seed });
-  r = { loss: [], norm: [], brokeAfter: null };
-  while (tr.steps < FAULT.steps) {
-    const before = tr.steps;
-    const loss = tr.step();
-    if (!Number.isFinite(loss) || !Number.isFinite(tr.norm)) {
-      r.brokeAfter = before;
-      break;
-    }
-    r.loss.push(loss);
-    r.norm.push(tr.norm);
-  }
-  faults.set(name, r);
-  return r;
+  while (!faultStep(name));
+  return faults.get(name)!.run;
 }
 
 /** The largest value in a list, and the nudge (counted from 1) where it was met. */

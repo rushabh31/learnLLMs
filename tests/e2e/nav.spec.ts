@@ -235,17 +235,23 @@ test.describe('the three depths', () => {
     await expect(page.locator(`#${id} .pg-depth`)).not.toHaveClass(/fresh/);
   });
 
-  test('at In full the marks of the longest pages are one row on a 390px phone', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
-    for (const p of [L, ...course.papers.slice(0, 1).map((x) => x.id)]) {
-      await open(page, p);
-      await choose(page, 3);
-      await open(page, `${p}/2`);
-      const res = await page.locator(`#${p} .pg-pos`).evaluate((pos) => ({
-        rows: new Set([...pos.children].map((i) => (i as HTMLElement).offsetTop)).size,
-        over: pos.scrollWidth - pos.clientWidth,
-      }));
-      expect(res, p).toEqual({ rows: 1, over: 0 });
+  test('at In full the marks of the longest pages are one row on a narrow phone, also beside “Next: …” on the last step', async ({
+    page,
+  }) => {
+    for (const width of [390, 466]) {
+      await page.setViewportSize({ width, height: 664 });
+      for (const p of [L, ...course.papers.slice(0, 1).map((x) => x.id)]) {
+        await open(page, p);
+        await choose(page, 3);
+        for (const n of [2, await page.locator(`#${p} .step`).count()]) {
+          await open(page, `${p}/${n}`);
+          const res = await page.locator(`#${p} .pg-pos`).evaluate((pos) => ({
+            rows: new Set([...pos.children].map((i) => (i as HTMLElement).offsetTop)).size,
+            over: pos.scrollWidth - pos.clientWidth,
+          }));
+          expect(res, `${p}, step ${n}, ${width}px wide`).toEqual({ rows: 1, over: 0 });
+        }
+      }
     }
   });
 });

@@ -23,11 +23,14 @@ body:
       there, and nobody taught the merged model anything.
   - heading: When the lists disagree
   - text: Hardly, not never. For many numbers one list says up and the other says down. That is a clash, or **sign
-      conflict**, and added together those changes partly cancel. Two published ideas thin the lists out first, and their authors report that it
-      works well on large models. Try both on ours.
+      conflict**, and added together those changes partly cancel. Two published ideas thin the lists out first, and
+      their authors report that it works well on large models. Try both on ours.
   - visual: merge-clash
-takeaway: A fine-tuned model is its base plus a change list. Lists from the same base can be added, and the trouble is
-  where they disagree.
+  - text: On our model, neither beats plain adding. Its change lists are spread over much of a very small model, so
+      there is little to throw away. A model with billions of numbers has far more to spare. That is the likely
+      reason the two ideas help there, though we have not tested a large one.
+takeaway: A fine-tuned model is its base plus a change list. Lists from the same base can be added, and each needs to
+  go in at close to full strength.
 recap:
   text: Specialists from one base can be added, change list by change list.
 more:

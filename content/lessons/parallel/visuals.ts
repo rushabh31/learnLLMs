@@ -105,7 +105,7 @@ export default defineVisuals({
           machine(1, tables(1), UI.num(pipe.held[1]), 'numbers, from the thinking layer on'),
         );
         f.say(
-          `Machine 1 looks back, machine 2 thinks and scores. After “the cat sat on the”, each token’s vector of ${b(pipe.crossing)} numbers is handed over. The second waits for the first: a ${b('pipeline')}.`,
+          `Each tile is one of the model’s tables. Machine 1 looks back, machine 2 thinks and scores. After “the cat sat on the”, each token’s vector of ${b(pipe.crossing)} numbers is handed over. The second waits for the first: a ${b('pipeline')}.`,
         );
       } else {
         set(

@@ -318,6 +318,14 @@ html:not(.js) :is(.pager, .depth-pop) {
   text-align: center;
   text-wrap: balance;
 }
+/* "Next: the name of a lesson" is long. On a narrow window it takes two lines, so the marks keep their one row */
+@media (max-width: 559px) {
+  .pager .pg-next.leave {
+    max-width: 132px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
 .pager .pg-next.nudge {
   animation: nudge 0.5s var(--ease);
 }

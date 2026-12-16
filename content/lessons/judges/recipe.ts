@@ -1,7 +1,7 @@
 /** What the lesson "judges" computes. No DOM: its figures and tests/unit/lessons/judges.test.ts run the same code. */
 import * as LM from '@/model/engine';
 import { quantModel } from '@/visuals/quant';
-import { tune } from '@/visuals/recipes';
+import { tuner } from '@/visuals/recipes';
 import { model } from '@/visuals/shared';
 
 /* ---------- ratings ---------- */
@@ -103,10 +103,15 @@ export interface Panel {
 }
 
 let panel: Panel | null = null;
+let second: ReturnType<typeof tuner> | null = null;
+
+/** Train the second judge by one nudge. True once it is ready, and judges() costs little. */
+export const seat = (): boolean => (second ??= tuner(model(), LM.shipLibrary(), { steps: 300, lr: 0.01, batch: 16, seed: 9 })).step();
 
 export function judges(): Panel {
   if (!panel) {
-    const models: [LM.Model, LM.Model] = [model(), tune(model(), LM.shipLibrary(), { steps: 300, lr: 0.01, batch: 16, seed: 9 })];
+    while (!seat());
+    const models: [LM.Model, LM.Model] = [model(), second!.model];
     const r = LM.rng(2);
     const by = (m: LM.Model): number[][] =>
       Array.from({ length: EACH }, () => [0, LM.id.the, ...m.write(['the'], 7, { rng: r, stop: true })]);

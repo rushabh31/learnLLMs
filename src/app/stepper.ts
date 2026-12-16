@@ -36,7 +36,9 @@ function paintPager(v: HTMLElement, step: HTMLElement, said = ''): void {
   if (go) {
     go.href = next >= 0 ? link(next) : (v.dataset.next ?? './');
     const flips = faces(step) === 2 && step.dataset.face !== 'fig';
-    go.textContent = next >= 0 || flips ? 'Continue' : (v.dataset.nextLabel ?? 'Continue');
+    const stays = next >= 0 || flips;
+    go.textContent = stays ? 'Continue' : (v.dataset.nextLabel ?? 'Continue');
+    go.classList.toggle('leave', !stays);
   }
   const back = $<HTMLAnchorElement>('.pg-back', pager);
   if (back) back.href = prev >= 0 ? link(prev) : (v.dataset.prev ?? './');

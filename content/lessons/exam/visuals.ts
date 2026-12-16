@@ -21,6 +21,7 @@ import {
   starvedRun,
   type Marked,
   type Run,
+  study,
 } from './recipe';
 
 const b = (x: string | number): string => '<b>' + x + '</b>';
@@ -38,48 +39,51 @@ export default defineVisuals({
   /* Two models, one that read and one that crammed, on the exam and on new questions. */
   'exam-leak': (host) => {
     const f = UI.fig(host, { do: 'Give both models the second paper', tag: 'real' });
-    const table = h('div.marks');
-    const before = h('p.note');
+    f.say('Two copies of our model are studying: one reads the sea stories, the other the exam paper…');
+    UI.work(host, study, () => {
+      const table = h('div.marks');
+      const before = h('p.note');
 
-    const draw = (paper: number): void => {
-      const qs = PAPERS[paper];
-      const n = qs.length;
-      const both = [mark(reader(), qs), mark(crammer(), qs)];
-      const head = (name: string, rows: Marked[]): HTMLElement => h('div.hd', h('span', name), h('b', `${score(rows)} of ${n}`));
-      set(
-        table,
-        h('div.hd'),
-        head('Read the sea stories', both[0]),
-        head('Studied the exam paper', both[1]),
-        qs.map((q, i) => [h('div.q', q.ctx + ' ___'), answer(both[0][i]), answer(both[1][i])]),
-      );
-      before.textContent = `Before either studied ships: ${score(mark(model(), qs))} of ${n}.`;
-      const [read, cram] = both.map((rows) => b(`${score(rows)} of ${n}`));
-      f.say(
-        paper === 0
-          ? `Both score ${read}. On this paper you cannot tell them apart.`
-          : `Same subject, new questions. The reader scores ${read}. The other scores ${cram}: asked where the parrot sat, it says ${b(both[1][0].says)}. It did not learn about ships. It learned five sentences.`,
-      );
-    };
+      const draw = (paper: number): void => {
+        const qs = PAPERS[paper];
+        const n = qs.length;
+        const both = [mark(reader(), qs), mark(crammer(), qs)];
+        const head = (name: string, rows: Marked[]): HTMLElement => h('div.hd', h('span', name), h('b', `${score(rows)} of ${n}`));
+        set(
+          table,
+          h('div.hd'),
+          head('Read the sea stories', both[0]),
+          head('Studied the exam paper', both[1]),
+          qs.map((q, i) => [h('div.q', q.ctx + ' ___'), answer(both[0][i]), answer(both[1][i])]),
+        );
+        before.textContent = `Before either studied ships: ${score(mark(model(), qs))} of ${n}.`;
+        const [read, cram] = both.map((rows) => b(`${score(rows)} of ${n}`));
+        f.say(
+          paper === 0
+            ? `Both score ${read}. On this paper you cannot tell them apart.`
+            : `Same subject, new questions. The reader scores ${read}. The other scores ${cram}: asked where the parrot sat, it says ${b(both[1][0].says)}. It did not learn about ships. It learned five sentences.`,
+        );
+      };
 
-    UI.add(f.body, [
-      h(
-        'div.stack',
-        UI.seg<number>(
-          [
-            [0, 'The exam'],
-            [1, 'New questions'],
-          ],
-          0,
-          draw,
-          { label: 'Paper' },
+      UI.add(f.body, [
+        h(
+          'div.stack',
+          UI.seg<number>(
+            [
+              [0, 'The exam'],
+              [1, 'New questions'],
+            ],
+            0,
+            draw,
+            { label: 'Paper' },
+          ),
+          before,
+          h('p.note.admit', `The sea stories contain these sentences too. A real exam must keep its questions unread.`),
         ),
-        before,
-        h('p.note.admit', `The sea stories contain these sentences too. A real exam must keep its questions unread.`),
-      ),
-    ]);
-    f.side.appendChild(table);
-    draw(0);
+      ]);
+      f.side.appendChild(table);
+      draw(0);
+    });
   },
 
   /* Train a model with few bird stories, mark it, sort the misses, fix it. */

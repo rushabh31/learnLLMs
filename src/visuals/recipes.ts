@@ -4,16 +4,33 @@
 import * as LM from '../model/engine';
 
 /** A trained copy: clone `base`, train on `sents`. Never changes `base`. In lora mode a plug-in of `rank` (default 2) is added when the copy has none. */
-export function tune(
-  base: LM.Model,
-  sents: readonly string[],
-  o: { steps: number; lr: number; batch?: number; seed?: number; mode?: 'full' | 'lora'; rank?: number },
-): LM.Model {
+export function tune(base: LM.Model, sents: readonly string[], o: TuneOptions): LM.Model {
+  const t = tuner(base, sents, o);
+  while (!t.step());
+  return t.model;
+}
+
+export interface TuneOptions {
+  steps: number;
+  lr: number;
+  batch?: number;
+  seed?: number;
+  mode?: 'full' | 'lora';
+  rank?: number;
+}
+
+/** `tune`, one nudge at a time, for a figure that must not freeze the page: step() is true once `model` is ready. */
+export function tuner(base: LM.Model, sents: readonly string[], o: TuneOptions): { model: LM.Model; step(): boolean } {
   const m = base.clone();
   if (o.mode === 'lora' && !m.lora) m.addLoRA(o.rank ?? 2);
   const tr = new LM.Trainer(m, sents, { lr: o.lr, batch: o.batch, seed: o.seed, mode: o.mode });
-  for (let i = 0; i < o.steps; i++) tr.step();
-  return m;
+  return {
+    model: m,
+    step() {
+      if (tr.steps < o.steps) tr.step();
+      return tr.steps >= o.steps;
+    },
+  };
 }
 
 /** 1 for the last position, 0 elsewhere: the mask that makes backward() nudge only the next-word guess. */

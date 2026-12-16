@@ -68,8 +68,8 @@ more:
       - heading: The push fades
       - text: At the start σ = 0.5, so each push is β / 2. As the pair comes right, σ nears 1 and the push fades. Our
           nudging rule, Adam, evens out the size of early nudges, so both leashes look alike for 20 nudges. Then they
-          part. After 40, with β = 1, σ is **0.95** and the push is a twentieth of β. With β = 0.2, σ is only **0.68**
-          and it is still pulling.
+          part. After 40 on the pair “sofa, not mat”, with β = 1, σ is **0.95** and the push is a twentieth of β. With
+          β = 0.2, σ is only **0.68** and it is still pulling.
       - visual: pair-lead
       - heading: Why the dog moved
       - text: The pushes go to two scores, but the scores are made from shared tables. Changing the tables for the cat’s

@@ -13,6 +13,8 @@ import {
   best,
   clock,
   faultRun,
+  faultStep,
+  gapStep,
   gapPoints,
   gapRun,
   peak,
@@ -239,10 +241,24 @@ export default defineVisuals({
       );
     };
 
+    // a run is 300 nudges: trained a slice per frame, and only when its chip is first tapped
+    let job: Loop | null = null;
     const draw = (): void => {
-      const [loss, norm] = faultCharts(FAULTS[at]);
-      set(charts, h('div', h('b', 'Loss'), loss.el), h('div', h('b', 'Slope size'), norm.el));
-      answer();
+      const name = FAULTS[at];
+      job?.stop();
+      buttons.forEach((el) => (el.disabled = true));
+      set(charts, h('p.note', 'Training this run on your device…'));
+      f.say(`Run ${'ABC'[at]} is training…`);
+      job = UI.work(
+        host,
+        () => faultStep(name),
+        () => {
+          const [loss, norm] = faultCharts(name);
+          set(charts, h('div', h('b', 'Loss'), loss.el), h('div', h('b', 'Slope size'), norm.el));
+          buttons.forEach((el) => (el.disabled = false));
+          answer();
+        },
+      );
     };
 
     UI.add(f.body, [
@@ -338,38 +354,52 @@ export default defineVisuals({
   /* Early stopping: choose the nudge to keep, on the 16-story run. */
   'mon-stop': (host) => {
     const f = UI.fig(host, { do: 'Drag to the nudge where you would stop', tag: 'real' });
-    const points = gapPoints(STORIES[0]);
-    const low = best(points);
-    const c = lossChart();
-    const marker = s('line', { class: 'stop', y1: 10, y2: c.H - c.pb, stroke: 'var(--ink)', 'stroke-width': 1.5 });
-    c.el.appendChild(marker);
-    drawLines(c, points, true);
-    const st = h('div.stat');
+    f.say(`A new model is learning from ${STORIES[0]} stories…`);
+    UI.work(
+      host,
+      () => gapStep(STORIES[0]),
+      () => {
+        const points = gapPoints(STORIES[0]);
+        const low = best(points);
+        const c = lossChart();
+        const marker = s('line', { class: 'stop', y1: 10, y2: c.H - c.pb, stroke: 'var(--ink)', 'stroke-width': 1.5 });
+        c.el.appendChild(marker);
+        drawLines(c, points, true);
+        const st = h('div.stat');
 
-    const draw = (at: number, moved: boolean): void => {
-      const p = points[at / GAP.every];
-      marker.setAttribute('x1', c.sx(at).toFixed(1));
-      marker.setAttribute('x2', c.sx(at).toFixed(1));
-      set(
-        st,
-        h('div', h('b', f2(p.seen)), h('span', 'seen')),
-        h('div', h('b', f2(p.unseen)), h('span', 'unseen')),
-        h('div', h('b', f2(p.unseen - p.seen)), h('span', 'gap')),
-      );
-      f.say(
-        !moved
-          ? `This model learned from ${STORIES[0]} stories for ${GAP.steps} nudges. You may keep the copy from any point on the way. Which one?`
-          : at === low.at
-            ? `Nudge ${b(at)}: unseen ${b(f2(p.unseen))}, the lowest we measured in this run. This is the copy to keep.`
-            : at < low.at
-              ? `Nudge ${b(at)}: nothing learned yet. The lowest unseen loss in this run is ${b(f2(low.unseen))}, at nudge ${b(low.at)}.`
-              : `Stopping at nudge ${b(at)}: unseen ${b(f2(p.unseen))}. The lowest we measured was ${b(f2(low.unseen))}, at nudge ${b(low.at)}. Every later check was worse where it counts.`,
-      );
-    };
+        const draw = (at: number, moved: boolean): void => {
+          const p = points[at / GAP.every];
+          marker.setAttribute('x1', c.sx(at).toFixed(1));
+          marker.setAttribute('x2', c.sx(at).toFixed(1));
+          set(
+            st,
+            h('div', h('b', f2(p.seen)), h('span', 'seen')),
+            h('div', h('b', f2(p.unseen)), h('span', 'unseen')),
+            h('div', h('b', f2(p.unseen - p.seen)), h('span', 'gap')),
+          );
+          f.say(
+            !moved
+              ? `This model learned from ${STORIES[0]} stories for ${GAP.steps} nudges. You may keep the copy from any point on the way. Which one?`
+              : at === low.at
+                ? `Nudge ${b(at)}: unseen ${b(f2(p.unseen))}, the lowest we measured in this run. This is the copy to keep.`
+                : at < low.at
+                  ? `Nudge ${b(at)}: nothing learned yet. The lowest unseen loss in this run is ${b(f2(low.unseen))}, at nudge ${b(low.at)}.`
+                  : `Stopping at nudge ${b(at)}: unseen ${b(f2(p.unseen))}. The lowest we measured was ${b(f2(low.unseen))}, at nudge ${b(low.at)}. Every later check was worse where it counts.`,
+          );
+        };
 
-    const sl = UI.slider({ label: 'Stop after', min: 0, max: GAP.steps, step: GAP.every, value: GAP.steps / 2, on: (v) => draw(v, true) });
-    UI.add(f.body, [h('div.stack', sl.el, st)]);
-    f.side.appendChild(c.el);
-    draw(GAP.steps / 2, false);
+        const sl = UI.slider({
+          label: 'Stop after',
+          min: 0,
+          max: GAP.steps,
+          step: GAP.every,
+          value: GAP.steps / 2,
+          on: (v) => draw(v, true),
+        });
+        UI.add(f.body, [h('div.stack', sl.el, st)]);
+        f.side.appendChild(c.el);
+        draw(GAP.steps / 2, false);
+      },
+    );
   },
 });

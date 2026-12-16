@@ -527,6 +527,36 @@ export interface Loop {
   stopped?: () => void;
 }
 
+/**
+ * Long work, such as training a model before a figure can show it, done a slice each frame so the page never
+ * freezes. `step` does a little (one nudge) and returns true once everything is done; then `done` runs, once.
+ * Work that is already done finishes at once. If the learner leaves first, the host is emptied and built again
+ * when they come back, so `step` must keep its own progress. `data-busy` on the host tells the browser tests to wait.
+ */
+export function work(host: HTMLElement, step: () => boolean, done: () => void): Loop | null {
+  delete host.dataset.busy; // an earlier job on this host may have been stopped halfway
+  if (step()) {
+    done();
+    return null;
+  }
+  host.dataset.busy = '1';
+  const job = loop(host, () => {
+    const t0 = performance.now();
+    while (performance.now() - t0 < 10) {
+      if (!step()) continue;
+      delete host.dataset.busy;
+      done();
+      return false;
+    }
+  });
+  job.stopped = () => {
+    delete host.dataset.busy;
+    delete host.dataset.on;
+    host.replaceChildren();
+  };
+  return job;
+}
+
 /** Run fn every animation frame while the visual is on screen; fn returns false to stop. */
 export function loop(host: Element, fn: () => boolean | void): Loop {
   let on = true;

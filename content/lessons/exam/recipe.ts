@@ -1,6 +1,6 @@
 /** What the lesson "exam" computes. No DOM: its figures and tests/unit/lessons/exam.test.ts run the same code. */
 import * as LM from '@/model/engine';
-import { grade, placeExam, tune } from '@/visuals/recipes';
+import { grade, placeExam, tuner } from '@/visuals/recipes';
 import { model } from '@/visuals/shared';
 
 export interface Question {
@@ -31,18 +31,26 @@ export const PAPERS: readonly (readonly Question[])[] = [
 /** The exam paper as text to learn from: each question with its answer. */
 export const CRAM = PAPERS[0].map((x) => `${x.ctx} ${x.answer} .`);
 
-let read: LM.Model | null = null;
-let crammed: LM.Model | null = null;
+type Tuner = ReturnType<typeof tuner>;
+let pupils: [Tuner, Tuner] | null = null;
+const both = (): [Tuner, Tuner] =>
+  (pupils ??= [
+    tuner(model(), LM.shipLibrary(), { steps: 300, lr: 0.005, batch: 16, seed: 9 }),
+    tuner(model(), CRAM, { steps: 150, lr: 0.005, batch: 5, seed: 9 }),
+  ]);
+const ready = (t: Tuner): LM.Model => {
+  while (!t.step());
+  return t.model;
+};
+
+/** Train the two copies by one nudge. True once both are ready, and reader() and crammer() cost nothing. */
+export const study = (): boolean => both().every((t) => t.step());
 
 /** A copy that read the sea stories. Shared: clone it before training. */
-export function reader(): LM.Model {
-  return (read ??= tune(model(), LM.shipLibrary(), { steps: 300, lr: 0.005, batch: 16, seed: 9 }));
-}
+export const reader = (): LM.Model => ready(both()[0]);
 
 /** A copy that was shown the five exam questions with their answers, and nothing else. Shared. */
-export function crammer(): LM.Model {
-  return (crammed ??= tune(model(), CRAM, { steps: 150, lr: 0.005, batch: 5, seed: 9 }));
-}
+export const crammer = (): LM.Model => ready(both()[1]);
 
 export interface Marked {
   says: string;

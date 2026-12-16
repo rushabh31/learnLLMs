@@ -89,9 +89,10 @@ more:
       - text: "In 2024, [Arditi and others](https://arxiv.org/abs/2406.11717) looked at 13 open chat models. In each one
           they found a single direction tied to refusing a request. With it erased, the model stopped refusing harmful
           requests. With it added, the model refused even harmless ones."
-      - text: "Removing that direction is sometimes called **abliteration**, a name from outside the paper. It shows why
-          this work cuts both ways. The same kind of edit that lets researchers understand and correct a model can take
-          out a safeguard its makers put in."
+      - text: "The paper calls the erasing **directional ablation**. Done to an open model to stop it refusing, it is
+          sometimes called [abliteration](https://huggingface.co/blog/mlabonne/abliteration), a name from a 2024
+          how-to article and not from the paper. It shows why this work cuts both ways. The same kind of edit that
+          lets researchers understand and correct a model can take out a safeguard its makers put in."
 check:
   question: The model reads “the dog sat on the” but answers as it would for a cat. Nothing was retrained. What was done?
   options:

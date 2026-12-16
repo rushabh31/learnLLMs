@@ -230,7 +230,8 @@ export default defineVisuals({
         !p
           ? `At ${b(bits)} bits the whole file is ${b(UI.num(all))} bytes. The tables are ${b(pct(tables / all))} of it.`
           : sel === 0
-            ? `Vectors of ${d}, ${heads} highlighters, ${sw} switches, texts of ${len} tokens, ${voc} words. Without these the tables are a heap of numbers.`
+            ? `Vectors of ${d}, ${heads} highlighters, ${sw} switches, texts of ${len} tokens, ${voc} words. Without these the tables are a heap of numbers.` +
+              (bits === 32 ? '' : ' A rounded file also keeps each table’s gap between marks here, so this part grows a little.')
             : sel === 1
               ? `The ${voc} words, in order. ${b(UI.num(p.bytes))} bytes. Words are not rounded, so this part does not shrink.`
               : bits === 32

@@ -5,7 +5,7 @@ import * as LM from '@/model/engine';
 import { UI, h, s } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import './figures.css';
-import { START, VOTES, WRITERS, crowd, expected, fresh, judges, marks, pair, record, se, type Table } from './recipe';
+import { START, VOTES, WRITERS, crowd, expected, fresh, judges, marks, pair, record, se, type Table, seat } from './recipe';
 
 const b = (x: string | number): string => '<b>' + x + '</b>';
 const CROWD = 30;
@@ -119,55 +119,58 @@ export default defineVisuals({
   /* Two models write, and each grades both sets of sentences. */
   'judge-own': (host) => {
     const f = UI.fig(host, { do: 'Pick a judge. Whose sentences will it prefer?', tag: 'real', say: 'right' });
-    const { wrote } = judges();
-    const names = ['Model 1', 'Model 2'];
-    const list = (i: number): HTMLElement =>
-      h(
-        'div.wrote',
-        h('b', `${names[i]} wrote`),
-        wrote[i].slice(0, 3).map((ids) =>
-          h(
-            'span',
-            ids
-              .slice(1)
-              .map((t) => LM.vocab[t])
-              .join(' '),
+    f.say('Model 2 is reading its sea stories…');
+    UI.work(host, seat, () => {
+      const { wrote } = judges();
+      const names = ['Model 1', 'Model 2'];
+      const list = (i: number): HTMLElement =>
+        h(
+          'div.wrote',
+          h('b', `${names[i]} wrote`),
+          wrote[i].slice(0, 3).map((ids) =>
+            h(
+              'span',
+              ids
+                .slice(1)
+                .map((t) => LM.vocab[t])
+                .join(' '),
+            ),
+          ),
+          h('small', `and ${wrote[i].length - 3} more`),
+        );
+      const bars = UI.bars(f.side, { lw: '5.4em' });
+
+      const draw = (judge: number): void => {
+        const row = marks()[judge];
+        bars.set(
+          row.map((p, i) => ({ t: i === judge ? 'its own' : names[i].toLowerCase(), p, v: p.toFixed(2), cls: i === judge ? 'hot' : '' })),
+          { max: 1 },
+        );
+        const [own, other] = [b(row[judge].toFixed(2)), b(row[1 - judge].toFixed(2))];
+        f.say(
+          judge === 0
+            ? `Model 1 gives its own sentences ${own} and model 2’s ${other}. To it, talk of decks and sailors is simply unlikely, so it marks it down.`
+            : `Model 2 does the reverse: ${own} for its own, ${other} for model 1’s. Neither judge is measuring quality. Each is measuring how much the writing sounds like itself.`,
+        );
+      };
+
+      UI.add(f.body, [
+        h(
+          'div.stack',
+          h('div.both', list(0), list(1)),
+          UI.seg<number>(
+            [
+              [0, 'Model 1'],
+              [1, 'Model 2, read sea stories'],
+            ],
+            null,
+            draw,
+            { wrap: true, label: 'Judge' },
           ),
         ),
-        h('small', `and ${wrote[i].length - 3} more`),
-      );
-    const bars = UI.bars(f.side, { lw: '5.4em' });
-
-    const draw = (judge: number): void => {
-      const row = marks()[judge];
-      bars.set(
-        row.map((p, i) => ({ t: i === judge ? 'its own' : names[i].toLowerCase(), p, v: p.toFixed(2), cls: i === judge ? 'hot' : '' })),
-        { max: 1 },
-      );
-      const [own, other] = [b(row[judge].toFixed(2)), b(row[1 - judge].toFixed(2))];
-      f.say(
-        judge === 0
-          ? `Model 1 gives its own sentences ${own} and model 2’s ${other}. To it, talk of decks and sailors is simply unlikely, so it marks it down.`
-          : `Model 2 does the reverse: ${own} for its own, ${other} for model 1’s. Neither judge is measuring quality. Each is measuring how much the writing sounds like itself.`,
-      );
-    };
-
-    UI.add(f.body, [
-      h(
-        'div.stack',
-        h('div.both', list(0), list(1)),
-        UI.seg<number>(
-          [
-            [0, 'Model 1'],
-            [1, 'Model 2, read sea stories'],
-          ],
-          null,
-          draw,
-          { wrap: true, label: 'Judge' },
-        ),
-      ),
-    ]);
-    f.say(`Each model wrote ${b(wrote[0].length)} sentences. A judge’s mark is the chance per word it gives a set of them.`);
+      ]);
+      f.say(`Each model wrote ${b(wrote[0].length)} sentences. A judge’s mark is the chance per word it gives a set of them.`);
+    });
   },
 
   /* A rating gap is a claim about a win rate: how many votes does it take to see it? */
