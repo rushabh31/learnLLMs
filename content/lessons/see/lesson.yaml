@@ -17,8 +17,9 @@ body:
       push it away from all the others."
   - visual: clip
   - heading: One line of tokens, two kinds
-  - text: Once patches live in the same space as words, they simply join the line. Attention does not care where a
-      vector came from, so a word can look back at a patch.
+  - text: "Once patches live in the same space as words, they simply join the line. Attention does not care where a
+      vector came from, so a word can look back at a patch. This lesson is about reading pictures. Making them
+      works differently, and has its own lesson: [Making pictures](#draw)."
   - visual: mm
 takeaway: Images, sound and video are cut into pieces and turned into vectors, exactly like words. After that
   the transformer treats them all alike.
@@ -65,6 +66,12 @@ more:
           pictures with captions to place matching pictures and text close together. Today’s multimodal
           assistants feed picture vectors straight into the language model’s token line, and the same approach
           is used for sound.
+      - text: "One open assistant, [LLaVA](https://arxiv.org/abs/2304.08485) (2023), shows how little joining can
+          take. It puts a CLIP picture encoder in front of a language model called Vicuna, with one trained table
+          between them that turns picture vectors into vectors the language model reads as tokens."
+      - text: First only that table was trained, on 595,000 pictures with captions, while the encoder and the
+          language model stayed frozen. Then the table and the language model were trained together on 158,000
+          examples of questions and answers about pictures. The encoder stayed frozen throughout.
 check:
   question: How does a transformer take in a picture?
   options:

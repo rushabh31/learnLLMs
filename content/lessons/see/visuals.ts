@@ -501,7 +501,7 @@ export default defineVisuals({
       f.say(
         sel === 1
           ? 'To write <b>cat</b>, the model looks mostly at the picture, above all the two patches with the ears. ' +
-              'A word is reading a picture, through exactly the attention you met in lesson 4.'
+              'A word is reading a picture, through the same attention that let “the” look back at “cat”.'
           : 'To write <b>a</b>, it looks mostly at the question: “animal” and “this” call for a noun, so “a” comes first. ' +
               'Hardly a glance at the picture.',
       );
