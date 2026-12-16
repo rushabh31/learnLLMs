@@ -176,7 +176,11 @@ export default defineVisuals({
         n === 0
           ? '3,643 random numbers. The loss is about ' +
               hist[0].toFixed(1) +
-              ', as lost as it can be with 43 words to choose from. Press <b>Start training</b>.'
+              '. Giving all ' +
+              LM.V +
+              ' words the same chance would score ' +
+              Math.log(LM.V).toFixed(1) +
+              '. Press <b>Start training</b>.'
           : phase === 5
             ? 'Done: ' +
               TOTAL +

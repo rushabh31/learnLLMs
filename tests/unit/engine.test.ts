@@ -59,6 +59,15 @@ describe('learning', () => {
     }
   });
 
+  it('starts out torn between about 60 words, as the pretraining lesson says', () => {
+    const lib = LM.library();
+    let seed = 11;
+    // the seeds the training lab walks through
+    const ppl = Array.from({ length: 11 }, () => Math.exp(new LM.Model((seed = ((seed * 7) % 1009) + 3)).loss(lib)));
+    ppl.sort((a, b) => a - b);
+    expect(Math.round(ppl[5] / 10) * 10).toBe(60);
+  });
+
   it('lowers the loss when it trains on the library', () => {
     const lib = LM.library();
     const m = new LM.Model(11);

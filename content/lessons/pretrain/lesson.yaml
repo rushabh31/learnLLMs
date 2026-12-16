@@ -32,8 +32,9 @@ more:
       - text: "The training goal is the average loss over every position in the library:"
       - formula: L = − (1 / N) × Σ ln P( token<sub>t</sub> | earlier tokens )
       - text: "People often quote **perplexity** instead, which is e<sup>L</sup>: roughly, the number of words the
-          model is torn between at each step. Untrained, ours is torn between about 43, which is all of them.
-          Trained, about 2."
+          model is torn between at each step. Giving all {{vocab}} words the same chance would score {{vocab}}.
+          Untrained, ours usually does worse, around 60, because its random numbers make it sure of the wrong
+          words. Trained, about 2."
       - text: "Our loss settles near 0.70 and cannot go lower. After “the cat sat on the”, the library itself is
           undecided: mat half the time, something else the other half. The best possible model matches those
           odds exactly, and that is what ours does."
