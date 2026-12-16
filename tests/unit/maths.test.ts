@@ -343,7 +343,8 @@ describe('fine-tuning: what a rank can and cannot do', () => {
     expect(Math.max(...Array.from(gl0.A, Math.abs), ...Array.from(gl0.B, Math.abs))).toBe(0);
   });
 
-  it('quotes the loss on the ship sentences for each rank', () => {
+  // trains four plug-ins: about 6 s on a GitHub runner, over vitest's 5 s default
+  it('quotes the loss on the ship sentences for each rank', { timeout: 60_000 }, () => {
     expect(r2(M.loss(ship))).toBe('2.84');
     expect([1, 2, 3, 8].map((r) => r2(after(r)))).toEqual(['0.57', '0.43', '0.40', '0.39']);
     const full = M.clone();
