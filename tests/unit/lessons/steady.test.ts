@@ -35,15 +35,15 @@ describe('the three shapes', () => {
       });
 
   // A run that blows up is chaotic: a difference in the last bit of one exp() changes its digits (Node and Chromium
-  // already disagree). Measured in Node: 0.80/18.5, 0.72/1.0, 12.19/21.6, 0.74/9.2, 11.09/26.4. What the lesson says
-  // about each is pinned, not its digits.
-  const constant = ['recovers', 'survives', 'never recovers', 'recovers', 'never recovers'];
+  // already disagree, and so do macOS and Linux). Whether it then recovers is chance too: starting point 1 recovers on
+  // a Mac and not on CI. Only whether it blows up is pinned; the figure words the rest from the live run.
+  const constant = ['blows up', 'survives', 'blows up', 'blows up', 'blows up'];
   for (const seed of SEEDS)
     it(`constant, starting point ${seed}: ${constant[seed - 1]}`, T, () => {
       const run = shapeRun('constant', seed).run();
       const top = worst(run.losses);
       const end = run.loss();
-      expect(top < 2 ? 'survives' : end < 2 ? 'recovers' : 'never recovers').toBe(constant[seed - 1]);
+      expect(top < 2 ? 'survives' : 'blows up').toBe(constant[seed - 1]);
       if (top >= 2) expect(top).toBeGreaterThan(5);
       // the last shape always ends lowest: the figure says so
       expect(end).toBeGreaterThan(0.705);
