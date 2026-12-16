@@ -83,7 +83,7 @@
 }
 [data-fig='clean-rules'] .lines li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.3em 2.9em;
+  grid-template-columns: minmax(0, 1fr) 2.8em 2.9em;
   gap: 5px;
   align-items: center;
   min-height: 22px;
