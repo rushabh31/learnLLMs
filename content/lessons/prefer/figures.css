@@ -1,0 +1,44 @@
+/* Figures of the lesson "Preferences". Every rule is scoped to one figure. */
+
+[data-fig='scorer'] .pad p {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+[data-fig='scorer'] .sc-bars {
+  display: grid;
+  gap: 2px;
+}
+[data-fig='scorer'] .sc-row {
+  display: grid;
+  grid-template-columns: 6.7em 1fr 3.1em;
+  align-items: center;
+  gap: 8px;
+  min-height: 19px;
+  font: 500 13.5px/1 var(--mono);
+}
+[data-fig='scorer'] .sc-row .tr {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(var(--ink2), var(--ink2)) 50% / 1.5px 100% no-repeat var(--line2);
+}
+[data-fig='scorer'] .sc-row .tr i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--good);
+  transition: background-color 0.3s;
+}
+[data-fig='scorer'] .sc-row .tr i.neg {
+  background: var(--bad);
+}
+[data-fig='scorer'] .sc-row .v {
+  text-align: right;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}

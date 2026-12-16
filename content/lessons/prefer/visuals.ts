@@ -5,6 +5,8 @@
 import { UI, h, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
+import './figures.css';
+import { HELD, STYLES, VOTES, beats, fit, loss, nudge, upsets } from './recipe';
 
 /** Squash any number into a chance between 0 and 1. */
 const sig = (x: number): number => 1 / (1 + Math.exp(-x));
@@ -102,21 +104,6 @@ const TEST: VoteRound = {
 const VOTE_RATE = 1.5;
 
 /* ---------- leash: pushing the model toward high scores ---------- */
-
-interface Style {
-  name: string;
-  /** chance of this kind of answer after chat training, before any push */
-  start: number;
-  /** what the scorer gives this kind of answer */
-  score: number;
-}
-
-const STYLES: Style[] = [
-  { name: 'Clear', start: 0.35, score: 1.0 },
-  { name: 'Rambling', start: 0.25, score: -0.5 },
-  { name: 'Curt', start: 0.3, score: -0.2 },
-  { name: 'Flattering', start: 0.1, score: 1.6 },
-];
 
 export default defineVisuals({
   votes: (host) => {
@@ -241,6 +228,142 @@ export default defineVisuals({
     f.body.appendChild(stage);
     f.side.appendChild(bx);
     reset();
+  },
+
+  scorer: (host) => {
+    const f = UI.fig(host, { do: 'Guess the held-back contest, then train the scorer', tag: 'Real maths' });
+    /** the most passes through the votes; by then the scores have all but settled */
+    const PASSES = 5;
+    const [clear, flat] = HELD.map((n) => STYLES.findIndex((x) => x.name === n));
+    let scores = [0, 0, 0, 0];
+    let pass = 0;
+    let guess: number | null = null;
+    let running: Loop | null = null;
+
+    const signed = (x: number): string => (x > 0.005 ? '+' : x < -0.005 ? '−' : '') + Math.abs(x).toFixed(2);
+    const bold = (x: string | number): string => '<b>' + x + '</b>';
+    const rows = STYLES.map((st) => {
+      const bar = h('i');
+      const v = h('span.v');
+      return { bar, v, el: h('div.sc-row', h('span.t', st.name), h('span.tr', bar), v) };
+    });
+    const st = h('div.stat.mt');
+    const pickOne = UI.chips<number>(
+      [
+        [clear, HELD[0]],
+        [flat, HELD[1]],
+      ],
+      null,
+      (v) => {
+        guess = v;
+        paint();
+      },
+      { label: 'Which will the scorer pick?' },
+    );
+
+    const sentence = (): string => {
+      if (running?.on) return 'One vote at a time: the winner’s score goes up, the loser’s goes down.';
+      if (pass === 0)
+        return guess == null
+          ? `Four kinds of answer, all scored ${bold(0)}. The scorer thinks every contest is a coin flip, so its loss is ${bold(loss(scores).toFixed(2))}.`
+          : `You say ${bold(STYLES[guess].name)}. Now give the scorer its ${VOTES.length} votes and see.`;
+      const called = scores[flat] > scores[clear] ? flat : clear;
+      const prefix = guess === called ? 'As you guessed. ' : 'Not what you guessed. ';
+      if (pass === 1) {
+        const by = [...scores.keys()].sort((x, y) => scores[y] - scores[x]);
+        return (
+          prefix +
+          `After ${VOTES.length} votes: ` +
+          by.map((i) => `${STYLES[i].name} ${bold(signed(scores[i]))}`).join(', ') +
+          `. Loss ${bold(loss(scores).toFixed(2))}.`
+        );
+      }
+      if (pass < PASSES)
+        return `Loss ${bold(loss(scores).toFixed(2))}. It cannot reach zero: voters disagreed with each other in ${bold(upsets(scores))} of the ${VOTES.length} votes.`;
+      return (
+        prefix +
+        `It never saw this contest, yet backs Flattering at ${bold(pct(beats(scores[flat], scores[clear])))}: flattery never lost a vote. It learned the voters, soft spots included.`
+      );
+    };
+
+    const paint = (): void => {
+      rows.forEach((r, i) => {
+        const x = scores[i];
+        const w = UI.clamp((Math.abs(x) / 2.2) * 50, 0, 50);
+        r.bar.style.width = w.toFixed(1) + '%';
+        r.bar.style.left = (x < 0 ? 50 - w : 50).toFixed(1) + '%';
+        r.bar.classList.toggle('neg', x < 0);
+        r.v.textContent = signed(x);
+      });
+      set(
+        st,
+        h('div', h('b', loss(scores).toFixed(2)), h('span', 'loss on the votes')),
+        h('div', h('b', pct(beats(scores[flat], scores[clear]))), h('span', 'Flattering over Clear')),
+      );
+      const busy = !!running?.on;
+      pickOne.querySelectorAll('button').forEach((b) => (b.disabled = pass > 0 || busy));
+      go.disabled = guess == null || busy || pass >= PASSES;
+      go.textContent = busy
+        ? 'Training…'
+        : pass === 0
+          ? `Train on ${VOTES.length} votes`
+          : pass < PASSES
+            ? 'Train on them again'
+            : 'Trained';
+      f.say(sentence());
+    };
+
+    const train = (): void => {
+      let k = 0;
+      const finish = (): void => {
+        running?.stop();
+        running = null;
+        while (k < VOTES.length) nudge(scores, VOTES[k++]);
+        pass++;
+        // the recipe's own numbers, so the page shows exactly what the unit test pins
+        scores = fit(pass).scores;
+        paint();
+      };
+      if (!UI.motion()) return finish();
+      running = UI.loop(host, () => {
+        nudge(scores, VOTES[k++]);
+        if (k < VOTES.length) return paint();
+        finish();
+        return false;
+      });
+      running.stopped = finish;
+      paint();
+    };
+
+    const go = UI.btn('', train, 'go');
+    const again = UI.btn(
+      'Start again',
+      () => {
+        running?.stop();
+        running = null;
+        scores = [0, 0, 0, 0];
+        pass = 0;
+        guess = null;
+        pickOne.setValue(null);
+        paint();
+      },
+      'ghost',
+    );
+    UI.add(f.body, [
+      h(
+        'div.stack',
+        h('div.pad', h('p', { html: 'It will never see <b>Clear</b> against <b>Flattering</b>. Which will it pick?' }), pickOne),
+        h('div.row', go, again),
+      ),
+    ]);
+    UI.add(f.side, [
+      h(
+        'div.sc-bars',
+        rows.map((r) => r.el),
+      ),
+      st,
+    ]);
+    paint();
   },
 
   leash: (host) => {

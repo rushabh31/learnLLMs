@@ -12,6 +12,11 @@ body:
   - text: It is hard to write down what makes an answer good, but easy to say which of two you like more. So that
       is what people are asked. You be the judge.
   - visual: votes
+  - heading: Teaching the scorer
+  - text: Votes do not go to the model yet. First they train a second model, whose only job is to guess which of two
+      answers people would pick. It starts with no opinion. Each vote nudges the winner’s score up and the loser’s
+      down, by more when the scorer was surprised.
+  - visual: scorer
   - heading: Push toward high scores, on a leash
   - text: Once a scorer exists, the model can be trained to write answers that score well. But a scorer learned
       from a few thousand votes is never perfect, and a model pushed too hard will find its blind spots.
@@ -43,6 +48,10 @@ more:
           loss = − ln P( chosen answer wins )
       - text: "If the scorer rates both answers the same, the loss is ln 2 = 0.69. If it has the winner ahead by
           1, the loss is 0.31. If it has the winner behind by 1, the loss is 1.31, and the nudge is larger."
+      - text: "The nudge follows from that loss in one line. Write P for the chance the scorer gave the winner. The
+          winner’s score moves up by the step size times 1 − P, and the loser’s moves down by the same amount. A
+          result the scorer expected (P near 1) changes almost nothing. An upset changes a lot. With a step of 0.3
+          and scores at 0, the first vote moves each score by 0.3 × 0.5 = **0.15**."
       - heading: The leash, written down
       - text: "The model is asked to make one number as large as it can: the average score of what it writes,
           minus a charge for moving away from its old self. The charge is the **KL divergence** between the
@@ -66,6 +75,10 @@ more:
           into pleasant assistants around 2022. A newer shortcut called DPO skips the separate scorer and
           learns from the pairs directly.
       - text: Some labs also write down the principles they want and have a model do much of the comparing.
+      - text: A scorer trained this way is called a **reward model**. For InstructGPT (2022), OpenAI started from a copy
+          of the language model, took off the last layer, the one that scores every word in the dictionary, and had it
+          give one score to a whole answer instead. People ranked 4 to 9 answers to the same prompt, and the loss pushed
+          the preferred answer of each pair above the other ([Ouyang et al., section 3.5](https://arxiv.org/abs/2203.02155)).
 check:
   question: Why not push the model as hard as possible toward high scores?
   options:
