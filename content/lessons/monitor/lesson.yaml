@@ -1,19 +1,88 @@
 # Lesson: Watching a run
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/monitor.test.ts.
 
 title: Watching a run
 subtitle: Reading the curves
-heading: Watching a run
-lead: This lesson is being written.
+heading: A training run, read like a chart
+lead: Our model learns to finish “the cat sat on the ___” while you watch. A real run can last weeks, and nobody waits
+  until the end to find out it went wrong. They watch a few numbers, like the chart at the end of a hospital bed, and
+  learn what each shape means.
 focus: watch the run
 needs: [learn, steady]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: The first number is the miss from [Learning](#learn), the loss. Here is a model that learns from just 16
+      sentences. “The cat lay on the mat” is one of them. Watch its loss fall. Is the model getting better? Decide, then
+      show the second line.
+  - visual: mon-gap
+  - text: The second line is the same loss, on stories the model was never shown, such as “the cat slept on the mat”.
+      They are called the **held-out set**. It is the line that tells you whether the model learned something or only
+      memorised. When it turns upward and stays up, stop.
+  - heading: What went wrong?
+  - text: The other number to watch is the slope size from [Steady training](#steady), how steep things were at each
+      nudge. Here are three runs on our whole library. Read the two lines of each, and say what you see before you are
+      told.
+  - visual: { name: mon-read, wide: true }
+  - heading: Where does the time go?
+  - text: A run is also a machine doing work, so the last thing people watch is the clock. Which part of each nudge is
+      slow? Measuring that is called **profiling**. This one is measured on your own device, now.
+  - visual: mon-clock
+takeaway: Watch the loss on unseen stories beside the loss on seen ones, and the slope size too. Their shapes tell you
+  when to stop and what went wrong.
+recap:
+  text: Two losses and the slope size, read as shapes over time.
+more:
+  - title: The maths, gently
+    hint: a gap and a length
+    body:
+      - text: Two numbers do most of the work. The first is the gap between the two losses. Near zero, the model is
+          learning something general. Growing, it is memorising.
+      - formula: gap = loss on unseen − loss on seen
+      - heading: One number for all the slopes
+      - text: Every number in the model has its own slope, g<sub>i</sub> for number i. Square them all, add them up, take
+          the square root. That is the length of the whole list, the slope size. A sudden jump in it means the next nudge
+          is likely to be far too large.
+      - formula: slope size = √( Σ<sub>i</sub> g<sub>i</sub><sup>2</sup> )
+  - title: The maths, in full
+    hint: when to stop, and what loss means
+    advanced: true
+    body:
+      - text: The held-out loss is the same formula as the training loss, run on sentences left out of training.
+          p<sub>t</sub> is the chance the model gave to the word that really came at place t. Add up −ln p<sub>t</sub>
+          over all the sentences and divide by the number of tokens.
+      - formula: loss = − Σ<sub>t</sub> ln p<sub>t</sub> / tokens
+      - heading: Loss as a number of choices
+      - text: e to the power of the loss says how many equally likely words the model is torn between, on average. It is
+          called **perplexity**.
+      - formula: perplexity = e<sup>loss</sup>
+      - text: After 400 nudges, on its 16 stories our model is at e<sup>0.39</sup> = **1.5** choices. On unseen stories
+          it is at e<sup>4.95</sup> = **141**. That is worse than picking among all {{vocab}} words blindly, because it
+          is sure of the wrong ones.
+      - heading: Stop at the bottom
+      - text: You do not have to take the model from the last nudge. Measure the held-out loss as the run goes, and keep
+          the copy from the nudge where it was lowest. This is **early stopping**. Here is the run on 16 stories again.
+      - visual: mon-stop
+  - title: In real LLMs
+    hint: dashboards and hardware dials
+    body:
+      - text: Teams draw these lines on a dashboard while the run is going.
+          [TensorBoard](https://www.tensorflow.org/tensorboard/get_started) is one tool for it. It tracks numbers such
+          as the loss and plots how they change.
+      - heading: The machines, too
+      - text: They also watch each graphics card. NVIDIA’s [nvidia-smi](https://docs.nvidia.com/deploy/nvidia-smi/index.html)
+          reports how much of the time a card was busy and how much of its memory is in use. A card with no memory left stops the work with an
+          [out of memory error](https://docs.pytorch.org/docs/stable/notes/faq.html).
+      - heading: Knowing when to stop
+      - text: When you fine-tune, stopping early can be left to the computer. Hugging Face’s training tool has
+          [a switch for it](https://huggingface.co/docs/transformers/main_classes/callback). It ends the run once the
+          score it watches on held-out examples has got worse for a set number of checks.
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: The loss on the training stories keeps falling. The loss on held-out stories has started to rise. What is
+    happening?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - The model is learning faster than before
+    - The model is memorising its training stories and getting worse on new ones
+    - The held-out stories are broken
   answer: 2
-  why: One sentence carries the whole course.
+  why: Only the held-out loss shows whether learning carries over. When it rises while the other falls, the model is
+    memorising.
