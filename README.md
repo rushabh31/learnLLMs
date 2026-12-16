@@ -1,4 +1,4 @@
-# LLMs from scratch
+# learnLLMs
 
 An interactive course that explains large language models to complete beginners. Sixteen short lessons follow one sentence, "The cat sat on the \_\_\_", through a real transformer with 3,643 numbers that runs and trains in the browser.
 
