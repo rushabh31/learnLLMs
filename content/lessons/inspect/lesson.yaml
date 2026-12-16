@@ -1,19 +1,103 @@
 # Lesson: Looking inside
-# A placeholder, so the course builds while the lesson is being written. Replace everything below the first line.
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+# Numbers about our model in the text below are pinned in tests/unit/lessons/inspect.test.ts.
 
 title: Looking inside
 subtitle: Switches and directions
-heading: Looking inside
-lead: This lesson is being written.
+heading: Finding where the model keeps an idea
+lead: "“The cat sat on the ___.” Our model says mat. Say dog instead and it says rug, so somewhere in there it knows
+  that this one is a cat. It is a pile of {{params}} numbers, and nobody wrote down what any of them mean. But the
+  meaning is in there, and in a model this small you can find it by hand."
 focus: look inside
 needs: [inside, vectors]
 body:
-  - text: "It will start from the same sentence as all the others: the cat sat on the ___."
-takeaway: This lesson is being written.
+  - text: "Think of a mixing desk. Halfway through [the whole trip](#inside), the model’s thinking step has 32
+      switches, each turned up or left off. Here they are at the blank of our sentence. One of them knows it is a cat.
+      Swap the animal, watch which switches care, and see if you can find it."
+  - visual: ins-switch
+  - heading: An idea is a direction
+  - text: "A switch is one number. An idea can also be spread over many numbers at once, as an arrow in the model’s
+      space of vectors, like the directions in [Vectors](#vectors). Take the model’s inner vector for cat sentences,
+      subtract the one for dog sentences, and you have an arrow that means “cat, not dog”. This is a **feature
+      direction**. Now use it, halfway through a real run."
+  - visual:
+      name: ins-direction
+      wide: true
+  - heading: No training happened
+  - text: "Not one of the model’s numbers changed. Erasing a direction takes away what the model knew along it. Adding
+      one makes the model act as if it had read something else."
+  - text: "Ours is about cats and dogs. In a large model a direction can stand for something larger, even a habit, such
+      as refusing a request. Find that direction and the same kind of edit can switch the habit off, or on."
+  - heading: Too many ideas for the switches
+  - text: "Our model has few ideas, so it can spare a whole switch for cats. A real model packs in far more ideas than
+      it has switches, several to a switch, and single switches become hard to read. One fix is to train a second,
+      much wider layer that re-describes the same vector, with only a few of its switches allowed on at once."
+  - visual: ins-wide
+takeaway: Ideas live inside a model as switches and directions. They can be found, read, erased and added, without
+  retraining.
+recap:
+  text: Ideas inside a model can be found, and then removed or added.
+more:
+  - title: The maths, gently
+    hint: how far along an arrow
+    body:
+      - text: "To ask how much of an idea a vector holds, measure how far it reaches along the idea’s arrow. Call the
+          vector x, and call u the arrow shrunk to length 1. The dot multiplies the two lists number by number and adds
+          up the results."
+      - formula: reach = x · u
+      - text: "The cat sentence reaches **2.25**, the dog sentence **−1.66**, the bird **0.09**."
+      - heading: Two edits
+      - text: "Erasing sets every sentence to the same reach, the point halfway between cat and dog. Adding moves it
+          by k arrows: k = 1 carries the dog all the way over to the cat."
+      - formula: |-
+          erase: x ← x − ( reach − middle ) × u
+          add:   x ← x + k × arrow
+  - title: The maths, in full
+    hint: the edit, in the engine
+    advanced: true
+    body:
+      - text: "The inner vector is x<sub>1</sub> from [The whole trip](#inside): the token’s vector after the look-back
+          has been added, 16 numbers. We average it at the blank over “the cat sat on the”, “slept” and “lay”, do the
+          same for the dog, and subtract."
+      - formula: |-
+          arrow = cat mean − dog mean
+          u = arrow / length of the arrow
+      - text: "For our model the arrow’s length is **3.91**."
+      - heading: Why the edit carries through
+      - text: "Everything after x<sub>1</sub> is computed from it: the 32 switches, the vector they write back, the
+          scores. Change x<sub>1</sub> and the rest follows."
+      - text: "Erasing changes the reach along u and nothing at right angles to it. That is why the bird keeps its roof:
+          its reach was **0.09** and is moved only to the middle, **0.29**."
+      - heading: The wider layer, as a loss
+      - text: "We have no wider layer, but its training fits on two lines. It rebuilds x from its switches f, and pays
+          for the miss and for every switch on:"
+      - formula: |-
+          loss = | x − rebuilt( f ) |²
+          + λ × ( f<sub>1</sub> + f<sub>2</sub> + … )
+      - text: "The price λ keeps most switches at 0. This is a **sparse autoencoder**."
+      - heading: Any reach you like
+      - text: "Erase and add are two ways to choose the reach. Below you choose it directly, and the rest of the real
+          model runs from there."
+      - visual: ins-steer
+  - title: In real LLMs
+    hint: features, and switched-off refusals
+    body:
+      - text: "In 2023, [Cunningham and others](https://arxiv.org/abs/2309.08600) trained sparse autoencoders on the inner
+          vectors of small open language models. The switches they got were easier to put a meaning to, by an automated
+          test, than the model’s own numbers read one at a time. One fired on apostrophes."
+      - heading: A direction for saying no
+      - text: "In 2024, [Arditi and others](https://arxiv.org/abs/2406.11717) looked at 13 open chat models. In each one
+          they found a single direction tied to refusing a request. With it erased, the model stopped refusing harmful
+          requests. With it added, the model refused even harmless ones."
+      - text: "Removing that direction is sometimes called **abliteration**, a name from outside the paper. It shows why
+          this work cuts both ways. The same kind of edit that lets researchers understand and correct a model can take
+          out a safeguard its makers put in."
 check:
-  question: Which sentence does every lesson in this course start from?
+  question: The model reads “the dog sat on the” but answers as it would for a cat. Nothing was retrained. What was done?
   options:
-    - The dog ate the bone
-    - The cat sat on the ___
+    - The word dog was swapped for cat in the dictionary
+    - An arrow meaning “cat, not dog” was added to its inner vector partway through
+    - The temperature was turned up
   answer: 2
-  why: One sentence carries the whole course.
+  why: Ideas sit inside the model as directions. Adding one changes what the rest of the model computes from that point
+    on.
