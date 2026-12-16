@@ -1,6 +1,6 @@
 # learnLLMs
 
-An interactive course that explains large language models to complete beginners. Sixteen short lessons follow one sentence, "The cat sat on the \_\_\_", through a real transformer with 3,643 numbers that runs and trains in the browser.
+An interactive course that explains large language models to complete beginners. Thirty short lessons follow one sentence, "The cat sat on the \_\_\_", through a real transformer with 3,643 numbers that runs and trains in the browser.
 
 - **Content is YAML.** One folder per lesson. Add, edit, reorder or remove lessons without touching the app.
 - **Figures are small TypeScript functions** that sit next to the lesson they belong to and read a real model.

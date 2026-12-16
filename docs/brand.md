@@ -20,7 +20,7 @@ Three other files go with it. This guide points to them instead of repeating the
 3. Voice
 4. The running example
 5. A lesson, and how it becomes screens
-6. Two paths: the lesson and the optional steps
+6. Three depths: Idea, Closer, In full
 7. Maths: notation and typesetting
 8. Figures
 9. Colour
@@ -111,33 +111,53 @@ The "do" lines are from the course. The "don't" lines were written for this guid
 
 Use the left column. The middle column appears once per lesson at most, in bold, after the idea. Do not invent a second plain word for something that already has one.
 
-| We say                     | Formal term (bold, once)           | First met in    |
-| -------------------------- | ---------------------------------- | --------------- |
-| chance                     | probability                        | One guess       |
-| piece, token               | token                              | Tokens          |
-| dictionary                 | vocabulary (V)                     | Tokens          |
-| list of numbers            | vector                             | Vectors         |
-| table                      | matrix; embedding matrix           | Vectors         |
-| position stamp             | positional embedding               | Vectors         |
-| look back                  | attention                          | Attention       |
-| highlighter                | head                               | Attention       |
-| question, label, hand-over | query, key, value                  | Attention       |
-| share                      | attention weight                   | Attention       |
-| blend                      | attention output                   | Attention       |
-| thinking layer, switches   | MLP, hidden units                  | The whole trip  |
-| numbers (of the model)     | parameters, weights                | The whole trip  |
-| score                      | logit                              | The whole trip  |
-| roll the dice              | sample                             | Choosing a word |
-| the miss                   | loss                               | Learning        |
-| slope                      | gradient                           | Learning        |
-| nudge                      | gradient step, update              | Learning        |
-| step size                  | learning rate                      | Learning        |
-| library                    | training set, corpus               | Pretraining     |
-| plug-in, strips            | LoRA adapter, low-rank matrices    | Fine-tuning     |
-| scorer                     | reward model                       | Preferences     |
-| leash                      | KL penalty                         | Preferences     |
-| working                    | chain of thought, reasoning tokens | Reasoning       |
-| patch                      | image patch                        | Images          |
+| We say                     | Formal term (bold, once)           | First met in        |
+| -------------------------- | ---------------------------------- | ------------------- |
+| chance                     | probability                        | One guess           |
+| piece, token               | token                              | Tokens              |
+| dictionary                 | vocabulary (V)                     | Tokens              |
+| list of numbers            | vector                             | Vectors             |
+| table                      | matrix; embedding matrix           | Vectors             |
+| position stamp             | positional embedding               | Vectors             |
+| look back                  | attention                          | Attention           |
+| highlighter                | head                               | Attention           |
+| question, label, hand-over | query, key, value                  | Attention           |
+| share                      | attention weight                   | Attention           |
+| blend                      | attention output                   | Attention           |
+| thinking layer, switches   | MLP, hidden units                  | The whole trip      |
+| numbers (of the model)     | parameters, weights                | The whole trip      |
+| score                      | logit                              | The whole trip      |
+| roll the dice              | sample                             | Choosing a word     |
+| the miss                   | loss                               | Learning            |
+| slope                      | gradient                           | Learning            |
+| nudge                      | gradient step, update              | Learning            |
+| step size                  | learning rate                      | Learning            |
+| library                    | training set, corpus               | Pretraining         |
+| plug-in, strips            | LoRA adapter, low-rank matrices    | Fine-tuning         |
+| scorer                     | reward model                       | Preferences         |
+| leash                      | KL penalty                         | Preferences         |
+| working                    | chain of thought, reasoning tokens | Reasoning           |
+| patch                      | image patch                        | Images              |
+| copy, near-copy            | duplicate, near-duplicate          | Clean data          |
+| fingerprint                | MinHash signature                  | Clean data          |
+| ease in                    | warm-up                            | Steady training     |
+| limit                      | gradient clipping                  | Steady training     |
+| slope size                 | gradient norm                      | Steady training     |
+| pass                       | epoch                              | Steady training     |
+| seen and unseen stories    | training set and held-out set      | Watching a run      |
+| written examples           | synthetic data                     | Making examples     |
+| checker                    | verifier                           | Making examples     |
+| pair                       | preference pair                    | Learning from pairs |
+| exam                       | benchmark                          | Exams               |
+| leak                       | contamination                      | Exams               |
+| judge                      | judge model, evaluator             | Judges              |
+| rating                     | Elo rating                         | Judges              |
+| marks (on a ruler)         | quantization levels                | Shrinking           |
+| bits                       | bit width, precision               | Shrinking           |
+| change list                | task vector                        | Merging             |
+| clash                      | sign conflict                      | Merging             |
+| direction                  | feature direction                  | Looking inside      |
+| try                        | sample, rollout                    | Thinking longer     |
 
 ### Small pieces of text
 
@@ -164,7 +184,7 @@ Use the left column. The middle column appears once per lesson at most, in bold,
 
 ## 5. A lesson, and how it becomes screens
 
-A lesson is one folder: `content/lessons/<id>/lesson.yaml` (words) and `visuals.ts` (figures). The fields are described in `docs/content-guide.md`. This section is about shape and length.
+A lesson is one folder: `content/lessons/<id>/lesson.yaml` (words) and `visuals.ts` (figures), with `figures.css` for the figures' styles and, when its figures compute or train something, `recipe.ts`. The fields are described in `docs/content-guide.md`. This section is about shape and length.
 
 ### The order never changes
 
@@ -176,7 +196,9 @@ A lesson is one folder: `content/lessons/<id>/lesson.yaml` (words) and `visuals.
 | opt | Optional steps   | `more`                      | maths and real-model facts, off the main path                     |
 | end | "Check yourself" | `check`                     | one question that marks the lesson done                           |
 
-A good lesson has 2 to 4 figures. If it needs more, it is two lessons.
+A good lesson has 2 to 4 figures on the main path and one in its level 3 section. If it needs more, it is two lessons.
+
+**A page has at most 24 steps in all**, main and deeper together: that is what the pager can mark in one row on a 390px phone. `npm run content:check` refuses more. (A paper page may have 28.)
 
 ### How the build cuts the body (`src/content/steps.ts`)
 
@@ -203,26 +225,36 @@ A good lesson has 2 to 4 figures. If it needs more, it is two lessons.
 - Lesson numbers are not typed either. Link by name: `[Learning](#learn)`, not "lesson 7".
 - A fact about a real model or paper is written only after you have opened the paper or model card yourself. If you cannot check it, leave it out and say so in your report.
 
-## 6. Two paths: the lesson and the optional steps
+## 6. Three depths: Idea, Closer, In full
 
-The main path is complete without any optional step. A reader who never taps "Go deeper" misses nothing they need for the next lesson.
+The reader chooses how far Continue walks, with a button in the pager. The choice is kept for every lesson and paper.
 
-Optional steps live in `more:`. They are reached from the "In one line" screen under "Go deeper, if you like:", and every one is labelled "Optional · title" at the top.
+| Level | Name on screen | What Continue walks                                 | Comes from                       |
+| ----- | -------------- | --------------------------------------------------- | -------------------------------- |
+| 1     | **Idea**       | opening, body, "In one line", the check question    | `body`                           |
+| 2     | **Closer**     | level 1, plus every `more` section without the flag | `more`                           |
+| 3     | **In full**    | everything                                          | the `more` with `advanced: true` |
 
-| Section title          | For whom                        | What is in it                                                                                                              | Flag             |
-| ---------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| **The maths, gently**  | any curious reader              | the idea as one or two formulas, with every symbol said in words                                                           |                  |
-| **The maths, in full** | readers who want the real thing | the formulas exactly as our model computes them, a worked example with the model's own numbers, and one interactive figure | `advanced: true` |
-| **In real LLMs**       | any curious reader              | how the same idea looks in published models, with checked facts                                                            |                  |
+The build decides a step's level from this structure, never from a title. Idea is the default, and it is complete by itself: a reader who never touches the control misses nothing they need for the next lesson. The six parts of a paper are always level 1.
+
+Deeper sections are also reached from the "In one line" screen under "Go deeper, if you like:", at every level. Every deeper step is labelled with its level at the top: "Closer · The maths, gently", "In full · The maths, in full".
+
+| Level | Section title            | What is in it                                                                                                                                     | Flag             |
+| ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 2     | **The maths, gently**    | the idea as one or two formulas, with every symbol said in words                                                                                  |                  |
+| 2     | **A closer look**        | used in place of the gentle maths when the idea is a procedure or a format with no formula worth showing                                          |                  |
+| 3     | **The maths, in full**   | the formulas exactly as `src/model/engine.ts` or the lesson's `recipe.ts` computes them, a worked example with our numbers, and one figure        | `advanced: true` |
+| 3     | **The details, in full** | a published method our model cannot run. Every statement is checked against its source. Any arithmetic is computed live and tagged `'Real maths'` | `advanced: true` |
+| 2     | **In real LLMs**         | how the same idea looks in published models, methods and tools, with checked facts. Product and tool names live only here                         |                  |
 
 Rules:
 
-- **Order**: gently, in full, In real LLMs. **At most three links** on a lesson. With three, the "In one line" screen was measured at every tested size; the tightest is 365px of text in a 526px stage at 390×664.
-- Titles are fixed, so the links read the same in every lesson. A lesson may use another title for a single section that is neither maths nor real-model facts (as "Today's models" does with "What the recipe does not give you").
-- **`advanced: true` keeps the beginner's path short.** Continue from "The maths, gently" walks past the advanced section and goes on to "In real LLMs" and the question. Only the section's own link opens it. Inside it, Continue goes through all of its screens, and Back from its first screen returns to "In one line".
-- "The maths, in full" never repeats "The maths, gently". It starts where the gentle section stops.
-- Not every lesson gets one. Add "The maths, in full" only where there is real mathematics that explains something the lesson showed. A lookup table, a file format or a list of facts does not need it.
-- Beginner words stay. "Chance", "score", "slope" and "nudge" are used in the advanced section too, with the formal term in bold once.
+- **Order**: the level 2 explainer, the level 3 section, In real LLMs. **At most three** `more` sections on a lesson and at most one of them `advanced`; `npm run content:check` enforces both.
+- Titles are fixed, so the links read the same in every lesson. A lesson may use another title for a single section that is none of these (as "Today's models" does with "What the recipe does not give you").
+- **`advanced: true` keeps the shorter paths short.** At Idea and Closer, Continue walks past the advanced section. Its own link opens it at any level. Inside it, Continue goes through all of its screens, and Back from its first screen returns to "In one line".
+- A level 3 section never repeats the level 2 explainer. It starts where that one stops.
+- Levels 2 and 3 add, they never replace. Nothing on the main path may depend on them.
+- Beginner words stay. "Chance", "score", "slope" and "nudge" are used in the level 3 section too, with the formal term in bold once.
 
 ### How an advanced section is built
 
@@ -251,7 +283,7 @@ Every formula in "The maths, in full" describes what `src/model/engine.ts` does,
 | the nudging rule is Adam (0.9, 0.999, 10⁻⁸), with weight decay as a separate multiply | plain gradient descent as "what we do"            |
 | the plug-in sits on U only: scores += (x · A) · B, B starts at 0, no extra scale      | α / r                                             |
 
-Each formula has a unit test in `tests/unit/maths.test.ts` that computes it by hand and compares it with the engine, and each worked number is pinned there. Shared formulas that figures draw live in `src/visuals/maths.ts`, so the page and the test use the same code. No formula, no test, no merge.
+Each formula has a unit test, in `tests/unit/maths.test.ts` or in the lesson's own `tests/unit/lessons/<id>.test.ts`, that computes it by hand and compares it with the engine, and each worked number is pinned there. Shared formulas that figures draw live in `src/visuals/maths.ts`, so the page and the test use the same code. No formula, no test, no merge.
 
 ## 7. Maths: notation and typesetting
 
@@ -283,27 +315,35 @@ Why: MathML was tried and measured. In Chromium a subscript inside a fraction ca
 
 Keep these meanings in every lesson. They match the names in the engine.
 
-| Letter                                                     | Means                                                                |
-| ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| t, s                                                       | a place in the text: t is the reader, s a place it looks at          |
-| c, j                                                       | a word in the dictionary (c for the one we talk about)               |
-| x<sub>t</sub>                                              | the vector of the word in place t                                    |
-| E, P                                                       | the token table and the position table                               |
-| q, k, v                                                    | question, label, hand-over (query, key, value)                       |
-| W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, W<sub>O</sub> | the four attention tables                                            |
-| W<sub>1</sub>, b<sub>1</sub>, W<sub>2</sub>, b<sub>2</sub> | the thinking layer                                                   |
-| U, b                                                       | the output table and its offsets                                     |
-| z                                                          | scores (logits)                                                      |
-| p                                                          | chances from the model; P and Q when two sets are compared           |
-| y                                                          | the right answer: 1 for the right word, 0 for the others             |
-| L                                                          | loss                                                                 |
-| g, w                                                       | a slope, and the number it belongs to                                |
-| T                                                          | temperature                                                          |
-| H                                                          | entropy                                                              |
-| N, D                                                       | parameters and training tokens (lesson "Scale" only)                 |
-| A, B, r                                                    | the two strips of a plug-in and its rank (lesson "Fine-tuning" only) |
-| R, J, b                                                    | reward, average reward, baseline (lesson "Reasoning" only)           |
-| β                                                          | strength of the leash (lesson "Preferences" only)                    |
+| Letter                                                     | Means                                                                                                                  |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| t, s                                                       | a place in the text: t is the reader, s a place it looks at                                                            |
+| c, j                                                       | a word in the dictionary (c for the one we talk about)                                                                 |
+| x<sub>t</sub>                                              | the vector of the word in place t                                                                                      |
+| E, P                                                       | the token table and the position table                                                                                 |
+| q, k, v                                                    | question, label, hand-over (query, key, value)                                                                         |
+| W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, W<sub>O</sub> | the four attention tables                                                                                              |
+| W<sub>1</sub>, b<sub>1</sub>, W<sub>2</sub>, b<sub>2</sub> | the thinking layer                                                                                                     |
+| U, b                                                       | the output table and its offsets                                                                                       |
+| z                                                          | scores (logits)                                                                                                        |
+| p                                                          | chances from the model; P and Q when two sets are compared                                                             |
+| y                                                          | the right answer: 1 for the right word, 0 for the others                                                               |
+| L                                                          | loss                                                                                                                   |
+| g, w                                                       | a slope, and the number it belongs to                                                                                  |
+| T                                                          | temperature                                                                                                            |
+| H                                                          | entropy                                                                                                                |
+| N, D                                                       | parameters and training tokens (lesson "Scale" only)                                                                   |
+| A, B, r                                                    | the two strips of a plug-in and its rank (lesson "Fine-tuning" only)                                                   |
+| R, J, b                                                    | reward, average reward, baseline (lesson "Reasoning" only)                                                             |
+| β                                                          | strength of the leash (lesson "Preferences" only)                                                                      |
+| s, L                                                       | the gap between two marks, and the number of marks each side of zero (lessons "Shrinking" and "Careful rounding" only) |
+| ŵ                                                          | a number after rounding (lessons "Shrinking" and "Careful rounding")                                                   |
+| τ                                                          | a change list: specialist minus base (lesson "Merging" only)                                                           |
+| ω                                                          | the angle between two models (lesson "Merging" only)                                                                   |
+| u                                                          | a direction of length 1 (lesson "Looking inside" only)                                                                 |
+| n                                                          | how many tries (lessons "Thinking longer" and "Making examples")                                                       |
+| J                                                          | overlap of two sets, in "Clean data" only; elsewhere J stays average reward                                            |
+| K                                                          | how fast a rating moves (lesson "Judges" only)                                                                         |
 
 Lower case is a number or a list. Upper case is a table, or a total. Vectors are rows and tables multiply from the right (`x · W`), because that is how the engine does it.
 
@@ -392,11 +432,20 @@ A figure gets the whole stage on a phone. It must fit, before and after every co
 ### Code rules
 
 - A visual is `(host, ctx) => void`, builds its DOM inside `host`, and works when called once.
-- Import only from `@/ui`, `@/visuals/*` and `@/model/engine`.
+- Import only from `@/ui`, `@/visuals/*`, `@/model/engine` and files in the lesson's own folder.
 - Names are kebab-case, unique in the course, start with the lesson's short name, and sit at two-space indent inside `defineVisuals({ ... })`.
 - Read the shipped model with `model()`. To train, `model().clone()` or `new LM.Model(seed)`; never change the shared one.
 - Long work (training, animation) runs in `UI.loop(host, fn)` so it stops when the reader leaves. Changes glide with `UI.tween(host, ms, draw)`.
-- Figure-specific CSS goes in the matching `src/styles/lessons-a.css` to `lessons-d.css`, scoped by `[data-fig='name']`. No colours in TypeScript except token variables in SVG attributes (`fill: 'var(--mark)'`).
+- Figure-specific CSS goes in the lesson's own `figures.css`, imported by its `visuals.ts` (`import './figures.css';`), every rule scoped by `[data-fig='name']`. The older rules in `src/styles/lessons-a.css` to `lessons-d.css` stay where they are. No colours in TypeScript except token variables in SVG attributes (`fill: 'var(--mark)'`).
+- A lesson's own maths and training recipes go in its `recipe.ts`: no DOM, importing only `@/model/engine` and `@/visuals/*`. The figures and `tests/unit/lessons/<id>.test.ts` both import it, so the page and the test run the same code. Seed, nudges, rate, batch and data are constants there.
+
+### More rules for a figure
+
+- **Do first, then be told.** Where a figure asks the reader to predict or choose, the answer is not on screen until they have acted.
+- **The dictionary and the shipped numbers are frozen.** `vocab`, `library()`, `shipLibrary()` and `src/model/weights.ts` do not change. Every figure uses the same 43 words.
+- **A method our model does not run is never drawn as if it did.** Label it `'sketch'`, `'Real maths'` or with a specific label.
+- **A toy result is reported as it is.** Where our small model does not show what a paper reports, the figure shows our number and the text says what the paper found and why a model this small differs.
+- **Training on the page is short.** At most 700 nudges of batch 24, about a second. It runs in `UI.loop`, shows a state on its button, and with reduced motion jumps to the finished result. No timers.
 
 ## 9. Colour
 
@@ -605,7 +654,7 @@ Then `takeaway`, optional `more` sections and one `check` question. No recap lis
 - **Draw your own figures. Never copy the paper's**, neither its figures nor the look of its tables. A figure that shows the paper's numbers ends with a `.note` naming the table.
 - A number from the paper is typed once, in a constant at the top of the file, with a comment naming the table or section.
 - Names start with a short prefix for the paper (`aiayn-` for "Attention Is All You Need"), because names are unique across the whole site.
-- **A paper's figure code and figure CSS live in its own folder**, imported by its `visuals.ts`. This is the one exception to "figure CSS goes in `src/styles/lessons-*.css`" and to the import rule in section 8: no reader pays for a paper they did not open.
+- **A paper's figure code and figure CSS live in its own folder**, imported by its `visuals.ts`. The same rule as a lesson's figures (section 8): no reader pays for a paper they did not open.
 
 ## 15. Templates
 
@@ -663,7 +712,7 @@ Goes in `more:`, after "The maths, gently" and before "In real LLMs".
     - text: 'Two or three sentences. Name each symbol as it appears: z<sub>c</sub> is the score of word c.'
     # 2. the formula, as the engine computes it: at most 2 lines, 36 characters each
     - formula: p<sub>c</sub> = exp( z<sub>c</sub> ) / Σ<sub>j</sub> exp( z<sub>j</sub> )
-    # 3. a worked example on the cat sentence, with numbers pinned in tests/unit/maths.test.ts
+    # 3. a worked example on the cat sentence, with numbers pinned in tests/unit/lessons/<id>.test.ts
     - heading: A short statement of what the numbers show
     - text: 'For our sentence, mat scores 5.95 and sofa 5.11. ...'
     # 4. one figure: the reader changes one thing in the formula
@@ -673,7 +722,7 @@ Goes in `more:`, after "The maths, gently" and before "In real LLMs".
 Then:
 
 1. Add the formula as a function to `src/visuals/maths.ts` if a figure draws it.
-2. Add a test to `tests/unit/maths.test.ts` that works the formula out by hand and compares it with the engine, and pins every number the text quotes.
+2. Add a test to `tests/unit/lessons/<id>.test.ts` that works the formula out by hand and compares it with the engine, and pins every number the text quotes. (The older lessons' formulas are in `src/visuals/maths.ts` and `tests/unit/maths.test.ts`.)
 3. Print the screens (`toSteps`) or open the lesson and check that no formula has been cut off from its sentence.
 
 ### A new paper
@@ -776,8 +825,9 @@ Checklist for the figure: instruction starts with a verb; the label is honest; c
 - [ ] "The maths, gently" can be read by someone who stopped maths at 15.
 - [ ] "The maths, in full" has `advanced: true`, follows intuition, formula, worked example, figure, and describes the engine, not a textbook.
 - [ ] Each formula line is 36 characters or fewer, one level of script, symbols named in words.
-- [ ] Each formula and each worked number has a test in `tests/unit/maths.test.ts`.
-- [ ] At most three "Go deeper" links.
+- [ ] Each formula and each worked number has a test, in the lesson's `tests/unit/lessons/<id>.test.ts` or in `tests/unit/maths.test.ts`.
+- [ ] At most three "Go deeper" links, at most one of them `advanced: true`, and at most 24 steps on the page.
+- [ ] Read at each of the three depths: Idea is complete by itself, Closer and In full only add.
 
 **Figures**
 

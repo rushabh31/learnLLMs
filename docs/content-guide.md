@@ -41,14 +41,20 @@ Lesson numbers are never written in `course.yaml`. They come from the order. If 
 ```yaml
 title: learnLLMs
 description: One or two sentences for search engines and link previews.
+tracks: [Foundations, Scientist] # optional: the tabs of the lesson list
 parts:
   - title: What a language model does
     pipeline: [text, tokens, vectors, attention, layers, chances, pick a word]
     lessons: [guess, tokens, vectors]
+  - title: The data
+    track: Scientist
+    pipeline: [collect, clean]
+    lessons: [clean]
 ```
 
 - `pipeline` is the row of steps drawn under each lesson heading in that part. A lesson highlights its own step with `focus`.
 - `lessons` lists folder names in reading order.
+- `tracks` names the tabs of the lesson list, in order. `track` puts a part under one of them; a part without it belongs to the first. One track holds at most 16 lessons and 5 parts, which is what fits one screen.
 
 ## lesson.yaml
 
@@ -58,6 +64,7 @@ subtitle: Cutting text into numbered pieces # one line under it in menus
 heading: First, cut the text into pieces # the big headline
 lead: A model cannot read letters. ... # the opening paragraph
 focus: tokens # optional: a pipeline step, or [first, last]
+needs: [guess] # optional: ids of earlier lessons this one builds on, shown on its first screen
 body: # the lesson, top to bottom
   - text: A paragraph.
   - visual: tok-ids
@@ -84,6 +91,17 @@ check: # the question that marks the lesson done
 
 Only `title`, `subtitle`, `heading`, `lead` and `body` are required. A misspelt field name is an error, so a typo cannot silently hide your text.
 
+Beside `lesson.yaml`, a lesson's folder may hold three files, and it has one test file elsewhere:
+
+| File                              | What it is                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| `visuals.ts`                      | the lesson's figures                                                               |
+| `figures.css`                     | their styles, imported by `visuals.ts`, every rule scoped by `[data-fig='name']`   |
+| `recipe.ts`                       | the maths and training its figures run, no DOM, shared with the lesson's unit test |
+| `tests/unit/lessons/<id>.test.ts` | pins every number about our model that the lesson's words quote                    |
+
+`npm run new:lesson` makes all of them except `recipe.ts`.
+
 ### Blocks
 
 Each item in a `body` is one block, written as a single key.
@@ -102,7 +120,7 @@ Each item in a `body` is one block, written as a single key.
 
 ### How a lesson is cut into screens
 
-A `more:` section marked `advanced: true` is opened only by its own link; Continue from the other optional screens walks past it.
+The reader chooses a depth: Idea walks the body, Closer adds the `more:` sections, and In full adds the one marked `advanced: true`. Any section can still be opened from its link. A lesson has at most three `more:` sections, at most one of them advanced, and at most 24 screens in all.
 
 A lesson is not one long page. The build cuts it into steps, and the learner sees one at a time and presses Continue.
 
@@ -112,7 +130,7 @@ A lesson is not one long page. The build cuts it into steps, and the learner see
 - The first screen is the heading and the lead. "In one line", each part of a recap, the quiz and the check question get screens of their own.
 - `more:` sections become optional screens, linked from "In one line".
 
-`npm run test:e2e` checks that every screen fits without scrolling, at every size.
+`npm run test:e2e` checks that every screen fits without scrolling, at every size. While you work on one or two lessons, name them and it only opens those: `E2E_ONLY=tokens,shrink npm run test:e2e -- --project=phone-safari --project=laptop`.
 
 ### Writing text
 
@@ -243,10 +261,10 @@ export default defineVisuals({
 
 ## The rules of the course
 
-These are what make it one course rather than sixteen pages.
+These are what make it one course rather than a pile of pages.
 
 1. **One running example.** Start from "The cat sat on the ___" unless there is a strong reason not to.
-2. **Written for a complete beginner.** Plain words first. The formal name comes after the idea, in bold, once. Maths goes in the optional sections "The maths, gently" and "The maths, in full" (see `docs/brand.md`).
+2. **Written for a complete beginner.** Plain words first. The formal name comes after the idea, in bold, once. Maths goes in the deeper sections, "The maths, gently" and "The maths, in full" (see `docs/brand.md`, section 6).
 3. **Every idea gets something to touch.** If a section has no visual, ask whether it needs one.
 4. **Real where possible, labelled where not.** A figure that shows real model numbers says "Real model"; a simplified drawing says "Illustration".
 5. **Check every fact about real models** (sizes, dates, token counts) against the published source before writing it.
