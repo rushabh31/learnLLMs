@@ -60,6 +60,8 @@ function paintPager(v: HTMLElement, step: HTMLElement, said = ''): void {
     pos.style.setProperty('--p', String($$('[data-part]', pos).length));
   }
   $$('.pg-pos i', pager).forEach((dot, k) => (dot.className = k < at ? 'done' : k === at ? 'on' : ''));
+  const compact = $('.pg-count', pager);
+  if (compact) compact.textContent = at < 0 ? 'Extra' : `${at + 1}/${path.length}`;
   const n = $('.pg-n', pager);
   if (n) n.textContent = said + (on ? `Step ${at + 1} of ${path.length}` : 'Optional step');
 }
@@ -131,7 +133,7 @@ export function wireSteps(done: (lessonId: string) => void): void {
     const dir = KEYS[e.key];
     if (!dir || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]')) return;
-    if ($('.toc.open, :popover-open')) return;
+    if ($('.toc.open, :popover-open, dialog[open]')) return;
     if (press(dir)) e.preventDefault();
   });
 
@@ -144,7 +146,14 @@ export function wireSteps(done: (lessonId: string) => void): void {
     down.add(e.pointerId);
     from = null;
     const t = e.target;
-    if (down.size > 1 || !(t instanceof Element) || !t.closest('.lesson.on .stage') || t.closest('input, [data-noswipe]')) return;
+    if (
+      $('dialog[open]') ||
+      down.size > 1 ||
+      !(t instanceof Element) ||
+      !t.closest('.lesson.on .stage') ||
+      t.closest('input, [data-noswipe]')
+    )
+      return;
     from = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
   });
   document.addEventListener('pointercancel', (e) => {

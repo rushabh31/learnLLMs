@@ -1,0 +1,26 @@
+kind: plot
+prediction: Would you give a heavy cart its hardest shove from a standstill?
+frames:
+  - label: Start gently
+    tiles:
+      - first step
+    values:
+      - 0.1
+    caption: A small step size controls the first update.
+  - label: Warm up
+    tiles:
+      - peak step
+    values:
+      - 0.4
+    caption: The planned step size reaches 0.4.
+  - label: Ease off
+    tiles:
+      - late step
+    values:
+      - 0.2
+    caption: The schedule brings the step size down to 0.2. In this example the plain update uses a clipped slope of 1.
+trace:
+  words: u is the update size, g is the limited slope and η is the step size
+  substitution: "u = g × η = 1 × "
+  changed: "0.2"
+  result: " = 0.2"

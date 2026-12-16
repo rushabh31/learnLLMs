@@ -121,3 +121,75 @@
   background: var(--fill);
   transition: width 0.3s var(--ease);
 }
+
+.mon-legend,
+.mon-time-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+.mon-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  margin-right: 4px;
+  border-top: 2px solid var(--deep);
+}
+.mon-legend .unseen-key::before {
+  border-top-style: dashed;
+}
+.mon-phases {
+  display: flex;
+  gap: 3px;
+  min-height: 31px;
+  margin-bottom: 7px;
+}
+.mon-phases i {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 500 13px var(--mono);
+}
+.mon-phases i:nth-child(2) {
+  background: var(--lav);
+}
+.mon-phases i:nth-child(3) {
+  border-style: dashed;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mon-phases i {
+    transition: flex-basis 300ms;
+  }
+}
+
+:root[data-depth='2'] [data-fig='mon-gap'] .unseen-key,
+:root[data-depth='3'] [data-fig='mon-gap'] .unseen-key {
+  font-weight: 700;
+}
+:root[data-depth='3'] [data-fig='mon-gap'] path.mon-gap-bracket {
+  stroke-width: 3;
+}
+
+.scientist-value {
+  font: 500 12px/1.2 var(--mono);
+  color: var(--ink2);
+}
+
+@media (max-width: 340px) and (max-height: 600px) {
+  .fig[data-fig='mon-gap'] .fig-main {
+    gap: 5px;
+  }
+  .fig[data-fig='mon-gap'] .stack {
+    gap: 5px;
+  }
+  .fig[data-fig='mon-gap'] .fig-side svg {
+    height: 108px;
+  }
+  .fig[data-fig='mon-gap'] .fig-body .row {
+    gap: 4px;
+  }
+}

@@ -119,3 +119,28 @@
   color: var(--ink2);
   font: 400 11.5px/1.25 var(--body);
 }
+[data-fig='judge-arena'] .track {
+  position: relative;
+}
+[data-fig='judge-arena'] .rating-before {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: 2px dashed var(--ink);
+}
+.judge-edge {
+  stroke: var(--deep);
+  stroke-width: 1.5;
+}
+.judge-range {
+  text-align: center;
+  font-family: var(--mono);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fig='judge-arena'] :is(.rank, .track i) {
+    transition: none;
+  }
+}
+
+:root[data-depth='1'] [data-fig='judge-own'] .bar-row u {
+  opacity: 0.35;
+}

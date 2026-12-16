@@ -1,11 +1,12 @@
+import { labelDepth, measureDepth } from '../figure-label';
 /* Visuals for the lesson "context" (attention: how a word looks back at earlier words). */
 import * as LM from '@/model/engine';
-import { UI, h, s, set, pct, type Loop } from '@/ui';
+import { UI, h, s, setFigure as set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import './figures.css';
 import { GPT2_HEADS, looks } from './recipe';
 import * as MX from '@/visuals/maths';
-import { model, SUBJ, words, q, label, subjHead, subjChips } from '@/visuals/shared';
+import { model, SUBJ, words, label, subjHead, subjChips } from '@/visuals/shared';
 
 type Look = 'off' | 'on';
 type Head = 0 | 1;
@@ -29,7 +30,7 @@ export default defineVisuals({
     const place = (): void => {
       const t = tk.querySelectorAll<HTMLElement>('.tok');
       const a = t[1],
-        b = t[t.length - 1];
+        b = t[t.length - 2];
       const mid = (e: HTMLElement): number => e.offsetLeft + e.offsetWidth / 2;
       const top = Math.min(a.offsetTop, b.offsetTop);
       path.setAttribute('d', `M${mid(b)} ${b.offsetTop - 3}Q${(mid(a) + mid(b)) / 2} ${top - 30} ${mid(a)} ${a.offsetTop - 3}`);
@@ -55,19 +56,19 @@ export default defineVisuals({
       arc.toggleAttribute('hidden', look === 'off');
       const p = M.next(w, look === 'on' ? null : { noAttn: true });
       const top = LM.top(p, 1)[0];
-      bars.set(UI.topItems(p, 6, look === 'on' ? top.w : null));
-      f.say(
-        look === 'on'
-          ? 'Now the last word can reach back to <b>' +
-              w[1] +
-              '</b>, and <b>' +
-              top.w +
-              '</b> jumps to ' +
-              pct(top.p) +
-              '. Tap the animal: the answer follows it.'
-          : 'With looking back switched off, the blank only knows that some place is coming. Tap the animal: <b>nothing moves</b>. ' +
-              'The model cannot see who is sitting.',
-      );
+      const other = M.next(w, look === 'on' ? { noAttn: true } : null);
+      bars.set(UI.topItems(p, 5, top.w).map((item) => ({ ...item, mark: other[LM.id[item.t]] })));
+      measureDepth(f.side, [
+        'Next-word chances',
+        `Tick: attention ${look === 'on' ? 'off' : 'on'}`,
+        `${top.w} · ${pct(other[LM.id[top.w]])} → ${pct(top.p)} · ${((top.p - other[LM.id[top.w]]) * 100).toFixed(2)} pts`,
+      ]);
+      if (look === 'on') UI.trace(path);
+      f.say({
+        idea: look === 'on' ? `The last “the” can read back to ${w[1]}.` : 'The last “the” has no attention link to the animal.',
+        closer: `${top.w}: ${pct(other[LM.id[top.w]])} with attention ${look === 'on' ? 'off' : 'on'}, ${pct(top.p)} now.`,
+        full: `Same prefix and candidate: ${(100 * top.p).toFixed(2)}% − ${(100 * other[LM.id[top.w]]).toFixed(2)}% ≈ ${(100 * (top.p - other[LM.id[top.w]])).toFixed(2)} percentage points.`,
+      });
     };
 
     const lookSeg = UI.seg<Look>(
@@ -100,6 +101,7 @@ export default defineVisuals({
     let head: Head = sh;
     let r = 5;
     const tk = h('div');
+    const readout = h('div.attn-result');
 
     const draw = (): void => {
       const ids = LM.context(words(sub, 'sat'));
@@ -113,7 +115,7 @@ export default defineVisuals({
           sel: r,
           dimFrom: r + 1,
           attn: ws.map((_, i) => (i <= r ? A[i] : null)),
-          sub: ws.map((_, i) => (i <= r ? pct(A[i]) : '')),
+          sub: ws.map((_, i) => (i <= r ? pct(A[i]) : 'later')),
           on: (i) => {
             r = i;
             draw();
@@ -129,28 +131,26 @@ export default defineVisuals({
       }
       const who = ws[r];
       const most = ws[bi];
-      f.say(
-        r === 0
-          ? 'The start marker is the first thing the model reads, so it can only look at itself.'
-          : r === 5 && head === sh
-            ? 'Reading from the last ' +
-              q('the') +
-              ', this head puts <b>' +
-              pct(A[2]) +
-              '</b> of its highlighter on <b>' +
-              sub +
-              '</b>. Nobody told it to. During training it found out that the animal is what predicts the place.'
-            : r === 5
-              ? 'The other head spreads its highlighter around, a little on everything. Heads take on different jobs, ' +
-                'and not every job is easy to name.'
-              : 'When the model reads <b>' +
-                who +
-                '</b>, this head looks mostly at <b>' +
-                most +
-                '</b> (' +
-                pct(A[bi]) +
-                '). The faded words come later, and a word can never look ahead: when writing, they do not exist yet.',
+      set(
+        readout,
+        h('span', `${who} · ${r}`),
+        h('i', { 'aria-hidden': 'true' }),
+        h('span', bi === r ? 'itself' : `${most} · ${bi}`),
+        labelDepth(h('b.mono'), [
+          pct(A[bi]),
+          `${pct(A[bi])} · ${r + 1} eligible`,
+          `e^${fw.sc[head][r][bi].toFixed(2)} → ${(A[bi] * 100).toFixed(2)}%`,
+        ]),
       );
+      UI.trace(readout);
+      f.say({
+        idea: `${who} at position ${r} looks most at ${bi === r ? 'itself' : most + ' at position ' + bi}.`,
+        closer: `Strongest share: ${pct(A[bi])}. Eligible tokens including itself: ${r + 1}.`,
+        full: `exp(${fw.sc[head][r][bi].toFixed(3)}) ÷ ${Array.from(fw.sc[head][r])
+          .slice(0, r + 1)
+          .reduce((n, score) => n + Math.exp(score), 0)
+          .toFixed(3)} ≈ ${(A[bi] * 100).toFixed(2)}%.`,
+      });
     };
 
     const chips = subjChips(sub, (v) => {
@@ -170,7 +170,7 @@ export default defineVisuals({
       { label: 'Attention head' },
     );
     f.body.appendChild(h('div.stack', chips, h('div', headSeg)));
-    f.side.appendChild(tk);
+    UI.add(f.side, [tk, readout]);
     draw();
   },
 
@@ -207,8 +207,25 @@ export default defineVisuals({
         pips,
         titles.map((_, i) => h('i' + (i === k ? '.on' : ''))),
       );
+      back.disabled = k === 0;
+      next.textContent = k === 3 ? 'Replay' : 'Next step';
       out.dataset.k = String(k);
-      const head = h('div.pad-h', h('b', titles[k]));
+      const head = h(
+        'div.pad-h',
+        h('b', titles[k]),
+        labelDepth(h('span'), [
+          `${k + 1}/4`,
+          [`${LM.DH} components`, `cat ≈ ${S[2].toFixed(2)}`, pct(A[2]) + ' to cat', pct(A[2]) + ' from cat'][k],
+          [
+            `Q₁ ${sl(fw.q[r])[0].toFixed(2)} × K₁ ${sl(fw.k[2])[0].toFixed(2)}`,
+            `÷ √${LM.DH} ≈ ${S[2].toFixed(2)}`,
+            `sum ≈ ${Array.from(S)
+              .reduce((sum, x) => sum + Math.exp(x), 0)
+              .toFixed(2)}`,
+            `cat V₁ × share ≈ ${(sl(fw.v[2])[0] * A[2]).toFixed(2)}`,
+          ][k],
+        ]),
+      );
       if (k === 0) {
         set(
           out,
@@ -217,13 +234,11 @@ export default defineVisuals({
           h('p.note', 'Each earlier word holds up a label:'),
           ws.map((w, i) => UI.vrow(w, UI.vec(sl(fw.k[i]), 'k', { cw: 12, max: kmax }))),
         );
-        f.say(
-          'The last ' +
-            q('the') +
-            ' makes a <b>question</b> list (blue): roughly, ' +
-            q('who is this sentence about?') +
-            ' Every word also makes a <b>label</b> list (orange) of what it offers, and a third list for step 4.',
-        );
+        f.say({
+          idea: 'The last token supplies the question and every token supplies a label.',
+          closer: `Each head compares ${LM.DH} components. Cat supplies the orange row.`,
+          full: `Cat contributes ${sl(fw.q[r])[0].toFixed(3)} × ${sl(fw.k[2])[0].toFixed(3)} in component 1 of the dot product.`,
+        });
       } else if (k === 1) {
         set(
           out,
@@ -235,12 +250,11 @@ export default defineVisuals({
             }),
           ),
         );
-        f.say(
-          'Multiply the question with each label, number by number, and add up. A label that lines up with the question gets ' +
-            'a high score. <b>cat</b> scores ' +
-            S[2].toFixed(1) +
-            ', far above the rest.',
-        );
+        f.say({
+          idea: 'Matching the question to each label produces one score per token.',
+          closer: `Cat’s scaled match is ≈ ${S[2].toFixed(2)}.`,
+          full: `Cat: dot product ${(S[2] * Math.sqrt(LM.DH)).toFixed(2)} ÷ √${LM.DH} ≈ ${S[2].toFixed(2)}.`,
+        });
       } else if (k === 2) {
         const bx = h('div');
         const bars = UI.bars(bx, { lw: '4.2em' });
@@ -252,12 +266,13 @@ export default defineVisuals({
           })),
         );
         set(out, head, bx);
-        f.say(
-          'A function called softmax turns the scores into shares that add up to 100%. A clear winner takes nearly everything: ' +
-            '<b>cat gets ' +
-            pct(A[2]) +
-            '</b>.',
-        );
+        f.say({
+          idea: 'Softmax turns the scores into a fixed ink budget.',
+          closer: `Cat gets ${pct(A[2])} of this head’s ink.`,
+          full: `exp(${S[2].toFixed(3)}) ÷ ${Array.from(S)
+            .reduce((n, score) => n + Math.exp(score), 0)
+            .toFixed(3)} ≈ ${(100 * A[2]).toFixed(2)}%.`,
+        });
       } else {
         const z = sl(fw.z[r]);
         set(
@@ -275,12 +290,11 @@ export default defineVisuals({
           h('div.op', '='),
           UI.vrow('the', UI.vec(z, 'z', { cw: 12, max: Math.max(...z.map(Math.abs)) }), { small: 'what it gained' }),
         );
-        f.say(
-          'Each word hands over its third list (teal), weighted by its share. So the blend is almost exactly what <b>cat</b> ' +
-            'handed over. Added to ' +
-            q('the') +
-            ', it carries the news: a cat is sitting.',
-        );
+        f.say({
+          idea: 'The shares weight the teal values before they are added.',
+          closer: `Cat supplies ${pct(A[2])} of the weight in this blend.`,
+          full: `Cat’s component 1 contribution is ${sl(fw.v[2])[0].toFixed(4)} × ${A[2].toFixed(4)} ≈ ${(sl(fw.v[2])[0] * A[2]).toFixed(4)}. All terms sum to ≈ ${z[0].toFixed(4)}.`,
+        });
       }
     };
 
@@ -335,33 +349,50 @@ export default defineVisuals({
           {
             type: 'button',
             style: { '--a': A[t][c].toFixed(3) },
-            'aria-label': w + ' looks at ' + ws[c] + ': ' + pct(A[t][c]),
+            'aria-label': w + ' at ' + (t + 1) + ' looks at ' + ws[c] + ' at ' + (c + 1) + ': ' + pct(A[t][c]),
+            'data-focus-key': `cell-${t}-${c}`,
+            tabindex: sel[0] === t && sel[1] === c ? 0 : -1,
+            'aria-pressed': String(sel[0] === t && sel[1] === c),
+            onkeydown: (event: KeyboardEvent) => {
+              const delta = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[event.key];
+              if (!delta) return;
+              event.preventDefault();
+              event.stopPropagation();
+              const row = Math.min(T - 1, Math.max(0, t + delta[0]));
+              sel = [row, Math.min(row, Math.max(0, c + delta[1]))];
+              draw();
+              grid.querySelector<HTMLElement>('.gc.sel')?.focus({ preventScroll: true });
+            },
             onclick: () => {
               sel = [t, c];
               draw();
             },
           },
-          Math.round(A[t][c] * 100),
+          A[t][c] > 0 && A[t][c] < 0.005 ? '<1' : Math.round(A[t][c] * 100),
         );
       };
       set(
         grid,
         h('span.gh'),
-        ws.map((w) => h('span.gh', w)),
-        ws.map((w, t) => [h('span.gh.l', w), ws.map((_, c) => cell(w, t, c))]),
+        ws.map((w, i) =>
+          h('span.gh' + (i === sel[1] ? '.picked' : ''), i === 0 ? { 'aria-label': 'Start token' } : null, i === 0 ? '0' : w),
+        ),
+        ws.map((w, t) => [
+          h('span.gh.l' + (t === sel[0] ? '.picked' : ''), t === 0 ? { 'aria-label': 'Start token' } : null, t === 0 ? '0' : w),
+          ws.map((_, c) => cell(w, t, c)),
+        ]),
       );
       const [t, c] = sel;
-      f.say(
-        'Row = the word reading, column = the word it looks at. Reading <b>' +
-          ws[t] +
-          '</b>, this head gives ' +
-          pct(A[t][c]) +
-          ' of its attention to <b>' +
-          ws[c] +
-          '</b>' +
-          (t === c ? ' (itself)' : '') +
-          '. The empty corner is the future: no looking ahead.',
-      );
+      measureDepth(f.body, [
+        `${ws[t]} → ${ws[c]}`,
+        `Row sees ${t + 1} columns · ${pct(A[t][c])}`,
+        `${(A[t][c] * 100).toPrecision(3)}% · row totals 100%`,
+      ]);
+      f.say({
+        idea: `${ws[t]} reads ${t === c ? 'itself' : ws[c]}.`,
+        closer: `Row ${t + 1} of this head gives column ${c + 1} ${pct(A[t][c])}. It can see ${t + 1} columns.`,
+        full: `Of ${ws.length}² cells, ${ws.length} × (${ws.length} + 1) ÷ 2 = ${(ws.length * (ws.length + 1)) / 2} permit attention. This cell gets ≈ ${(A[t][c] * 100).toPrecision(3)}%.`,
+      });
     };
 
     const headSeg = UI.seg<Head>(
@@ -395,29 +426,27 @@ export default defineVisuals({
       const div = sl.value;
       const sh = MX.shares(fw, head, t, div);
       const top = Math.max(...sh);
-      bars.set(words.map((w, i) => ({ t: w, p: sh[i], cls: sh[i] === top ? 'hot' : '' })));
+      const baseline = MX.shares(fw, head, t, own);
+      bars.set(words.map((w, i) => ({ t: w, p: sh[i], mark: baseline[i], cls: sh[i] === top ? 'hot' : '' })));
       const p = pct(sh[cat]);
       const p0 = pct(MX.shares(fw, head, t, own)[cat]);
-      const d = '<b>' + div.toFixed(2) + '</b>';
-      f.say(
-        Math.abs(div - own) < 0.006
-          ? 'This is the model’s own setting, √8 = ' + own.toFixed(2) + '. In this head <b>cat</b> gets <b>' + p + '</b> of the share.'
-          : div < own
-            ? 'Dividing by only ' +
-              d +
-              ' leaves bigger scores, and softmax turns bigger gaps into a clearer winner: <b>cat</b> gets <b>' +
-              p +
-              '</b>, up from ' +
-              p0 +
-              '.'
-            : 'Dividing by ' +
-              d +
-              ' shrinks every gap between the scores, so the share is spread more evenly: <b>cat</b> gets <b>' +
-              p +
-              '</b>, down from ' +
-              p0 +
-              '.',
-      );
+      measureDepth(f.side, [
+        'Ink shares',
+        `√8 baseline · cat ${p0} → ${p}`,
+        `Cat score: ${(fw.sc[head][t][cat] * own).toFixed(2)} ÷ ${div.toFixed(2)}`,
+      ]);
+      f.say({
+        idea:
+          Math.abs(div - own) < 0.006
+            ? 'This is the model’s divisor.'
+            : div < own
+              ? 'A smaller divisor emphasises the strongest link.'
+              : div > own
+                ? 'A larger divisor evens out the shares.'
+                : 'This is the model’s divisor.',
+        closer: `Cat gets ${p0} at √8 and ${p} at this setting.`,
+        full: `Cat’s raw score ${(fw.sc[head][t][cat] * own).toFixed(3)} ÷ ${div.toFixed(2)} ≈ ${((fw.sc[head][t][cat] * own) / div).toFixed(3)}. Softmax gives it ≈ ${(100 * sh[cat]).toFixed(2)}%.`,
+      });
     };
 
     const sl = UI.slider({
@@ -451,7 +480,6 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Make the text longer and count the looks', tag: 'Real maths' });
     const stops = [LM.T, 100, 1000, 10000, 100000];
     const short = (n: number): string => (n < 1e6 ? UI.num(n) : UI.big(n));
-    const b = (x: string | number): string => '<b>' + x + '</b>';
     const n8 = LM.T;
     const x0 = 34;
     const step = 14;
@@ -479,23 +507,34 @@ export default defineVisuals({
       const n = stops[i];
       const one = looks(n);
       const times = one / looks(n8);
-      svg.replaceChildren(i ? solid : dots, label);
-      label.textContent = UI.num(n) + ' tokens';
+      const newest = s('line', {
+        x1: x0,
+        x2: end,
+        y1: 10 + (n8 - 1) * step,
+        y2: 10 + (n8 - 1) * step,
+        stroke: 'var(--deep)',
+        'stroke-width': 3,
+      });
+      svg.replaceChildren(i ? solid : dots, newest, label);
+      const height = 2 + Math.log10(times);
+      svg.append(s('rect', { x: end + 12, y: 10, width: height * 4, height: 6, fill: 'var(--deep)' }));
+      UI.trace(newest);
+      labelDepth(label, [
+        UI.num(n) + (i ? ' tokens · compressed' : ' tokens'),
+        `Newest row: ${UI.num(n)} looks`,
+        `${UI.num(n)} × ${UI.num(n + 1)} ÷ 2`,
+      ]);
       set(
         st,
         h('div', h('b', short(one)), h('span', 'looks, one head')),
         h('div', h('b', short(one * GPT2_HEADS)), h('span', 'with GPT-2 small’s ' + GPT2_HEADS + ' heads')),
         h('div', h('b', short(times)), h('span', 'times our window')),
       );
-      f.say(
-        [
-          `Our model reads at most ${b(n)} tokens at a time. Each looks at itself and everything before it: ${b(one)} looks for one head, ${b(one * LM.NH)} for our two.`,
-          `${b(UI.num(n))} tokens, a paragraph: ${b(UI.num(one))} looks for one head, about ${b(UI.num(Math.round(times / 10) * 10))} times what our window needs.`,
-          `${b(UI.num(n))} tokens: ${b(UI.num(one))} looks for one head. The text is ${UI.num(n / n8)} times longer than our window, and the looking is about ${b(UI.num(Math.round(times / 100) * 100))} times more.`,
-          `${b(UI.num(n))} tokens: about ${b(UI.big(one))} looks for one head. Ten times the text, and about a hundred times the looking.`,
-          `${b(UI.num(n))} tokens, a long book: about ${b(UI.big(one))} looks for a single head. Ten times the text is a hundred times the looking.`,
-        ][i],
-      );
+      f.say({
+        idea: 'Every row adds one look because each token can also see itself.',
+        closer: `${UI.num(one)} looks for one head, ≈ ${UI.num(times)} times our window.`,
+        full: `${UI.num(n)} × (${UI.num(n)} + 1) ÷ 2 = ${UI.num(one)} looks per head. At ${GPT2_HEADS} heads that would be ${UI.num(one * GPT2_HEADS)}.`,
+      });
     };
 
     const sl = UI.slider({

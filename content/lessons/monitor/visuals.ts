@@ -118,29 +118,54 @@ export default defineVisuals({
     let done = false;
     let shown = false;
     const c = lossChart();
+    const bracket = s('path', {
+      class: 'mon-gap-bracket depth-full',
+      fill: 'none',
+      stroke: 'var(--ink)',
+      'stroke-width': 1.5,
+    });
+    const key = h('div.mon-legend');
+    const summary = h('b.scientist-value', { cls: 'depth-closer' });
+    const gapKey = h('b.scientist-value', { cls: 'depth-full' });
 
     const draw = (): void => {
       const points = run?.points ?? [];
       drawLines(c, points, shown);
+      summary.textContent = `Training set · ${n} stories`;
+      gapKey.textContent = shown ? `Final loss gap · ${f2(points.at(-1)!.unseen - points.at(-1)!.seen)}` : 'Held-out results pending';
+      set(key, h('span.seen-key', 'Training stories'), h('span.unseen-key', shown ? 'Held-out stories' : 'Held-out · hidden'));
       go.disabled = !!run && !done;
       go.textContent = !run ? 'Train' : done ? 'Train again' : 'Training…';
       show.hidden = !done || shown;
       if (!done) {
-        f.say(run ? `Learning from ${n} stories…` : `A new model, and ${b(n)} sentences to learn from. Press Train and watch its loss.`);
+        f.say({
+          idea: run ? 'The training line grows as the model learns.' : 'Train to draw the first line.',
+          closer: `The training set contains ${n} stories. Held-out results stay hidden until you reveal them.`,
+          full: `The chart records loss every ${GAP.every} nudges, through nudge ${GAP.steps}.`,
+        });
         return;
       }
       const first = points[0];
       const last = points[points.length - 1];
       const low = best(points);
-      f.say(
-        !shown
-          ? `The loss on its ${n} stories fell from ${b(f2(first.seen))} to ${b(f2(last.seen))}. Is this a good model? Decide, then show the stories it has not seen.`
-          : last.unseen > first.unseen
-            ? `On unseen stories the loss fell at first, to ${b(f2(low.unseen))}. Then it climbed to ${b(f2(last.unseen))}, worse than before it learned anything. It memorised ${n} sentences: ${b('overfitting')}.`
-            : last.unseen - last.seen > 0.2
-              ? `With ${n} stories the unseen loss comes down to ${b(f2(low.unseen))}, then creeps back up to ${b(f2(last.unseen))}. Less memorising, but not none. The gap is ${b(f2(last.unseen - last.seen))}.`
-              : `With ${n} stories the two lines run together: ${b(f2(last.seen))} seen, ${b(f2(last.unseen))} unseen. What it learned carries over.`,
-      );
+      if (shown) {
+        const x = c.sx(last.at) - 7;
+        const y1 = c.sy(last.seen),
+          y2 = c.sy(last.unseen);
+        bracket.setAttribute('d', `M${x - 4} ${y1} H${x} V${y2} H${x - 4}`);
+        c.g.appendChild(bracket);
+        const lowDot = c.dot(low.at, low.unseen, 4);
+        lowDot.classList.add('depth-closer');
+      }
+      f.say({
+        idea: shown
+          ? 'The second line measures stories held aside during training.'
+          : 'The training loss fell. Reveal unseen stories to check whether learning carries over.',
+        closer: shown ? `Lowest unseen loss: ${f2(low.unseen)} at nudge ${low.at}.` : `Seen loss: ${f2(first.seen)} → ${f2(last.seen)}.`,
+        full: shown
+          ? `Final gap: ${f2(last.unseen)} unseen − ${f2(last.seen)} seen = ${f2(last.unseen - last.seen)} loss units.`
+          : `At nudge ${last.at}, the recorded loss on ${n} training stories is ${f2(last.seen)}.`,
+      });
     };
 
     const reset = (): void => {
@@ -175,6 +200,7 @@ export default defineVisuals({
       () => {
         shown = true;
         draw();
+        UI.trace(bracket);
       },
       'ghost',
     );
@@ -198,7 +224,7 @@ export default defineVisuals({
         h('div.row', go, show),
       ),
     ]);
-    f.side.appendChild(c.el);
+    UI.add(f.side, [key, c.el, summary, gapKey]);
     reset();
   },
 
@@ -208,6 +234,9 @@ export default defineVisuals({
     let at = 0;
     const picked: (FaultName | null)[] = FAULTS.map(() => null);
     const charts = h('div.charts');
+    let shownCharts: [Chart, Chart] | null = null;
+    const axisKey = h('b.scientist-value', { cls: 'depth-closer' }, 'Shared nudge axis');
+    const diagnosisKey = h('b.scientist-value', { cls: 'depth-full' }, 'Log slope scale');
     const options = Object.keys(NAMES) as FaultName[];
     const buttons = options.map((o) =>
       h(
@@ -215,7 +244,7 @@ export default defineVisuals({
         {
           type: 'button',
           onclick: () => {
-            picked[at] ??= o;
+            picked[at] = o;
             answer();
           },
         },
@@ -234,11 +263,40 @@ export default defineVisuals({
         el.setAttribute('aria-pressed', String(mine === o));
         el.lastElementChild!.textContent = !mine ? '' : o === truth ? '✓ right' : o === mine ? '✗ no' : '';
       });
-      f.say(
-        mine
-          ? (mine === truth ? '' : 'Not quite. ') + reading(truth)
-          : `Run ${'ABC'[at]}, with its name hidden. Read both lines, then pick.`,
-      );
+      if (!mine)
+        return f.say({
+          idea: `Run ${'ABC'[at]}. Pick a diagnosis when you’ve read both lines.`,
+          closer: 'Read loss and slope at the same nudge.',
+          full: 'The slope axis is logarithmic. Its labels give the original slope sizes.',
+        });
+      const r = faultRun(truth);
+      const slope = peak(r.norm);
+      diagnosisKey.textContent = `Peak slope · ${slope.value.toExponential(2)}`;
+      const event = r.brokeAfter ? r.loss.length : truth === 'tooBig' ? peak(r.loss, 20).at : slope.at;
+      if (shownCharts) {
+        for (const c of shownCharts) {
+          const guide = s('line', {
+            class: 'mon-guide depth-closer',
+            x1: c.sx(event),
+            x2: c.sx(event),
+            y1: 12,
+            y2: c.H - c.pb,
+            stroke: 'var(--deep)',
+            'stroke-dasharray': '3 3',
+          });
+          c.g.querySelector('.mon-guide')?.remove();
+          c.g.appendChild(guide);
+          UI.trace(guide);
+        }
+      }
+      f.say({
+        idea: (mine === truth ? 'Correct. ' : 'Try again. ') + reading(truth),
+        closer:
+          truth === 'tooBig'
+            ? `The slope spike is evidence of instability. Check the loss around nudge ${event}.`
+            : `The guide marks nudge ${event}, ${r.brokeAfter ? 'the last finite loss' : 'the slope peak'}.`,
+        full: `Peak finite slope: ${slope.value.toExponential(2)} at nudge ${slope.at}. ${r.brokeAfter ? 'Loss becomes nonfinite after ' + r.brokeAfter + '.' : 'Loss stayed finite.'}`,
+      });
     };
 
     // a run is 300 nudges: trained a slice per frame, and only when its chip is first tapped
@@ -253,8 +311,9 @@ export default defineVisuals({
         host,
         () => faultStep(name),
         () => {
-          const [loss, norm] = faultCharts(name);
-          set(charts, h('div', h('b', 'Loss'), loss.el), h('div', h('b', 'Slope size'), norm.el));
+          shownCharts = faultCharts(name);
+          const [loss, norm] = shownCharts;
+          set(charts, h('div', h('b', 'Loss'), loss.el), h('div', h('b', 'Slope (log scale)'), norm.el));
           buttons.forEach((el) => (el.disabled = false));
           answer();
         },
@@ -269,6 +328,7 @@ export default defineVisuals({
           at,
           (v) => {
             at = v;
+            picked[at] = null;
             draw();
           },
           { label: 'Run' },
@@ -276,7 +336,7 @@ export default defineVisuals({
         h('div.answers', { role: 'group', 'aria-label': 'What went wrong?' }, buttons),
       ),
     ]);
-    f.side.appendChild(charts);
+    UI.add(f.side, [charts, axisKey, diagnosisKey]);
     draw();
   },
 
@@ -290,32 +350,34 @@ export default defineVisuals({
       update: 'nudging the numbers',
     };
     const inWords: Record<Phase, string> = { forward: 'guessing', backward: 'finding the slopes', update: 'nudging the numbers' };
-    const rows = PHASES.map((p) => h('div.phase', h('span.n', names[p]), h('span.v'), h('span.tr', h('i'))));
-    const st = h('div.stat');
-
+    const strip = h(
+      'div.mon-phases',
+      PHASES.map((p, i) => h('i', { 'aria-label': names[p] }, String(i + 1))),
+    );
+    const key = h('div.mon-time-key');
+    const shareKey = h('b.scientist-value', { cls: 'depth-full' });
+    const completion = h('progress', { value: 0, max: TOTAL, 'aria-label': 'Nudges timed' });
     const draw = (c: ReturnType<typeof clock> | null): void => {
       const total = c ? PHASES.reduce((a, p) => a + c.ms[p], 0) : 0;
+      completion.value = c?.nudges ?? 0;
       PHASES.forEach((p, i) => {
-        const ms = c?.ms[p] ?? 0;
-        const share = total ? ms / total : 0;
-        rows[i].children[1].textContent = !c ? '' : `${ms < 1 ? '<1' : UI.num(ms)} ms · ${pct(share)}`;
-        (rows[i].lastElementChild!.firstElementChild as HTMLElement).style.width = (share * 100).toFixed(1) + '%';
+        (strip.children[i] as HTMLElement).style.flexBasis = (total ? (c!.ms[p] / total) * 100 : 100 / 3) + '%';
       });
+      const ms = (v: number): string => (v === 0 ? '0' : v < 1 ? '<1' : UI.num(v));
       set(
-        st,
-        h('div', h('b', c?.nudges ?? 0), h('span', 'nudges timed')),
-        h('div', h('b', c && total ? UI.num((c.nudges * 1000) / total) : '–'), h('span', 'nudges a second')),
+        key,
+        PHASES.map((p, i) => h('span', `${i + 1} · ${names[p]}`, c ? h('b', { cls: 'depth-closer' }, ' · ' + ms(c.ms[p]) + ' ms') : null)),
       );
-      if (!c || !total) {
-        f.say('Nothing measured yet. The numbers will be your device’s, not ours.');
-      } else if (c.nudges < TOTAL) {
-        f.say(`Timing: ${c.nudges} of ${TOTAL} nudges.`);
-      } else {
-        const slow = PHASES.reduce((a, p) => (c.ms[p] > c.ms[a] ? p : a));
-        f.say(
-          `${b(UI.num(total) + ' ms')} for ${TOTAL} nudges. ${b(pct(c.ms[slow] / total))} of it went into ${inWords[slow]}. If this run took a week, that is the part worth making faster.`,
-        );
-      }
+      shareKey.textContent = c && total ? PHASES.map((p) => pct(c.ms[p] / total)).join(' / ') : '';
+      if (!c) return f.say('A training nudge runs these three phases in order.');
+      if (c.nudges < TOTAL) return f.say(`Timing: ${c.nudges} of ${TOTAL} nudges.`);
+      if (!total) return f.say('All measured durations were zero at this timer’s resolution.');
+      const slow = PHASES.reduce((a, p) => (c.ms[p] > c.ms[a] ? p : a));
+      f.say({
+        idea: `Slowest phase on this device: ${inWords[slow]}.`,
+        closer: `${ms(total)} ms measured across ${TOTAL} nudges.`,
+        full: `${c.ms[slow].toFixed(2)} ms ÷ ${total.toFixed(2)} ms = ${pct(c.ms[slow] / total)} of measured time.`,
+      });
     };
 
     const go = UI.btn(
@@ -346,8 +408,8 @@ export default defineVisuals({
       'go',
     );
 
-    UI.add(f.body, [h('div.stack', h('div.row', go), st)]);
-    f.side.appendChild(h('div.phases', rows));
+    UI.add(f.body, [h('div.stack', h('div.row', go), completion)]);
+    UI.add(f.side, [strip, key, shareKey]);
     draw(null);
   },
 
@@ -366,26 +428,35 @@ export default defineVisuals({
         c.el.appendChild(marker);
         drawLines(c, points, true);
         const st = h('div.stat');
+        const delta = h('b.scientist-value', { cls: 'depth-full' });
 
         const draw = (at: number, moved: boolean): void => {
           const p = points[at / GAP.every];
+          delta.textContent = `Above minimum · ${f2(p.unseen - low.unseen)}`;
           marker.setAttribute('x1', c.sx(at).toFixed(1));
           marker.setAttribute('x2', c.sx(at).toFixed(1));
           set(
             st,
             h('div', h('b', f2(p.seen)), h('span', 'seen')),
             h('div', h('b', f2(p.unseen)), h('span', 'unseen')),
-            h('div', h('b', f2(p.unseen - p.seen)), h('span', 'gap')),
+            h('div', { cls: 'depth-closer' }, h('b', f2(p.unseen - p.seen)), h('span', 'gap')),
           );
-          f.say(
-            !moved
-              ? `This model learned from ${STORIES[0]} stories for ${GAP.steps} nudges. You may keep the copy from any point on the way. Which one?`
-              : at === low.at
-                ? `Nudge ${b(at)}: unseen ${b(f2(p.unseen))}, the lowest we measured in this run. This is the copy to keep.`
-                : at < low.at
-                  ? `Nudge ${b(at)}: nothing learned yet. The lowest unseen loss in this run is ${b(f2(low.unseen))}, at nudge ${b(low.at)}.`
-                  : `Stopping at nudge ${b(at)}: unseen ${b(f2(p.unseen))}. The lowest we measured was ${b(f2(low.unseen))}, at nudge ${b(low.at)}. Every later check was worse where it counts.`,
-          );
+          c.g.querySelectorAll('.mon-bookmark').forEach((el) => el.remove());
+          const seen = c.dot(at, p.seen, 4);
+          const unseen = c.dot(at, p.unseen, 4);
+          seen.classList.add('mon-bookmark');
+          unseen.classList.add('mon-bookmark');
+          if (moved) {
+            const bestMark = c.dot(low.at, low.unseen, 6);
+            bestMark.classList.add('depth-closer');
+            bestMark.classList.add('mon-bookmark');
+            bestMark.style.fill = 'none';
+          }
+          f.say({
+            idea: `Stop at nudge ${at}. Unseen loss here is ${f2(p.unseen)}.`,
+            closer: `Best measured unseen loss: ${f2(low.unseen)} at nudge ${low.at}.`,
+            full: `Selected − minimum = ${f2(p.unseen)} − ${f2(low.unseen)} = ${f2(p.unseen - low.unseen)} held-out loss units.`,
+          });
         };
 
         const sl = UI.slider({
@@ -396,8 +467,22 @@ export default defineVisuals({
           value: GAP.steps / 2,
           on: (v) => draw(v, true),
         });
-        UI.add(f.body, [h('div.stack', sl.el, st)]);
-        f.side.appendChild(c.el);
+        UI.add(f.body, [
+          h(
+            'div.stack',
+            sl.el,
+            UI.btn(
+              'Jump to best',
+              () => {
+                sl.set(low.at);
+                draw(low.at, true);
+              },
+              'ghost sm',
+            ),
+            st,
+          ),
+        ]);
+        UI.add(f.side, [c.el, delta]);
         draw(GAP.steps / 2, false);
       },
     );

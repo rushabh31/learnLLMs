@@ -302,7 +302,7 @@ html:not(.js) :is(.pager, .depth-pop) {
   gap: 4px;
   padding: 0 14px 0 10px;
 }
-/* Back and the depth are icons alone until there is room for their words beside 28 marks and "Next: …" */
+/* On narrow screens Back is an icon with an accessible name. */
 @media (max-width: 519px) {
   .pager .pg-back {
     width: 44px;
@@ -349,9 +349,6 @@ html:not(.js) :is(.pager, .depth-pop) {
   font: 600 13.5px/1 var(--body);
   color: var(--ink2);
 }
-.pg-depth.fresh {
-  animation: hint 1.6s var(--ease) 0.6s 3;
-}
 .pg-depth i {
   display: flex;
   gap: 2px;
@@ -366,15 +363,6 @@ html:not(.js) :is(.pager, .depth-pop) {
 .pg-depth[data-depth='2'] b:not(:last-child),
 .pg-depth[data-depth='3'] b {
   background: var(--deep);
-}
-@media (max-width: 519px) {
-  .pg-depth {
-    width: 44px;
-    padding: 0;
-  }
-  .pg-depth span {
-    display: none;
-  }
 }
 .depth-opts {
   display: grid;
@@ -1257,15 +1245,6 @@ html:not(.js) .lk[data-open-toc] {
 .demo .bar-row .tr {
   height: 12px;
 }
-.demo-hint {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--ink2);
-  margin: 8px 0;
-}
-.demo-live {
-  display: none;
-}
 .live {
   display: inline-flex;
   flex: none;
@@ -1299,12 +1278,6 @@ html:not(.js) .lk[data-open-toc] {
   }
   .js .home .hero-lede {
     font-size: 16px;
-  }
-  .js .home .demo-h {
-    display: none;
-  }
-  .js .home .demo-live {
-    display: inline;
   }
 }
 @container stage (max-height: 440px) {
@@ -1682,4 +1655,413 @@ html:not(.js) .shelf {
 }
 .noscript-next a {
   color: var(--deep);
+}
+
+/* Depth stays readable beside the pager and on landing pages. */
+.pg-depth {
+  min-height: 42px;
+  width: auto;
+  padding-inline: 10px;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.pg-depth:hover {
+  background: var(--panel);
+  border-color: var(--fill);
+}
+.pg-depth span {
+  display: inline;
+}
+.pg-count,
+html:not(.js) .pg-depth {
+  display: none;
+}
+@media (max-width: 559px) {
+  .pager .pg-pos {
+    display: none;
+  }
+  .pg-count {
+    display: block;
+    text-align: center;
+    color: var(--ink2);
+    font: 500 13px/1 var(--mono);
+  }
+}
+#depth-welcome {
+  width: min(540px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 30px);
+  overflow: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line2);
+  border-radius: 20px;
+  box-shadow: var(--lift);
+}
+#depth-welcome::backdrop {
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+:root[data-theme='dark'] #depth-welcome::backdrop {
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) #depth-welcome::backdrop {
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+  }
+}
+#depth-welcome h2 {
+  font-size: clamp(27px, 6vw, 38px);
+  line-height: 1.04;
+}
+.depth-welcome-choices {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+.depth-welcome-choices button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 67px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+  box-shadow: var(--rest);
+}
+.depth-welcome-choices button:hover {
+  background: var(--panel);
+  border-color: var(--fill);
+}
+.depth-welcome-choices button > span:first-child {
+  display: grid;
+  gap: 3px;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.depth-welcome-choices b {
+  font: 600 22px/1 var(--display);
+  color: var(--ink);
+}
+.depth-preview {
+  background: var(--panel);
+  border-radius: 8px;
+  min-height: 41px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: var(--ink);
+  font: 500 11px/1.2 var(--mono);
+}
+.preview-tile {
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: var(--mark);
+  color: var(--on-mark);
+  box-shadow: var(--rest);
+}
+.preview-bars {
+  padding-inline: 7px;
+  gap: 4px;
+}
+.preview-bars > span {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 3ch 1fr;
+  align-items: center;
+  gap: 3px;
+}
+.preview-bars i {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--mark);
+}
+.preview-bars > span + span i {
+  width: 55%;
+  background: var(--fill);
+}
+#depth-welcome-note {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+.papers .pg-depth {
+  margin-top: 10px;
+}
+
+/* Sentence tiles feed the highlighted guess. Details share the same live model run. */
+.demo {
+  background: var(--panel);
+}
+.demo-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.demo-sentence .toks {
+  justify-content: center;
+}
+.demo-relay {
+  height: 27px;
+}
+.demo-relay svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.demo-relay path {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 1.2px;
+  stroke-opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+.demo-relay .tracing path {
+  stroke-dasharray: 1;
+  animation: trace-guess 450ms var(--ease) both;
+}
+@keyframes trace-guess {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.demo-result {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--rest);
+}
+.demo-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.demo-summary strong {
+  width: fit-content;
+  border-radius: 6px;
+  background: var(--mark);
+  color: var(--on-mark);
+  padding: 3px 8px;
+  font: 600 16px/1.2 var(--mono);
+}
+.demo-percent {
+  font-family: var(--mono);
+}
+.demo-calc {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line2);
+  color: var(--ink2);
+  font: 500 12px/1.3 var(--mono);
+}
+:root:not([data-depth='3']) .demo-calc,
+:root[data-depth='1'] .demo-result .bars,
+:root[data-depth='1'] .demo-percent {
+  display: none;
+}
+
+.papers-controls {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 10px;
+}
+.papers-controls .pg-depth {
+  margin-top: 0;
+}
+.paper-relay {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 36px auto;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2px 0;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 500 11px/1 var(--mono);
+}
+.paper-relay span {
+  grid-column: 1;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: var(--rest);
+}
+.paper-relay svg {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  width: 36px;
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 1.5px;
+}
+.paper-relay span:last-child {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  background: var(--mark);
+  color: var(--on-mark);
+  box-shadow: none;
+}
+
+@container stage (max-width: 360px) {
+  .js .home .step.on:has(> .step-text):has(> .step-fig) {
+    gap: 9px;
+  }
+}
+[data-concept-visual] {
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.preview-bars > span {
+  grid-template-columns: 4ch 1fr;
+}
+@container stage (max-width: 380px) {
+  .cta-row {
+    gap: 5px 9px;
+  }
+  .cta-row .btn.big-btn {
+    padding-inline: 12px;
+  }
+}
+@container stage (max-width: 340px) and (max-height: 540px) {
+  .js .home .hero-copy h1 {
+    font-size: 29px;
+  }
+  .js .home .hero-lede {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .js .home .step-text > * + * {
+    margin-top: 8px;
+  }
+  .demo-h {
+    gap: 4px 7px;
+  }
+  .demo-relay {
+    height: 17px;
+  }
+  .demo {
+    padding: 8px;
+  }
+}
+
+@container stage (max-width: 340px) {
+  .cta-row .btn.big-btn {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+  .cta-row .lk {
+    font-size: 14px;
+  }
+  .cta-row .pg-depth {
+    padding-inline: 7px;
+  }
+  .cta-row {
+    gap: 5px 4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .bar {
+    padding-inline: max(9px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-right));
+    gap: 3px;
+  }
+  .bar .tabs a {
+    padding-inline: 3px;
+    font-size: 13px;
+  }
+}
+
+/* Small portrait screens give the index and paper introductions tighter typesetting. */
+@container stage (max-width: 330px) and (max-height: 540px) {
+  .js .papers .step.on {
+    gap: 10px;
+    grid-template-rows: max-content max-content;
+  }
+  .js .papers h1,
+  .js .paper .step[data-kind='intro'] h1 {
+    font-size: 26px;
+  }
+  .js :is(.papers, .paper .step[data-kind='intro']) .lead {
+    font-size: 15px;
+    line-height: 1.35;
+    margin-top: 8px;
+  }
+  .js .papers-controls {
+    margin-top: 7px;
+  }
+  .js .papers .plist a {
+    padding: 8px 10px;
+    column-gap: 4px;
+  }
+  .js .papers .plist .pills {
+    grid-column: 1 / -1;
+    gap: 4px;
+    margin-top: 3px;
+  }
+  .js .papers .pill {
+    font-size: 12px;
+    min-height: 22px;
+    padding-inline: 6px;
+  }
+  .js .papers .shelf-h {
+    margin-top: 8px;
+  }
+  .js .papers .planned li {
+    min-height: 24px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .js .paper .step[data-kind='intro'] .where {
+    margin-top: 9px;
+    padding-top: 6px;
+  }
+  .js .paper .step[data-kind='intro'] .map {
+    column-gap: 10px;
+    row-gap: 0;
+    margin-top: 3px;
+  }
+  .js .paper .step[data-kind='intro'] .map li a {
+    padding-block: 6px;
+  }
+}
+
+@media (max-width: 340px) and (max-height: 580px) {
+  :root {
+    --gut: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --stage-pad: 6px;
+    --pager: 48px;
+    --bar: 44px;
+  }
+  .pg-count {
+    display: none;
+  }
 }

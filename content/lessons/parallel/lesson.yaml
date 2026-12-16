@@ -12,8 +12,8 @@ focus: spread the work
 needs: [learn, inside]
 body:
   - text: Start with the sentences. Give “the cat sat on the mat” to one machine and “the dog sat on the rug” to
-      another. Each finds the slopes for its own share, and the slopes are added up. Will four machines with 6 sentences
-      each give the same nudge as one machine with all 24? Exactly the same, or only close? Decide, then split.
+      another. Each finds the slopes for its own share, and the machine averages are combined by token count. Will four machines with 6 sentences
+      each give the same nudge as one machine with all 24? Decide, then compare the largest difference.
   - visual: par-data
   - heading: When the model itself is too big
   - text: Sharing sentences like that is called **data parallelism**, and every machine still holds the whole model. If
@@ -27,8 +27,7 @@ body:
       model. All three can be shared out between machines, and that is how a model too big for one machine can still be
       trained or fine-tuned.
   - visual: par-memory
-takeaway: A slope is a sum, so the work can be split across machines and added back exactly. The model and its training
-  memory can be split too.
+takeaway: Combine token-weighted slopes before one update to match the unsplit calculation up to numerical precision.
 recap:
   text: Split the batch, the layers or the memory, and add the results back.
 more:
@@ -42,9 +41,9 @@ more:
           g = ( n<sub>1</sub> × g<sub>1</sub> + n<sub>2</sub> × g<sub>2</sub> )
               / ( n<sub>1</sub> + n<sub>2</sub> )
       - text: Neither machine needs the other to find its own slope. They can work at the same time, or one after the
-          other, in any order. Nothing about the answer changes. That is all data parallel training is.
+          other, in any order. The real-number formula is unchanged. Floating-point evaluation can differ in the last digits.
   - title: The maths, in full
-    hint: why it is exact, and memory counted
+    hint: token weights and memory, counted
     advanced: true
     body:
       - text: "In our engine the loss of a batch is a sum over all its tokens, divided by how many tokens there are, N.
@@ -100,11 +99,14 @@ more:
           work the rest out again, in 2016. On an image network with 1,000 layers they cut memory from 48 GB to 7 GB. Their
           main method costs about one extra forward run for each batch."
 check:
-  question: Four machines each compute slopes for a quarter of a batch. How does the combined nudge compare with one
-    machine doing the whole batch?
+  question: "Three machines process different numbers of tokens. How should their mean slopes be combined before one update?"
   options:
-    - It is roughly similar, with some loss of quality
-    - It is the same nudge, because a slope is a sum that can be worked out in parts
-    - It is four times larger, because four machines each send a slope
+    - "Give all three means equal weight"
+    - "Weight each mean by its share of the tokens"
+    - "Add the lengths of the three slope vectors"
   answer: 2
-  why: Each sentence adds its own share to the slope. Adding the shares on four machines or on one gives the same total.
+  why: "Each token gets equal weight in the full batch, so each machine contributes in proportion to its token count."
+  hints:
+    - "An equal vote per machine gives tokens in smaller groups more weight."
+    - ""
+    - "Slope vectors carry directions too. Lengths alone cannot reconstruct a direction."

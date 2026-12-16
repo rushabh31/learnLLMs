@@ -1,311 +1,166 @@
-/* Styles of the figures in published.ts. Scope every rule by [data-fig='aiayn-...']. */
-
-/* ---------- aiayn-relay ---------- */
-[data-fig='aiayn-relay'] .fig-side {
-  display: grid;
-  gap: 8px;
-  align-content: start;
+[data-fig^='aiayn-'] :is(.pub-note, .pub-key, .pub-ops) {
+  font-size: 13px;
+  line-height: 1.3;
 }
-[data-fig='aiayn-relay'] .stat {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+[data-fig^='aiayn-'] .pub-readout {
+  font: 600 13px/1.35 var(--mono);
+  margin-block: 4px;
 }
-[data-fig='aiayn-relay'] .chart .end {
-  font-size: 12px;
-  fill: var(--ink);
+[data-fig^='aiayn-'] .pub-readout span + span {
+  margin-inline-start: 10px;
 }
-[data-fig='aiayn-relay'] .look,
-[data-fig='aiayn-relay'] .solid {
+[data-fig^='aiayn-'] :is(.pub-link, .pub-guide, .pub-cos, .relay-route) {
   fill: none;
-  stroke: var(--ink3);
-  stroke-width: 1.5;
-  stroke-linecap: round;
+  stroke: var(--deep);
+  stroke-width: 2;
 }
-[data-fig='aiayn-relay'] .look {
-  stroke-dasharray: 4 4;
+[data-fig^='aiayn-'] :is(.pub-guide, .pub-cos) {
+  stroke-dasharray: 3 3;
+  stroke: var(--ink2);
+  stroke-width: 1.35;
 }
-[data-fig='aiayn-relay'] .mark {
+[data-fig^='aiayn-'] :is(.pub-hollow, .pub-picked, .pub-prior) {
   fill: var(--card);
   stroke: var(--ink2);
-  stroke-width: 1;
+  stroke-width: 1.4;
 }
-[data-fig='aiayn-relay'] .mark.passed {
-  fill: var(--line2);
+[data-fig^='aiayn-'] .pub-picked {
+  fill: var(--mark);
+  stroke: var(--ink);
 }
-[data-fig='aiayn-relay'] .token {
-  fill: var(--ink);
+[data-fig^='aiayn-'] .pub-prior {
+  stroke: var(--ink);
+  stroke-width: 2;
 }
-
-/* ---------- aiayn-stack ---------- */
-[data-fig='aiayn-stack'] .fig-side {
+[data-fig='aiayn-relay'] .relay-arc {
+  display: block;
+  width: 100%;
+  height: 48px;
+  fill: var(--deep);
+}
+[data-fig='aiayn-relay'] .pub-grid:not([hidden]) {
   display: grid;
-  gap: 6px;
-  align-content: start;
-}
-[data-fig='aiayn-stack'] .draw {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-}
-[data-fig='aiayn-stack'] .half {
-  display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(var(--parts), minmax(0, 1fr));
   justify-items: center;
-  width: 112px;
-  font-size: 12px;
-  line-height: 1.2;
-  color: var(--ink2);
-  white-space: nowrap;
+  gap: 0;
 }
-[data-fig='aiayn-stack'] .stk {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 3px;
-  width: 56px;
-  height: 87px;
+[data-fig='aiayn-relay'] .tok > .w {
+  min-width: 0;
+  font-size: clamp(12px, 4cqi, 16px);
+  padding-inline: 3px;
 }
-[data-fig='aiayn-stack'] .stk.none {
-  border: 1px dashed var(--ink3);
-  border-radius: 6px;
+[data-fig='aiayn-relay'] .relay-ruler {
+  width: 100%;
+  max-width: none;
+  height: 21px;
+  border-bottom: 1px solid var(--ink2);
 }
-[data-fig='aiayn-stack'] .card {
-  display: flex;
-  gap: 1px;
-  width: 44px;
-  height: 12px;
-  border-radius: 3px;
-  overflow: hidden;
-}
-[data-fig='aiayn-stack'] .card i {
-  flex: 1;
-  background: var(--c);
-}
-[data-fig='aiayn-stack'] .self {
-  --c: var(--q);
-}
-[data-fig='aiayn-stack'] .input {
-  --c: var(--k);
-}
-[data-fig='aiayn-stack'] .think {
-  --c: var(--how);
-}
-[data-fig='aiayn-stack'] .legend {
+[data-fig='aiayn-relay'] .pub-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 7px;
-  font-size: 13px;
-  line-height: 1.3;
-}
-[data-fig='aiayn-stack'] .legend span {
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
-  white-space: nowrap;
 }
-[data-fig='aiayn-stack'] .legend span::before {
-  content: '';
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--c);
-}
-[data-fig='aiayn-stack'] .sizes {
-  margin: 0;
-  padding: 0 10px;
-  background: var(--card);
-  border-radius: 12px;
-}
-[data-fig='aiayn-stack'] .sizes div {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  min-height: 24px;
-}
-[data-fig='aiayn-stack'] .sizes div + div {
-  border-top: 1px solid var(--line2);
-}
-[data-fig='aiayn-stack'] .sizes dt {
-  font-size: 13.5px;
-  line-height: 1.2;
-  color: var(--ink2);
-}
-[data-fig='aiayn-stack'] .sizes dd {
-  margin: 0;
-  font: 600 13.5px/1.2 var(--mono);
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-[data-fig='aiayn-stack'] .note:not(.legend) {
-  font-size: 13px;
-  line-height: 1.3;
-}
-
-/* ---------- aiayn-results ---------- */
-[data-fig='aiayn-results'] .fig-side {
+[data-fig='aiayn-stack'] .pub-ops:not([hidden]) {
   display: grid;
-  gap: 4px;
-  align-content: start;
+  gap: 3px;
+  padding: 6px 8px;
+  background: var(--card);
+  border-radius: 8px;
 }
-[data-fig='aiayn-results'] .note {
-  font-size: 13px;
-  line-height: 1.3;
-}
-[data-fig='aiayn-results'] .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
-}
-[data-fig='aiayn-results'] .legend > span {
-  white-space: nowrap;
-}
-[data-fig='aiayn-results'] .chart .hollow {
-  fill: none;
+[data-fig='aiayn-stack'] .stack-layer {
+  fill: var(--lav);
   stroke: var(--ink2);
-  stroke-width: 1.5;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
-[data-fig='aiayn-results'] .chart .ours {
-  fill: var(--ink);
+[data-fig='aiayn-stack'] .tower .ax {
+  stroke: var(--ink2);
+  vector-effect: non-scaling-stroke;
 }
-[data-fig='aiayn-results'] .chart .pow {
-  font-size: 0.75em;
-}
-[data-fig='aiayn-results'] .chart .name {
-  font-weight: 600;
-  fill: var(--ink);
-}
-
-/* ---------- aiayn-headcount ---------- */
-[data-fig='aiayn-headcount'] .share {
+[data-fig='aiayn-results'] .fig-body {
   display: grid;
   gap: 5px;
-  margin-top: 6px;
 }
-[data-fig='aiayn-headcount'] .strip {
+[data-fig='aiayn-results'] .pub-key:not([hidden]) {
+  margin-block: 3px;
+}
+[data-fig='aiayn-headcount'] .pub-stops {
   display: flex;
+  justify-content: space-between;
+  padding-inline: 7px;
+  margin-bottom: 6px;
+  font: 12px var(--mono);
+}
+[data-fig='aiayn-headcount'] .pub-split {
+  display: flex;
+  height: 20px;
   gap: 1px;
-  height: 18px;
 }
-[data-fig='aiayn-headcount'] .strip i {
+[data-fig='aiayn-headcount'] .pub-split i {
   flex: 1;
-  min-width: 0;
   background: var(--fill);
-  border-radius: 3px;
+  border-radius: 2px;
 }
-[data-fig='aiayn-headcount'] .note {
-  font-size: 13px;
-  line-height: 1.3;
-}
-[data-fig='aiayn-headcount'] .fig-side {
+[data-fig='aiayn-waves'] .pub-cells:not([hidden]) {
   display: grid;
-  gap: 4px;
-  align-content: start;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 1px;
+  min-height: 14px;
 }
-[data-fig='aiayn-headcount'] .chart .dot {
-  fill: var(--ink);
-  stroke: none;
+[data-fig='aiayn-waves'] .pub-cells i {
+  background: var(--card);
+  font-style: normal;
 }
-[data-fig='aiayn-headcount'] .chart .dot.chosen {
-  fill: var(--mark);
-  stroke: var(--ink);
-  stroke-width: 1.8;
+[data-fig='aiayn-waves'] .pub-cells .chosen {
+  background: var(--mark);
+  color: var(--on-mark);
 }
-
-/* ---------- aiayn-waves ---------- */
-[data-fig='aiayn-waves'] .fig-side {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-[data-fig='aiayn-waves'] .vrow {
-  grid-template-columns: auto auto;
-  justify-content: center;
-  margin-inline: 0;
-  padding-inline: 0;
-}
-[data-fig='aiayn-waves'] .vec {
-  --cw: 11px;
-}
-[data-fig='aiayn-waves'] .note {
-  font-size: 13px;
-  line-height: 1.3;
-}
-[data-fig='aiayn-waves'] .chart .wave {
-  fill: none;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-[data-fig='aiayn-waves'] .chart .w0 {
-  stroke: var(--ink);
-  stroke-width: 1.3;
-}
-[data-fig='aiayn-waves'] .chart .w1 {
-  stroke: var(--ink2);
-  stroke-width: 1.8;
-}
-[data-fig='aiayn-waves'] .chart .w2 {
-  stroke: var(--ink3);
-  stroke-width: 2.3;
-}
-[data-fig='aiayn-waves'] .chart .wn0 {
-  fill: var(--ink);
-}
-[data-fig='aiayn-waves'] .chart .wn2 {
-  fill: var(--ink3);
-}
-[data-fig='aiayn-waves'] .chart .at {
-  fill: var(--mark);
-}
-[data-fig='aiayn-waves'] .chart .hair {
-  stroke: var(--ink);
-  stroke-width: 1;
-}
-[data-fig='aiayn-waves'] .chart .dot {
-  fill: var(--card);
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-
-/* ---------- aiayn-abstract ---------- */
-[data-fig='aiayn-abstract'] .fig-side {
-  display: grid;
-  gap: 6px;
-  align-content: start;
+[data-fig='aiayn-abstract'] :is(.aq-q, .aq-plain, .fig-side > p) {
+  margin: 3px 0 0;
 }
 [data-fig='aiayn-abstract'] .aq-q {
-  font: 400 19px/1.6 var(--display);
+  font: 400 19px/1.4 var(--display);
 }
 [data-fig='aiayn-abstract'] .aq-plain {
-  font-size: 16.5px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.35;
 }
 [data-fig='aiayn-abstract'] .aq-term {
-  display: inline-block;
   min-height: 28px;
-  /* room for the highlight without a gap before the comma that follows a term */
-  padding: 0 3px;
-  margin: 0 -3px;
+  padding: 0 4px;
+  margin: 0 -4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 5px;
   background: none;
   font: inherit;
-  line-height: 28px;
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--deep);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
 }
-[data-fig='aiayn-abstract'] .aq-term.on {
+[data-fig='aiayn-abstract'] .aq-term[aria-pressed='true'] {
   background: var(--mark);
   color: var(--on-mark);
-  text-decoration-color: transparent;
+  text-decoration: none;
 }
-[data-fig='aiayn-abstract'] .note {
-  font-size: 13px;
-  line-height: 1.3;
+[data-fig='aiayn-abstract'] .on-mark {
+  fill: var(--on-mark);
+}
+
+[data-fig='aiayn-abstract'] .pad {
+  padding: 5px 8px;
+}
+[data-fig='aiayn-abstract'] .aq-q,
+[data-fig='aiayn-abstract'] .aq-plain {
+  font-size: 16px;
+  line-height: 1.35;
+}
+[data-fig='aiayn-abstract'] .fig-main,
+[data-fig='aiayn-results'] .fig-main,
+[data-fig='aiayn-stack'] .fig-main {
+  row-gap: 5px;
+}
+
+[data-fig='aiayn-relay'] .relay-ruler text {
+  font-size: 14px;
 }

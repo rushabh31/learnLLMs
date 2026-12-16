@@ -25,10 +25,17 @@ const ICON = {
 
 /** The three depths a page can be read at: the name on the pager button, and what it adds. */
 const DEPTHS = [
-  ['Idea', 'Plain words and things to touch.'],
-  ['Closer', 'Adds the gentle maths and how real models do it.'],
-  ['In full', 'Adds the real formulas, with our model’s own numbers.'],
+  ['Idea', 'See what changes, in plain words'],
+  ['Closer', 'Follow the steps and work through numbers'],
+  ['In full', 'Trace the maths and try a worked example'],
 ] as const;
+
+const depthButton = `<button class="pg-depth" type="button" popovertarget="depth" data-depth="1" aria-label="Depth: ${DEPTHS[0][0]}"><i aria-hidden="true"><b></b><b></b><b></b></i><span>${DEPTHS[0][0]}</span></button>`;
+const depthPopover = `<div id="depth" popover class="about depth-pop" role="dialog" aria-labelledby="depth-h">
+    <h2 id="depth-h">How far would you like to go?</h2>
+    <div class="depth-opts" role="radiogroup" aria-labelledby="depth-h">${DEPTHS.map(([name, what], k) => `<button type="button" role="radio" aria-checked="${!k}" data-depth="${k + 1}"><b>${name}</b><span>${what}</span></button>`).join('')}</div>
+    <p class="depth-note">Your choice is kept for every lesson and paper. You can change it at any step.</p>
+  </div>`;
 
 export const ROOT = '%root%';
 /** Where a lesson and a paper live, from the top of the site. */
@@ -129,7 +136,7 @@ export function renderCourse(course: Course): Rendered {
   /* ---------- blocks ---------- */
 
   const question = (q: Question, lessonId: string, b: string): string => `
-<div class="check" data-check="${lessonId}" data-answer="${q.answer - 1}" ${b}>
+<div class="check" data-check="${lessonId}" data-answer="${q.answer - 1}" data-hints="${esc(JSON.stringify(q.hints?.map(inline) ?? []))}" ${b}>
   <p class="ck">Check yourself</p>
   <p class="cq">${inline(q.question)}</p>
   <div class="co">${q.options.map((o) => `<button type="button">${inline(o)}</button>`).join('')}</div>
@@ -169,11 +176,16 @@ export function renderCourse(course: Course): Rendered {
           completes: x.quiz.completes ?? lesson?.id ?? '',
           goodFrom: x.quiz.good_from,
           results: Object.fromEntries(Object.entries(x.quiz.results).map(([k, v]) => [k, inline(v)])),
+          topics: x.quiz.topics?.map((id) => {
+            const l = lessonOf(id);
+            return l ? { title: l.title, href: ROOT + lessonPath(id) } : null;
+          }),
           questions: x.quiz.questions.map((q) => ({
             q: inline(q.question),
             o: q.options.map(inline),
             a: q.answer - 1,
             why: inline(q.why),
+            hints: q.hints?.map(inline),
           })),
         };
         return `<div class="check quiz" data-quiz="${esc(JSON.stringify(data))}" ${b}></div>`;
@@ -243,11 +255,20 @@ export function renderCourse(course: Course): Rendered {
       d.cls.includes('paper') && !!before && s.kind + s.label !== before.kind + before.label;
     const html = d.steps
       .map((s, k) => {
+        const concept = s.kind === 'intro' ? d.lesson?.concept : undefined;
         const text = inside(s);
         return `
     <section class="step${k ? '' : ' on'}" tabindex="-1" data-step="${k + 1}" data-kind="${s.kind}" data-level="${s.level}"${starts(s, d.steps[k - 1]) ? ' data-group' : ''}${s.optional ? ' data-optional' : ''}${s.deep ? ' data-deep' : ''}${s.fig?.wide ? ' data-wide' : ''}>
       ${text.trim() ? `<div class="step-text">${text}</div>` : ''}
       ${s.fig ? `<div class="step-fig">${block(s.fig, d.lesson, b())}</div>` : ''}
+      ${
+        concept
+          ? `<div class="step-fig">
+        <div data-concept-visual="${esc(JSON.stringify(concept))}"></div>
+        <noscript><p><b>How it works · Illustration</b></p><p>${esc(concept.prediction)}</p><p>${esc(concept.frames[2].caption)}</p></noscript>
+      </div>`
+          : ''
+      }
     </section>`;
       })
       .join('');
@@ -260,16 +281,13 @@ export function renderCourse(course: Course): Rendered {
   </div>
   <nav class="pager" aria-label="Steps of this page">
     <a class="pg-back btn ghost" href="${d.prev}" aria-label="Back">${ICON.back}<span>Back</span></a>
-    <button class="pg-depth" type="button" popovertarget="depth" data-depth="1" aria-label="Depth: ${DEPTHS[0][0]}"><i aria-hidden="true"><b></b><b></b><b></b></i><span>${DEPTHS[0][0]}</span></button>
+    ${depthButton}
     <span class="pg-pos" aria-hidden="true" style="--n:${main.length};--p:${parts}">${marks.join('')}</span>
+    <span class="pg-count" aria-hidden="true">1/${main.length}</span>
     <span class="pg-n" aria-live="polite">Step 1 of ${main.length}</span>
     <a class="pg-next btn go" href="${d.steps.length > 1 ? '#2' : d.next}">Continue</a>
   </nav>
-  <div id="depth" popover class="about depth-pop" role="dialog" aria-labelledby="depth-h">
-    <h2 id="depth-h">How deep do you want to go?</h2>
-    <div class="depth-opts" role="radiogroup" aria-labelledby="depth-h">${DEPTHS.map(([name, what], k) => `<button type="button" role="radio" aria-checked="${!k}" data-depth="${k + 1}"><b>${name}</b><span>${what}</span></button>`).join('')}</div>
-    <p class="depth-note">Your choice is kept for every lesson and paper. You can change it at any step.</p>
-  </div>
+  ${depthPopover}
   <noscript><p class="noscript-next"><a href="${d.next}">${esc(d.nextLabel)}</a></p></noscript>${d.extra ?? ''}
 </section>`;
   };
@@ -369,6 +387,14 @@ export function renderCourse(course: Course): Rendered {
     <div class="step-text">
       <h1>${inline(page.heading)}</h1>
       <p class="lead" ${b()}>${inline(page.lead)}</p>
+      <div class="papers-controls">
+        ${depthButton}
+        <div class="paper-relay" role="img" aria-label="Attention links the blank to words in the sentence">
+          <span>cat</span><span>sat</span>
+          <svg viewBox="0 0 72 32" aria-hidden="true"><path d="M1 4C35 4 39 16 71 16M1 28C35 28 39 16 71 16"/></svg>
+          <span>___</span>
+        </div>
+      </div>
     </div>
     <div class="shelf">
       <div class="plist">${papers
@@ -392,6 +418,7 @@ export function renderCourse(course: Course): Rendered {
       }
     </div>
   </div></div>
+  ${depthPopover}
 </section>`;
   };
 
@@ -434,17 +461,19 @@ ${tracks.map((t, k) => `<div class="toc-track" id="toc-${k}" role="tabpanel" ari
       <p class="hero-lede" data-b="home-1">${inline(home.lead)}</p>
       <div class="cta-row">
         <a class="btn go big-btn" id="cta" href="${ROOT}${lessons[0] ? lessonPath(lessons[0].id) : ''}" data-start="${esc(home.start_label)}"${papersPage ? ` data-after="${esc(papersPage.title)}"` : ''}>${esc(home.start_label)}</a>
-        <button class="lk" type="button" data-open-toc>All ${lessons.length} lessons</button>
+        <button class="lk" type="button" data-open-toc>Lessons</button>
         <button class="lk" type="button" popovertarget="about">About</button>
+        ${depthButton}
       </div>
     </div>
     <div class="step-fig">
       <div class="demo">
-        <div class="demo-h"><span class="live">${inline(home.demo.label)}</span></div>
+        <div class="demo-h"><span class="live">${inline(home.demo.label)}</span><span>Tap a word to change it</span></div>
         <div data-fig="${home.demo.visual}" data-src="${course.visuals[home.demo.visual]}"></div>
       </div>
     </div>
   </div></div>
+  ${depthPopover}
   <div id="about" popover class="about">
     <h2>About this course</h2>
     ${home.about ? paragraphs(home.about) : ''}

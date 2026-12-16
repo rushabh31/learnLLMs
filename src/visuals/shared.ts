@@ -53,7 +53,7 @@ export function embMax(): number {
 /** The sentence with a swappable animal and verb, plus live bars. Shared by the start page and lesson 1. */
 export function swapper(
   body: HTMLElement,
-  onChange?: (w: string[], top: LM.TopItem) => void,
+  onChange?: (w: string[], top: LM.TopItem, before?: number, changed?: readonly [string, string]) => void,
   o: { cls?: string; /** where the bars go; default: under the sentence */ side?: HTMLElement } = {},
 ): void {
   const M = model();
@@ -64,7 +64,8 @@ export function swapper(
   body.appendChild(tk);
   (o.side ?? body).appendChild(bx);
   const bars = UI.bars(bx, { lw: '4.2em' });
-  const draw = (): void => {
+  let prev: ArrayLike<number> | undefined;
+  const draw = (at?: number, old?: string): void => {
     const w = words(SUBJ[si], VERB[vi]);
     set(
       tk,
@@ -76,15 +77,21 @@ export function swapper(
         on: (i) => {
           if (i === 1) si = (si + 1) % SUBJ.length;
           else vi = (vi + 1) % VERB.length;
-          draw();
+          draw(i, w[i]);
         },
       }),
     );
     const p = M.next(w),
       top = LM.top(p, 1)[0];
     const items: BarItem[] = UI.topItems(p, 5, top.w);
-    bars.set(items);
-    onChange?.(w, top);
+    bars.set(items.map((item) => ({ ...item, mark: prev?.[LM.id[item.t]] })));
+    if (at != null) {
+      const token = tk.querySelectorAll<HTMLElement>('.tok')[at];
+      token.focus({ preventScroll: true });
+      UI.trace(token);
+    }
+    onChange?.(w, top, prev?.[LM.id[top.w]], at == null || old == null ? undefined : [old, w[at]]);
+    prev = p;
   };
   draw();
 }

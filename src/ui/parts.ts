@@ -20,14 +20,20 @@ export interface FigOptions {
   wide?: boolean;
 }
 
+export interface DepthCopy {
+  idea: string;
+  closer: string;
+  full: string;
+}
+
 export interface Fig {
   el: HTMLElement;
   /** put the controls here */
   body: HTMLElement;
   /** the result area: beside the controls on landscape panes, below them otherwise; takes no room while empty */
   side: HTMLElement;
-  /** set the line that says what just happened (trusted HTML) */
-  say(html?: string): void;
+  /** Set a common or depth-specific result (trusted HTML). */
+  say(copy?: string | DepthCopy): void;
 }
 
 /** A work bench: a short instruction on top, the thing to play with, and a line that says what just happened. */
@@ -51,20 +57,22 @@ export function fig(host: HTMLElement, o: FigOptions = {}): Fig {
           : null;
   const main = h('div.fig-main', o.cols ? { style: { '--fig-cols': o.cols } } : null, body, side, sayEl);
   set(host, h('div.fig-top', h('div.fig-do', o.do ?? ''), tag), main);
-  let said = '',
-    saidAt = -Infinity;
+  let copy: string | DepthCopy = '';
+  const paint = (): void => {
+    const level = document.documentElement.dataset.depth;
+    const html = typeof copy === 'string' ? copy : level === '3' ? copy.full : level === '2' ? copy.closer : copy.idea;
+    if (sayEl.dataset.copy === html) return;
+    sayEl.dataset.copy = html;
+    sayEl.innerHTML = html;
+  };
+  sayEl.addEventListener('learn-depth', paint);
   return {
     el: host,
     body,
     side,
-    say: (html = '') => {
-      if (html === said) return;
-      sayEl.innerHTML = html;
-      // not on the first sentence (nothing happened yet), and not while the text is streaming (training, dragging)
-      const now = performance.now();
-      if (said && html && now - saidAt > 400) pulse(sayEl);
-      said = html;
-      saidAt = now;
+    say(next = '') {
+      copy = next;
+      paint();
     },
   };
 }
@@ -84,6 +92,67 @@ export function panels(items: readonly (readonly [label: string, el: HTMLElement
     ),
     els,
   );
+}
+
+/** Synchronise optional diagram labels with the reading depth. */
+const depthLabels = '.depth-closer, .depth-full, .depth-before-full';
+
+if (typeof document !== 'undefined') {
+  const root = document.documentElement;
+  const sync = (node: Element): void => {
+    const depth = Number(root.dataset.depth ?? 1);
+    const update = (label: Element): void => {
+      const hidden = label.classList.contains('depth-before-full') ? depth >= 3 : depth < (label.classList.contains('depth-full') ? 3 : 2);
+      label.toggleAttribute('hidden', hidden);
+    };
+    if (node.matches(depthLabels)) update(node);
+    node.querySelectorAll(depthLabels).forEach(update);
+  };
+
+  new MutationObserver((records) => {
+    if (records.some((record) => record.type === 'attributes')) {
+      sync(root);
+      return;
+    }
+    for (const record of records) {
+      record.addedNodes.forEach((node) => {
+        if (node instanceof Element) sync(node);
+      });
+    }
+  }).observe(root, { attributeFilter: ['data-depth'], childList: true, subtree: true });
+  sync(root);
+}
+
+// Dispatch to currently mounted captions so removed figures do not retain event listeners.
+globalThis.window?.addEventListener('learn-depth', () => {
+  document.querySelectorAll('.fig-say').forEach((caption) => caption.dispatchEvent(new Event('learn-depth')));
+});
+
+const traces = new WeakMap<Element, Animation>();
+
+/** Draw an SVG connection or briefly highlight the result of an action. */
+export function trace(el: Element): void {
+  const scope = el.closest('.fig') ?? el;
+  traces.get(scope)?.cancel();
+  if (!motion() || !active(el) || !el.animate) return;
+  const length = el instanceof SVGGeometryElement ? Number(el.getAttribute('pathLength')) || el.getTotalLength() : 0;
+  const frames =
+    length > 0
+      ? [{ strokeDasharray: `${length}px ${length}px`, strokeDashoffset: length }, { strokeDashoffset: 0 }]
+      : [{ outline: '2px solid var(--deep)' }, { outline: '2px solid transparent' }];
+  const animation = el.animate(frames, { duration: 320, easing: 'ease-out' });
+  traces.set(scope, animation);
+  const visibility = loop(el, () => animation.playState === 'running');
+  visibility.stopped = () => animation.cancel();
+}
+
+/** Replace a diagram's contents, retaining focus on the same keyed control. */
+export function setFigure<E extends Element>(el: E, ...children: Child[]): E {
+  const selected = document.activeElement;
+  const key = selected && el.contains(selected) ? selected.getAttribute('data-focus-key') : null;
+  set(el, ...children);
+  if (key) el.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  return el;
 }
 
 /* ---------- tokens ---------- */
@@ -121,7 +190,15 @@ export function toks(words: readonly string[], o: ToksOptions = {}): HTMLDivElem
     const swap = !!o.swap?.includes(i);
     const e = h(
       (tap ? 'button' : 'span') + '.tok.k-' + kind,
-      tap ? { type: 'button', onclick: () => o.on?.(i, w), 'aria-label': (swap ? 'Change the word ' : '') + w } : null,
+      tap
+        ? {
+            type: 'button',
+            onclick: () => o.on?.(i, w),
+            'aria-label': (swap ? 'Change the word ' : '') + w,
+            'data-focus-key': 'token-' + i,
+            'aria-pressed': !swap && o.sel !== undefined ? String(o.sel === i) : null,
+          }
+        : null,
       h('span.w', w),
       o.sub ? h('span.s', o.sub[i] ?? '') : null,
     );
@@ -207,6 +284,10 @@ export function bars(host: HTMLElement, o: { lw?: string; max?: number } = {}): 
           r.now = r.to = null;
           return;
         }
+        if (r.t.textContent !== it.t) {
+          r.now = null;
+          r.i.style.transition = 'none';
+        } else r.i.style.removeProperty('transition');
         r.t.textContent = it.t;
         r.to = it.v == null ? it.p : null;
         if (r.to != null && r.now != null && pct(r.now) !== pct(r.to)) moving.push({ r, from: r.now, to: r.to });
@@ -223,7 +304,13 @@ export function bars(host: HTMLElement, o: { lw?: string; max?: number } = {}): 
           r.cls = cls;
         }
         r.u.hidden = it.mark == null;
-        if (it.mark != null) r.u.style.left = clamp((it.mark / max) * 100, 0, 100).toFixed(1) + '%';
+        if (it.mark != null) {
+          const value = clamp((it.p / max) * 100, 0, 100);
+          const ref = clamp((it.mark / max) * 100, 0, 100);
+          r.u.style.left = ref.toFixed(1) + '%';
+          r.u.parentElement?.style.setProperty('--delta-start', Math.min(value, ref).toFixed(1) + '%');
+          r.u.parentElement?.style.setProperty('--delta-end', (100 - Math.max(value, ref)).toFixed(1) + '%');
+        }
       });
       if (moving.length)
         count = tween(box, 300, (x) =>

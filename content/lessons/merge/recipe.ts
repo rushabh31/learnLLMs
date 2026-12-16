@@ -19,6 +19,7 @@ export interface Job {
   /** which of the two is training now */
   readonly which: 0 | 1;
   readonly done: boolean;
+  readonly nudges: number;
   /** train for up to `n` nudges */
   work(n: number): void;
 }
@@ -38,6 +39,9 @@ export function job(): Job {
     models,
     get which() {
       return n < RECIPE.steps ? 0 : 1;
+    },
+    get nudges() {
+      return n;
     },
     get done() {
       return n === total;

@@ -1,0 +1,23 @@
+kind: pipeline
+prediction: Can two people count cat stories at separate tables and get your same total?
+frames:
+  - label: Share the work
+    tiles:
+      - cat stories
+    caption: One batch contains contributions from two groups with equal token counts.
+  - label: Measure two slopes
+    tiles:
+      - machine A 2
+      - machine B 4
+    caption: Each machine computes the mean slope of its half.
+  - label: Combine the averages
+    tiles:
+      - A
+      - B
+      - mean 3
+    caption: Average the two means because both groups contain the same number of tokens.
+trace:
+  words: g means batch mean slope
+  substitution: "g = (2 + "
+  changed: "4"
+  result: ) ÷ 2 = 3

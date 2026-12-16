@@ -1,0 +1,22 @@
+kind: branch
+prediction: Would you trust made-up cat questions more if you could check every answer?
+frames:
+  - label: Make examples
+    tiles:
+      - 2 + 3
+      - 1 + 2
+    caption: A model writes two practice questions and proposes answers.
+  - label: Check the answers
+    tiles:
+      - 5 passes
+      - 4 fails
+    caption: The arithmetic rule accepts only the first answer.
+  - label: Keep the useful pair
+    tiles:
+      - 2 + 3 → 5
+    caption: Save the checked pair for the training set.
+trace:
+  words: k means fraction kept
+  substitution: "k = "
+  changed: "1"
+  result: " ÷ 2 = 50%"

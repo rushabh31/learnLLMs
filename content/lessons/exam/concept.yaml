@@ -1,0 +1,25 @@
+kind: branch
+prediction: If you saw one question yesterday, should it count as a test of something new?
+frames:
+  - label: Set four questions
+    tiles:
+      - A
+      - B
+      - C
+      - D
+    caption: The exam starts with four questions.
+  - label: Check overlap
+    tiles:
+      - A seen
+      - B–D fresh
+    caption: One question appears in the training data.
+  - label: Grade the fresh set
+    tiles:
+      - 2 right
+      - 1 wrong
+    caption: Two of three clean questions are correct.
+trace:
+  words: a means accuracy on clean questions
+  substitution: "a = 2 ÷ "
+  changed: "3"
+  result: " ≈ 66.7%"

@@ -4,12 +4,11 @@
 title: Fine-tuning
 subtitle: Making a specialist
 heading: "Fine-tuning: a specialist from a generalist"
-lead: Pretraining is expensive, so it is done once. To make the model good at something particular, you keep
-  training it, gently, on a small set of focused examples. That is **fine-tuning**. Let us send our cat to
-  sea.
+lead: Fine-tuning reuses a pretrained starting point. Train it on a focused set of examples to teach
+  a new task or style. Let us send our cat to sea.
 focus: fine-tune
 body:
-  - text: We have 52 new sentences about life on a ship, with new words like *deck*, *mast* and *parrot*. There
+  - text: We have 52 new sentences about life on a ship, using words like *deck*, *mast* and *parrot*, which already have vocabulary slots. There
       are three ways to teach them to our pretrained model. Try each one.
   - visual: { name: ft, wide: true }
   - heading: Why can a plug-in be so small?
@@ -87,4 +86,8 @@ check:
     - Mix some of the old stories into the fine-tuning set
     - Add more tokens to the dictionary
   answer: 2
-  why: If the old examples keep showing up during training, the nudges that would erase them get cancelled out.
+  why: "Mixing the old stories gives the model practice on both tasks and can reduce forgetting."
+  hints:
+    - "Sampling changes how you pick a token. Think about what the model practises."
+    - ""
+    - "Both tasks can already use words in the same vocabulary."

@@ -124,3 +124,122 @@
   grid-template-columns: var(--lw) 1fr 3.9em;
   gap: 6px;
 }
+
+.par-shares {
+  display: flex;
+  gap: 4px;
+}
+.par-share {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  border-block-end: 1px solid var(--deep);
+  padding-block: 4px;
+}
+.par-share i {
+  flex: 1;
+  min-width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--fill);
+}
+.par-update {
+  text-align: center;
+  font: 500 14px var(--mono);
+  padding-top: 7px;
+}
+[data-fig='par-split'] .wire.fork::after {
+  content: 'Joined';
+  font-size: 12px;
+}
+.par-memory-strip {
+  display: flex;
+  border: 1px dashed var(--ink3);
+  background: var(--card);
+  border-radius: 10px;
+  overflow: hidden;
+  height: 26px;
+}
+.par-memory-strip i:nth-child(1) {
+  background: var(--deep);
+}
+.par-memory-strip i:nth-child(2) {
+  background: var(--fill);
+}
+.par-memory-strip i:nth-child(3) {
+  background: var(--lav);
+}
+.par-memory-key,
+.par-replay {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.par-replay span {
+  background: var(--card);
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.par-replay small {
+  width: 100%;
+  visibility: hidden;
+  text-align: center;
+}
+.par-replay.replay .mid {
+  background: transparent;
+  border-style: dashed;
+}
+.par-replay.replay small {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .par-memory-strip i {
+    transition: width 300ms;
+  }
+}
+
+.par-replay small,
+.par-replay.replay small {
+  visibility: visible;
+  font-size: 12px;
+}
+.par-replay span + span::before {
+  content: '→ ';
+}
+
+.scientist-value {
+  font: 500 12px/1.2 var(--mono);
+  color: var(--ink2);
+}
+.par-share {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0;
+  justify-content: center;
+}
+.par-share .par-marks {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+}
+.par-share .par-count {
+  font: 500 11px/1.1 var(--mono);
+}
+
+@media (max-width: 340px) and (max-height: 600px) {
+  .fig[data-fig='par-memory'] .stack {
+    gap: 5px;
+  }
+  .fig[data-fig='par-memory'] .stat {
+    margin-top: 4px;
+  }
+  .fig[data-fig='par-memory'] .fig-main {
+    gap: 3px;
+  }
+  .fig[data-fig='par-memory'] .fig-say {
+    padding-block: 4px;
+  }
+}

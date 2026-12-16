@@ -54,6 +54,8 @@ export async function open(page: Page, hash: string): Promise<void> {
   const [path, step] = url(hash).split('#');
   if (new URL(page.url()).pathname === path) await page.evaluate((n) => (location.hash = n), step ?? '1');
   else await page.goto(url(hash));
+  const welcome = page.locator('#depth-welcome[open]');
+  if (await welcome.isVisible()) await welcome.locator('[data-depth="1"]').click();
   const id = hash.split('/')[0];
   const n = hash.split('/')[1];
   await page.locator(n ? `#${id}.on .step.on[data-step="${n}"]` : `#${id}.on`).waitFor();

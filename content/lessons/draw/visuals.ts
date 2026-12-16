@@ -6,8 +6,6 @@ import { defineVisuals } from '@/visuals/define';
 import './figures.css';
 import * as D from './recipe';
 
-const b = (x: string | number): string => '<b>' + x + '</b>';
-
 /** A square of 256 dots. A dot's value runs from paper (−1) to full ink (+1). */
 function grid(): { el: SVGSVGElement; set(x: readonly number[], label: string): void } {
   const cells = Array.from({ length: D.N }, (_, i) =>
@@ -28,7 +26,7 @@ export default defineVisuals({
   'draw-noise': (host) => {
     const f = UI.fig(host, { do: 'Add noise until the cat is gone', tag: 'Real maths', say: 'right' });
     const g = grid();
-    const st = h('div.stat');
+    const st = h('div.draw-chance');
     let seed: number = D.SEED;
     let eps = D.noise(seed);
 
@@ -38,39 +36,34 @@ export default defineVisuals({
       const x = D.mix(D.CAT, eps, a, share);
       const n = D.right(x, D.CAT);
       g.set(x, `256 dots: the cat with ${sl.value}% noise. ${n} dots are still on the right side.`);
-      set(st, h('div', h('b', pct(a)), h('span', 'picture left')), h('div', h('b', n), h('span', 'of 256 dots still on the right side')));
-      f.say(
-        sl.value === 0
-          ? 'The cat, 256 dots, no noise.'
-          : sl.value < 30
-            ? `A little noise. ${b(n)} of 256 dots are still on the right side, ink where the cat has ink and paper where it has paper.`
-            : sl.value <= 70
-              ? `${b(n)} of 256 dots are still on the right side. Can you still see it?`
-              : sl.value < 100
-                ? `Only ${b(n)} of 256 are right, where chance alone would give about 128. You might still find the ears if you knew to look.`
-                : 'Pure noise. Nothing of the cat is left: a square with no picture in it looks exactly like this. Remember it. We will start from here.',
+      set(
+        st,
+        h('b', n + ' / 256 match'),
+        h('meter', { min: 0, max: 256, value: n, 'aria-label': 'Dots matching the original' }),
+        h('small', { cls: 'depth-closer' }, '↑ Chance: 128'),
       );
+      reroll.disabled = share === 0;
+      f.say({
+        idea:
+          share === 0
+            ? 'The original cat is made of 256 ink and paper dots.'
+            : 'Each dot blends its own noise value, held fixed until New noise.',
+        closer: `${n} of 256 dots still agree with the cat. Random signs would average 128.`,
+        full: `Top-left dot: ${a.toFixed(2)} × (−1) + ${share.toFixed(2)} × ${eps[0].toFixed(2)} = ${x[0].toFixed(2)} before display clipping.`,
+      });
     };
 
+    const reroll = UI.btn(
+      'New noise',
+      () => {
+        eps = D.noise(++seed);
+        draw();
+        UI.trace(g.el);
+      },
+      'ghost sm',
+    );
     const sl = UI.slider({ label: 'Noise', min: 0, max: 100, step: 10, value: 0, fmt: (v) => v + '%', on: draw });
-    UI.add(f.body, [
-      h(
-        'div.stack',
-        g.el,
-        sl.el,
-        h(
-          'div.row',
-          UI.btn(
-            'New noise',
-            () => {
-              eps = D.noise(++seed);
-              draw();
-            },
-            'ghost sm',
-          ),
-        ),
-      ),
-    ]);
+    UI.add(f.body, [h('div.stack', g.el, sl.el, reroll)]);
     f.side.appendChild(st);
     draw();
   },
@@ -78,10 +71,13 @@ export default defineVisuals({
   /* Start from pure noise and clean it, one step per press. */
   'draw-clean': (host) => {
     const f = UI.fig(host, { do: 'Clean the noise one step at a time', tag: 'Real maths', say: 'right' });
+    const coefficient = h('span.scientist-value', { cls: 'depth-full' });
     const noisy = grid();
     const clean = grid();
-    const barBox = h('div');
-    const bars = UI.bars(barBox, { lw: '2.6em' });
+    const barBox = h('div.draw-odds');
+    const odds = h('div.draw-odds-track', h('i'));
+    const oddsLabel = h('div.draw-odds-label');
+    set(barBox, oddsLabel, odds);
     const marks = Array.from({ length: D.STEPS }, () => h('i'));
     const pips = h('div.pips', { 'aria-hidden': 'true' }, marks);
     let seed: number = D.SEED;
@@ -94,47 +90,39 @@ export default defineVisuals({
       const to = frames[at];
       const lead = to.w[0] >= to.w[1] ? 'a cat' : 'a boat';
       fade?.stop();
-      fade = UI.tween(host, 200, (t) => {
+      fade = UI.tween(host, 300, (t) => {
         const blend = (p: number[], q: number[]): number[] => p.map((v, i) => v + (q[i] - v) * t);
         noisy.set(blend(from.x, to.x), `The noisy square after ${at} of ${D.STEPS} steps`);
         clean.set(blend(from.guess, to.guess), `The model’s guess after ${at} of ${D.STEPS} steps, closest to ${lead}`);
       });
-      bars.set([
-        { t: 'cat', p: to.w[0], cls: at > 0 && to.w[0] > to.w[1] ? 'hot' : '' },
-        { t: 'boat', p: to.w[1], cls: at > 0 && to.w[1] > to.w[0] ? 'hot' : '' },
-      ]);
+      odds.style.setProperty('--split', 100 * to.w[0] + '%');
+      set(
+        oddsLabel,
+        h('b', 'Cat', h('span', { cls: 'depth-closer' }, ' ' + pct(to.w[0]))),
+        h('b', 'Boat', h('span', { cls: 'depth-closer' }, ' ' + pct(to.w[1]))),
+      );
+      coefficient.textContent = at === D.STEPS ? 'Picture coefficient · 1' : `Next a · ${D.STAGES[at + 1]}`;
       marks.forEach((m, i) => m.classList.toggle('on', i < at));
       go.disabled = at === D.STEPS;
       say();
     };
 
     const say = (): void => {
-      const w = frames[at].w;
-      const top = w[0] >= w[1] ? 'cat' : 'boat';
-      const share = pct(Math.max(...w));
-      if (at === D.STEPS) {
-        const end = D.became(frames[at].x);
-        f.say(
-          seed === D.SEED && prompt === 'none'
-            ? `A clean cat, every one of 256 dots right. No picture was copied in: it grew out of the noise. Press ${b('New noise')}: other noise, perhaps another picture.`
-            : `This noise became a ${b(end)}. Same model, same steps. The starting noise is the dice.`,
-        );
-      } else if (prompt !== 'none') {
-        const cats = D.catsOf(prompt);
-        const n = prompt === 'cat' ? cats : D.RUNS - cats;
-        const none = prompt === 'cat' ? D.catsOf('none') : D.RUNS - D.catsOf('none');
-        f.say(
-          `The prompt “a ${prompt}” is a head start. Of ${D.RUNS} different noises, ${b(n)} become ${prompt}s with it, and ${b(none)} with no prompt. Step ${at} of ${D.STEPS}: ${top} ${b(share)}.`,
-        );
-      } else if (at === 0) {
-        f.say(`Pure noise. The model’s guess is a blur: ${b(pct(w[0]))} cat and ${b(pct(w[1]))} boat. It has nothing to go on.`);
-      } else if (Math.max(...w) < 0.9) {
-        f.say(`After ${b(at)} ${at === 1 ? 'step' : 'steps'}: ${top} ${b(share)}. The guess is still a mix, leaning a little.`);
-      } else {
-        f.say(
-          `After ${b(at)} steps it has tipped: ${b(share)} ${top}. Tiny accidents in the starting noise leaned it this way, and each step makes the lean stronger.`,
-        );
-      }
+      const [cat, boat] = frames[at].w;
+      const winner = cat >= boat ? 'cat' : 'boat';
+      const prior = D.PRIORS[prompt];
+      const priorWins = prompt === 'cat' ? D.catsOf(prompt) : D.RUNS - D.catsOf(prompt);
+      f.say({
+        idea:
+          at === D.STEPS
+            ? `This noise became a ${D.became(frames[at].x)}.`
+            : `Step ${at} of ${D.STEPS}. The clean guess blends two stored templates.`,
+        closer:
+          prompt === 'none'
+            ? `This guess leans ${winner} (${pct(Math.max(cat, boat))}).`
+            : `Across ${D.RUNS} seeds, ${priorWins} finished closest to a ${prompt} with this prompt.`,
+        full: `Cat/boat prior: ${pct(prior[0])} / ${pct(prior[1])}. ${at < D.STEPS ? `Next mix raises the picture coefficient from ${D.STAGES[at]} to ${D.STAGES[at + 1]}.` : 'Final picture coefficient: 1. The noise term is zero.'}`,
+      });
     };
 
     const restart = (): void => {
@@ -146,7 +134,10 @@ export default defineVisuals({
     const go = UI.btn(
       'Clean one step',
       () => {
-        if (at < D.STEPS) paint(frames[at++]);
+        if (at < D.STEPS) {
+          paint(frames[at++]);
+          UI.trace(noisy.el);
+        }
       },
       'go sm',
     );
@@ -154,11 +145,7 @@ export default defineVisuals({
     UI.add(f.body, [
       h(
         'div.stack',
-        h(
-          'div.two',
-          h('figure', noisy.el, h('figcaption', 'the noisy square')),
-          h('figure', clean.el, h('figcaption', 'the model’s guess')),
-        ),
+        h('div.two', h('figure', noisy.el, h('figcaption', 'Current square')), h('figure', clean.el, h('figcaption', 'Clean guess'))),
         pips,
         h(
           'div.row',
@@ -187,7 +174,7 @@ export default defineVisuals({
         ),
       ),
     ]);
-    f.side.appendChild(barBox);
+    UI.add(f.side, [barBox, coefficient]);
     paint(frames[0]);
   },
 
@@ -196,9 +183,13 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Slide the picture share and watch it make up its mind', tag: 'Real maths', say: 'right' });
     const g = grid();
     const eps = D.noise(D.SEED);
-    const left = h('div.stat');
-    const barBox = h('div');
-    const bars = UI.bars(barBox, { lw: '2.6em' });
+    const cat = grid();
+    const boat = grid();
+    cat.set(D.CAT, 'Cat template');
+    boat.set(D.BOAT, 'Boat template');
+    const left = h('div.draw-templates');
+    const strip = h('div.draw-odds-track', h('i'));
+    const ratio = h('b.scientist-value', { cls: 'depth-full' });
 
     const draw = (i: number): void => {
       const a = D.SHARES[i];
@@ -208,19 +199,16 @@ export default defineVisuals({
       g.set(x, `A noisy cat with a picture share of ${a}`);
       set(
         left,
-        h('div', h('b', d[0].toFixed(1)), h('span', 'leftover if it is the cat')),
-        h('div', h('b', d[1].toFixed(1)), h('span', 'leftover if it is the boat')),
+        h('div', cat.el, h('b', 'Cat', h('span', { cls: 'depth-closer' }, ` · d ${d[0].toFixed(1)}`))),
+        h('div', boat.el, h('b', 'Boat', h('span', { cls: 'depth-closer' }, ` · d ${d[1].toFixed(1)}`))),
       );
-      bars.set([
-        { t: 'cat', p: w[0], cls: w[0] > w[1] ? 'hot' : '' },
-        { t: 'boat', p: w[1], cls: w[1] > w[0] ? 'hot' : '' },
-      ]);
-      const gap = Math.abs(d[1] - d[0]).toFixed(1);
-      f.say(
-        Math.max(...w) < 0.9
-          ? `At a = ${b(a)} the two leftovers differ by ${b(gap)}. Too close to call: cat ${b(pct(w[0]))}.`
-          : `At a = ${b(a)} they differ by ${b(gap)}. The softmax turns that into ${b(pct(w[0]))} cat.`,
-      );
+      ratio.textContent = `Boat / cat · ${Math.exp(d[0] - d[1]).toPrecision(2)}`;
+      strip.style.setProperty('--split', 100 * w[0] + '%');
+      f.say({
+        idea: `The cat template gets ${pct(w[0])} of the guess.`,
+        closer: `The distances differ by ${Math.abs(d[1] - d[0]).toFixed(1)}. The smaller distance gets more weight.`,
+        full: `At a = ${a}, boat/cat weight = exp(${(d[0] - d[1]).toFixed(2)}) = ${Math.exp(d[0] - d[1]).toPrecision(3)} with equal priors.`,
+      });
     };
 
     const sl = UI.slider({
@@ -233,7 +221,7 @@ export default defineVisuals({
       on: draw,
     });
     UI.add(f.body, [h('div.stack', g.el, sl.el)]);
-    f.side.appendChild(h('div.stack', left, barBox));
+    f.side.appendChild(h('div.stack', left, strip, ratio));
     draw(0);
   },
 });

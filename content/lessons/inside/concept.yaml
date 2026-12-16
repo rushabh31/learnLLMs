@@ -1,0 +1,24 @@
+kind: lookup
+prediction: What happens when two helpers add their clues to the same note about cat?
+frames:
+  - label: Read a cell
+    tiles:
+      - start 2
+    caption: Follow one cell of the cat vector through a block.
+  - label: Add context
+    tiles:
+      - "2"
+      - "+3"
+      - "5"
+    caption: Attention adds a context update of 3.
+  - label: Add a second update
+    tiles:
+      - "5"
+      - "+1"
+      - "6"
+    caption: The next part reads the new 5 and adds 1.
+trace:
+  words: x is the cell and u is the second update
+  substitution: "x + u = 5 + "
+  changed: "1"
+  result: " = 6"

@@ -26,8 +26,10 @@ export default defineVisuals({
     let loop: Loop | null = null;
     const tally = new Map<number, { held: number; mat: number }>();
     const cols = [...COLS, 'other'].map((w) => h('div', h('b'), h('span', h('i')), h('small', w)));
+    const winner = h('div.search-winner');
     const box = h('div.cols6', { role: 'img' }, cols);
-    const st = h('div.stat');
+    const st = h('div.stat', { cls: 'depth-closer' });
+    const cost = h('b.scientist-value', { cls: 'depth-full' });
     const word = (id: number): string => LM.vocab[id];
 
     const draw = (): void => {
@@ -37,6 +39,7 @@ export default defineVisuals({
         counts[k < 0 ? COLS.length : k]++;
       }
       const top = Math.max(8, ...counts);
+      winner.textContent = won == null ? 'Count the answers' : `Winner · ${word(won)}`;
       cols.forEach((c, k) => {
         c.firstElementChild!.textContent = String(counts[k]);
         (c.children[1].firstElementChild as HTMLElement).style.height = ((counts[k] / top) * 100).toFixed(1) + '%';
@@ -50,6 +53,7 @@ export default defineVisuals({
           (won != null ? `. ${word(won)} wins.` : ''),
       );
       const t = tally.get(n);
+      cost.textContent = `${n} generations per vote · reference ${pct(S.matWins(n))}`;
       set(
         st,
         stat(t?.held ?? 0, 'votes held'),
@@ -65,6 +69,17 @@ export default defineVisuals({
       return w;
     };
 
+    const report = (batch?: number): void => {
+      const t = tally.get(n);
+      f.say({
+        idea: won == null ? 'A vote counts each distinct ending.' : `${word(won)} wins this tally.`,
+        closer:
+          batch == null
+            ? `Mat won ${t?.mat ?? 0} of ${t?.held ?? 0} votes so far.`
+            : `This batch: ${batch} mat wins in 100 votes. The stacks show the last tally.`,
+        full: `${n} model answers per vote. ${t ? pct(t.mat / t.held) : 'No observed rate yet'} versus ${pct(S.matWins(n))} reference mat wins.`,
+      });
+    };
     const finish = (): void => {
       loop?.stop();
       loop = null;
@@ -72,16 +87,8 @@ export default defineVisuals({
       go.disabled = false;
       go.textContent = 'Hold a vote';
       draw();
-      const mats = drawn.filter((a) => a === LM.id.mat).length;
-      const long = S.matWins(n);
-      const times = `${b(mats)} ${mats === 1 ? 'time' : 'times'}`;
-      f.say(
-        n === 1
-          ? `One answer: ${b(word(won))}. Alone, an answer is mat ${b(pct(long))} of the time.`
-          : won === LM.id.mat
-            ? `${n} answers: mat ${times}. Mat wins the vote. Over many runs a vote of ${n} is right ${b(pct(long))} of the time.`
-            : `This vote went to ${b(word(won))}, with mat ${times}. It happens: about ${b(Math.round((1 - long) * 100))} times in 100 with ${n} answers.`,
-      );
+      report();
+      UI.trace(winner);
     };
 
     const clear = (): void => {
@@ -149,20 +156,20 @@ export default defineVisuals({
                 if (won === LM.id.mat) mats++;
               }
               draw();
-              f.say(`Of your ${b(100)} votes of ${b(n)}, mat won ${b(mats)}. The columns show the last one.`);
+              report(mats);
+              UI.trace(winner);
             },
             'ghost sm',
           ),
         ),
+        winner,
         box,
       ),
     ]);
-    f.side.appendChild(st);
+    UI.add(f.side, [st, cost]);
     rng = LM.rng(S.VOTE.seed + 1);
     draw();
-    f.say(
-      `At temperature ${S.VOTE.temp} a single answer is mat ${b(pct(S.matWins(1)))} of the time. Pick how many answers to count, and guess before you press.`,
-    );
+    report();
   },
 
   /* Let the model write until a checker says yes. */
@@ -172,28 +179,52 @@ export default defineVisuals({
     let allowed = 1;
     const tally = new Map<number, { runs: number; ok: number }>();
     const list = h('ol.written');
-    const st = h('div.stat');
+    const slots = h('div.search-attempts');
+    const st = h('div.stat', { cls: 'depth-closer' });
+    const oddsKey = h('b.scientist-value', { cls: 'depth-full' });
+    const context = h('div.note');
 
     const show = (tries: readonly string[]): void => {
+      set(
+        slots,
+        Array.from({ length: allowed }, (_, i) =>
+          h(
+            'span',
+            { 'aria-label': i >= tries.length ? 'Unused attempt' : S.passes(tries[i]) ? 'Matched' : 'Failed' },
+            i >= tries.length ? '·' : S.passes(tries[i]) ? '✓' : '×',
+          ),
+        ),
+      );
+
       set(
         list,
         tries.map((t) =>
           h(
             'li' + (S.passes(t) ? '.kept' : ''),
             h('code', t),
-            h('span', { role: 'img', 'aria-label': S.passes(t) ? 'a real sentence, kept' : 'not in the library' }, S.passes(t) ? '✓' : '✗'),
+            h('span', { role: 'img', 'aria-label': S.passes(t) ? 'library match, kept' : 'not in the library' }, S.passes(t) ? '✓' : '✗'),
           ),
         ),
       );
     };
     const draw = (): void => {
       const t = tally.get(allowed);
+      oddsKey.textContent = `Independent-match chance · ${share(S.anyOf(S.passRate(), allowed))}`;
       set(
         st,
         stat(t?.runs ?? 0, 'runs'),
-        stat(t?.ok ?? 0, 'ended with a real sentence'),
+        stat(t?.ok ?? 0, 'found a library match'),
         stat(t ? share(S.anyOf(S.passRate(), allowed)) : '?', 'over many runs'),
       );
+    };
+    const report = (tries: readonly string[], ok: boolean, batch?: number): void => {
+      const p = S.passRate();
+      context.textContent = batch == null ? '' : 'Showing the last of 100 runs.';
+      f.say({
+        idea: ok ? `The checker kept attempt ${tries.length}.` : 'No attempted sentence matched the library.',
+        closer: batch == null ? `Used ${tries.length} of ${allowed} attempts.` : `${batch} of 100 runs found a library match.`,
+        full: `Independent tries with p ≈ ${pct(p)}: 1 − (1 − p)^${allowed} ≈ ${share(S.anyOf(p, allowed))} chance of any match.`,
+      });
     };
     const count = (tries: readonly string[]): boolean => {
       const ok = S.passes(tries[tries.length - 1]);
@@ -212,6 +243,7 @@ export default defineVisuals({
           (v) => {
             allowed = v;
             show([]);
+            context.textContent = '';
             draw();
             f.say(`Up to ${b(v)} ${v === 1 ? 'try' : 'tries'}. Press Write.`);
           },
@@ -226,14 +258,8 @@ export default defineVisuals({
               show(tries);
               const ok = count(tries);
               draw();
-              const often = b(share(S.anyOf(S.passRate(), allowed)));
-              f.say(
-                ok
-                  ? `Kept try ${b(tries.length)}. With ${allowed} ${allowed === 1 ? 'try' : 'tries'} allowed, a real sentence comes out ${often} of the time.`
-                  : allowed === 1
-                    ? `Not a sentence from the library, and with one try that is the answer you get. One try works ${often} of the time.`
-                    : `All ${b(allowed)} failed. It happens: with ${allowed} tries a real sentence still comes out ${often} of the time.`,
-              );
+              report(tries, ok);
+              UI.trace(slots);
             },
             'go sm',
           ),
@@ -248,19 +274,25 @@ export default defineVisuals({
               }
               show(tries);
               draw();
-              f.say(
-                `${b(ok)} of your 100 runs ended with a real sentence. The model is the same. What helps is that something can say no.`,
-              );
+              report(tries, S.passes(tries[tries.length - 1]), ok);
+              UI.trace(slots);
             },
             'ghost sm',
           ),
         ),
+        slots,
+        context,
         list,
       ),
     ]);
-    f.side.appendChild(st);
+    UI.add(f.side, [st, oddsKey]);
+    show([]);
     draw();
-    f.say(`At temperature ${S.WILD.temp} the model babbles. Press ${b('Write')} and see whether its first sentence is a real one.`);
+    f.say({
+      idea: 'Write to try for a match in the library.',
+      closer: 'An attempt is used only while the checker is still looking.',
+      full: `Individual attempts sample the same model at temperature ${S.WILD.temp}.`,
+    });
   },
 
   /* A drawing of search with a step scorer. The scores are made up. */
@@ -296,6 +328,8 @@ export default defineVisuals({
     const path = [2, 2, 2];
     let step = 0;
     const svg = s('svg', { viewBox: '0 0 320 232', width: '100%', role: 'img' });
+    const breadth = h('b.scientist-value', { cls: 'depth-closer' });
+    const cut = h('b.scientist-value', { cls: 'depth-full' });
     const y = (l: number): number => 62 + l * 66;
 
     const draw = (): void => {
@@ -310,7 +344,13 @@ export default defineVisuals({
           const px = nd.from == null ? 160 : levels[l - 1][nd.from].x;
           const py = nd.from == null ? 30 : y(l - 1) + 15;
           kids.push(
-            s('line', { x1: px, y1: py, x2: nd.x, y2: y(l) - 15, class: chosen ? 'edge path' : 'edge' }),
+            s('line', {
+              x1: px,
+              y1: py,
+              x2: nd.x,
+              y2: y(l) - 15,
+              class: (chosen ? 'edge path' : 'edge') + (l === step - 1 ? ' new-edge' : ''),
+            }),
             s('rect', { x: nd.x - 30, y: y(l) - 15, width: 60, height: 30, rx: 12, class: cls }),
             s('text', { x: nd.x, y: y(l) + 4.5, 'text-anchor': 'middle', class: cls }, nd.score),
           );
@@ -323,14 +363,17 @@ export default defineVisuals({
           ? 'A problem, with no steps written yet'
           : `A tree of ${step * 4} written steps with made-up scores. Weak steps have a dashed outline.`,
       );
-      f.say(
-        [
-          'A problem that takes three steps to solve. Press <b>Next step</b>.',
-          'Four first steps, each given a score by a second model. The two weakest are dropped before any more work is spent on them.',
-          'Only the two strong steps are built on: two next steps from each, scored again. Again the two weakest are dropped.',
-          'One path is left. <b>Twelve</b> steps were written and only <b>four</b> were built on. A drawing of the idea: these scores are made up.',
-        ][step],
-      );
+      const ranked = step ? levels[step - 1].map((n) => Number(n.score)).sort((a, z) => z - a) : [];
+      const keep = step ? kept[step - 1].length : 0;
+      breadth.textContent = step ? `Level ${step} · ${keep}/4 survive` : 'Four candidates per level';
+      cut.textContent = step ? `Cut: ${ranked[keep - 1]} vs ${ranked[keep]}` : 'Keep two until the final level';
+      f.say({
+        idea: step ? 'Dashed branches stop. Solid branches survive this level.' : 'Grow candidate paths from the starting point.',
+        closer: step ? `This level generates 4 branches and keeps ${keep}.` : 'Four candidates will be scored at each level.',
+        full: step
+          ? `Last kept: ${ranked[keep - 1]}. First cut: ${ranked[keep]}. These scores illustrate the rule.`
+          : 'Keep the top two in each intermediate level, then retain the best complete path.',
+      });
       go.disabled = step === 3;
     };
 
@@ -356,7 +399,7 @@ export default defineVisuals({
         ),
       ),
     ]);
-    f.side.appendChild(svg);
+    UI.add(f.side, [svg, breadth, cut]);
     draw();
   },
 
@@ -377,6 +420,8 @@ export default defineVisuals({
       label: 'The chance that an answer is kept, and that a right answer is kept, against the number of tries',
     });
     const legend = h('div.legend');
+    const selected = h('b.scientist-value', { cls: 'depth-closer' });
+    const ceiling = h('b.scientist-value', { cls: 'depth-full' });
     const dash = ['5 4', ''];
 
     const draw = (): void => {
@@ -384,14 +429,23 @@ export default defineVisuals({
       const wrong = err.value / 100;
       const at = (k: number): { kept: number; right: number } => S.withChecker(p, 1, wrong, k);
       c.clear();
-      (['kept', 'right'] as const).forEach((key, i) => {
+      (wrong ? (['kept', 'right'] as const) : (['right'] as const)).forEach((key) => {
+        const i = key === 'kept' ? 0 : 1;
         const line = c.line(Array.from({ length: MAX }, (_, k) => [k + 1, at(k + 1)[key]] as const));
         line.setAttribute('style', `stroke: var(--deep); stroke-width: 2; fill: none; stroke-dasharray: ${dash[i]}`);
       });
-      c.dot(n, at(n).right, 5);
+      selected.textContent = `Acceptance gap · ${pct(at(n).kept - at(n).right)}`;
+      ceiling.textContent = `Ceiling · ${pct(S.rightOfKept(p, 1, wrong))}`;
+      const x = c.sx(n);
+      c.g.appendChild(s('line', { x1: x, x2: x, y1: c.sy(at(n).kept), y2: c.sy(at(n).right), stroke: 'var(--fill)', 'stroke-width': 8 }));
+      c.dot(n, at(n).right, 4);
+      if (wrong) {
+        const keptDot = c.dot(n, at(n).kept, 4);
+        keptDot.style.fill = 'var(--card)';
+      }
       set(
         legend,
-        (['an answer is kept', 'a right answer is kept'] as const).map((label, i) =>
+        (['Accepted', 'Correct and accepted'] as const).map((label, i) =>
           h(
             'span',
             s(
@@ -403,11 +457,13 @@ export default defineVisuals({
           ),
         ),
       );
-      f.say(
-        wrong === 0
-          ? `A perfect checker: ${b(n)} ${n === 1 ? 'try gives' : 'tries give'} a right answer ${b(pct(at(n).right))} of the time, at ${b(n + ' ×')} the cost.`
-          : `The checker lets ${b(err.value + '%')} of wrong answers through. However many tries you pay for, a right answer comes out at most ${b(pct(S.rightOfKept(p, 1, wrong)))} of the time.`,
-      );
+      f.say({
+        idea: wrong
+          ? 'The gap between the curves is the chance of keeping a wrong answer.'
+          : 'The curves coincide. Every accepted answer is correct.',
+        closer: `At ${n} tries: ${pct(at(n).kept)} accepted, ${pct(at(n).right)} correct and accepted.`,
+        full: `Wrong passes now: ${pct(at(n).kept - at(n).right)}. With many tries the correct-and-accepted chance approaches ${pct(S.rightOfKept(p, 1, wrong))}.`,
+      });
     };
 
     const tries = UI.slider({ label: 'Tries', min: 1, max: MAX, step: 1, value: 4, on: () => draw() });
@@ -421,7 +477,7 @@ export default defineVisuals({
       on: () => draw(),
     });
     UI.add(f.body, [h('div.stack', h('p.note', `One try is right ${pct(p)} of the time.`), tries.el, err.el)]);
-    f.side.appendChild(h('div', c.el, legend));
+    f.side.appendChild(h('div', c.el, legend, selected, ceiling));
     draw();
   },
 });

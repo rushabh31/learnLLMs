@@ -1,0 +1,21 @@
+kind: branch
+prediction: Would a reader who knows general stories learn cat-care terms more quickly?
+frames:
+  - label: Start with one reader
+    tiles:
+      - base model
+    caption: The pretrained model already knows language.
+  - label: Practise a specialty
+    tiles:
+      - cat care
+      - general stories
+    caption: This pass picks the focused cat-care examples.
+  - label: Keep a specialist
+    tiles:
+      - cat-care model
+    caption: A cat-care example nudges one weight from 0.6 to 0.7.
+trace:
+  words: w means the model weight and Δ means its update
+  substitution: "w + Δ = 0.6 + "
+  changed: "0.1"
+  result: " = 0.7"

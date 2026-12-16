@@ -2,11 +2,11 @@
  * Visuals for the lesson "prefer": teaching the model what people prefer.
  * The scenes are illustrations, but the maths inside them (the scorer and the leash) is computed for real.
  */
-import { UI, h, set, pct, type Loop } from '@/ui';
+import { UI, h, s, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
 import './figures.css';
-import { HELD, STYLES, VOTES, beats, fit, loss, nudge, upsets } from './recipe';
+import { HELD, STYLES, VOTES, beats, fit, loss, nudge } from './recipe';
 
 /** Squash any number into a chance between 0 and 1. */
 const sig = (x: number): number => 1 / (1 + Math.exp(-x));
@@ -117,7 +117,22 @@ export default defineVisuals({
     const stage = h('div');
     const head = h('div.pad-h');
     const bx = h('div.pad', head);
-    const bars = UI.bars(bx, { max: 1.2 });
+    const receipt = h('p.vote-receipt', 'Choose one answer to record a vote.');
+    let previous = [...w];
+    let strongest = 0;
+    const rows = FEATURES.map((name) => {
+      const bar = h('i');
+      const before = h('i.vote-before.depth-closer');
+      const value = h('b.v');
+      return { bar, before, value, row: h('div.sc-row', name, h('span.tr', bar, before), value) };
+    });
+    bx.append(
+      h(
+        'div.sc-bars',
+        rows.map((r) => r.row),
+      ),
+      receipt,
+    );
 
     const paint = (): void => {
       set(
@@ -125,14 +140,14 @@ export default defineVisuals({
         h('span', 'What the scorer thinks you like'),
         k < ROUNDS.length ? h('span.round', 'Round ' + (k + 1) + ' of ' + ROUNDS.length) : UI.btn('Vote again', reset, 'ghost sm'),
       );
-      bars.set(
-        FEATURES.map((n, i) => ({
-          t: n,
-          p: Math.abs(w[i]),
-          v: (w[i] > 0 ? '+' : w[i] < 0 ? '−' : '') + Math.abs(w[i]).toFixed(2),
-          cls: w[i] > 0 ? 'c-good' : w[i] < 0 ? 'c-bad' : 'off',
-        })),
-      );
+      rows.forEach(({ bar, before, value }, i) => {
+        const extent = (weight: number): number => (50 * weight) / 1.2;
+        bar.style.left = 50 + Math.min(0, extent(w[i])) + '%';
+        bar.style.width = Math.abs(extent(w[i])) + '%';
+        before.style.left = 50 + extent(previous[i]) + '%';
+        const change = w[i] - previous[i];
+        set(value, (w[i] >= 0 ? '+' : '−') + Math.abs(w[i]).toFixed(2), h('small.depth-full', ' Δ' + change.toFixed(2)));
+      });
     };
 
     /** The learner chose answer c (0 = A, 1 = B): move the scorer toward what that answer was like. */
@@ -143,6 +158,9 @@ export default defineVisuals({
       const lose = r.answers[1 - c].traits;
       const d = win.map((v, i) => v - lose[i]);
       const p = sig(d.reduce((a, v, i) => a + v * w[i], 0));
+      previous = [...w];
+      strongest = d.reduce((best, v, i) => (Math.abs(v) > Math.abs(d[best]) ? i : best), 0);
+      receipt.textContent = 'Voted ' + 'AB'[c] + ' · ' + FEATURES[strongest];
       d.forEach((v, i) => {
         w[i] += VOTE_RATE * (1 - p) * v;
       });
@@ -156,7 +174,7 @@ export default defineVisuals({
           draw();
           // the qualities this vote moved
           d.forEach((v, i) => {
-            if (v) UI.pulse(bars.el.children[i]);
+            if (v) UI.trace(rows[i].bar);
           });
         },
       );
@@ -166,6 +184,8 @@ export default defineVisuals({
       settling?.stop();
       w = [0, 0, 0, 0];
       k = 0;
+      previous = [...w];
+      receipt.textContent = 'Choose one answer to record a vote.';
       draw();
     };
 
@@ -181,11 +201,21 @@ export default defineVisuals({
             [0, 1].map((c) => h('button', { type: 'button', onclick: () => pick(c) }, h('small', 'Answer ' + 'AB'[c]), r.answers[c].text)),
           ),
         );
-        f.say(
-          k === 0
-            ? 'You never have to say <i>why</i>. Just pick. The scorer starts knowing nothing.'
-            : 'One vote, one small update. The scorer compares what the two answers were like and moves toward the kind you chose.',
-        );
+        const delta = w[strongest] - previous[strongest];
+        f.say({
+          idea: k ? receipt.textContent + '.' : 'Pick the answer you prefer.',
+          closer: k ? FEATURES[strongest] + ' moved most in this vote.' : 'All four trait weights start at zero.',
+          full: k
+            ? FEATURES[strongest] +
+              ': ' +
+              previous[strongest].toFixed(2) +
+              ' → ' +
+              w[strongest].toFixed(2) +
+              ' (Δ ' +
+              delta.toFixed(2) +
+              ').'
+            : 'Equal scores imply a 50% chance for either answer.',
+        });
       } else {
         const d = TEST.answers[0].traits.map((v, i) => v - TEST.answers[1].traits[i]);
         const p = sig(d.reduce((a, v, i) => a + v * w[i], 0));
@@ -196,7 +226,7 @@ export default defineVisuals({
           h(
             'div.pair.mt',
             [0, 1].map((c) => {
-              const picked = (c === 0) === first;
+              const picked = (c === 0) === first && Math.abs(p - 0.5) >= 0.02;
               return h(
                 'button',
                 {
@@ -210,18 +240,11 @@ export default defineVisuals({
             }),
           ),
         );
-        f.say(
-          Math.abs(p - 0.5) < 0.02
-            ? 'A question it has never seen. From your four votes the scorer cannot tell these two apart. With thousands of votes it could.'
-            : 'A question it has never seen. After four votes it predicts you would prefer <b>answer ' +
-                (first ? 'A' : 'B') +
-                '</b>, ' +
-                pct(first ? p : 1 - p) +
-                ' sure. ' +
-                (first
-                  ? 'It has picked up that you value care and honesty.'
-                  : 'You taught it a breezy answer that could get someone hurt.'),
-        );
+        f.say({
+          idea: Math.abs(p - 0.5) < 0.02 ? 'Too close to pick a winner.' : 'The scorer picks answer ' + (first ? 'A' : 'B') + '.',
+          closer: 'On the unseen pair it gives A a ' + pct(p) + ' chance.',
+          full: 'A − B score gap ' + (w[1] + w[2]).toFixed(2) + '. Logistic probability for A: ' + pct(p) + '.',
+        });
       }
     };
 
@@ -241,7 +264,7 @@ export default defineVisuals({
     let running: Loop | null = null;
 
     const signed = (x: number): string => (x > 0.005 ? '+' : x < -0.005 ? '−' : '') + Math.abs(x).toFixed(2);
-    const bold = (x: string | number): string => '<b>' + x + '</b>';
+
     const rows = STYLES.map((st) => {
       const bar = h('i');
       const v = h('span.v');
@@ -261,30 +284,7 @@ export default defineVisuals({
       { label: 'Which will the scorer pick?' },
     );
 
-    const sentence = (): string => {
-      if (running?.on) return 'One vote at a time: the winner’s score goes up, the loser’s goes down.';
-      if (pass === 0)
-        return guess == null
-          ? `Four kinds of answer, all scored ${bold(0)}. The scorer thinks every contest is a coin flip, so its loss is ${bold(loss(scores).toFixed(2))}.`
-          : `You say ${bold(STYLES[guess].name)}. Now give the scorer its ${VOTES.length} votes and see.`;
-      const called = scores[flat] > scores[clear] ? flat : clear;
-      const prefix = guess === called ? 'As you guessed. ' : 'Not what you guessed. ';
-      if (pass === 1) {
-        const by = [...scores.keys()].sort((x, y) => scores[y] - scores[x]);
-        return (
-          prefix +
-          `After ${VOTES.length} votes: ` +
-          by.map((i) => `${STYLES[i].name} ${bold(signed(scores[i]))}`).join(', ') +
-          `. Loss ${bold(loss(scores).toFixed(2))}.`
-        );
-      }
-      if (pass < PASSES)
-        return `Loss ${bold(loss(scores).toFixed(2))}. It cannot reach zero: voters disagreed with each other in ${bold(upsets(scores))} of the ${VOTES.length} votes.`;
-      return (
-        prefix +
-        `It never saw this contest, yet backs Flattering at ${bold(pct(beats(scores[flat], scores[clear])))}: flattery never lost a vote. It learned the voters, soft spots included.`
-      );
-    };
+    const prediction = h('p.score-witness');
 
     const paint = (): void => {
       rows.forEach((r, i) => {
@@ -310,7 +310,25 @@ export default defineVisuals({
           : pass < PASSES
             ? 'Train on them again'
             : 'Trained';
-      f.say(sentence());
+      const gap = scores[flat] - scores[clear];
+      const p = beats(scores[flat], scores[clear]);
+      const called = scores[flat] > scores[clear] ? flat : clear;
+      const winner = !pass || Math.abs(gap) < 0.005 ? 'No winner yet' : STYLES[called].name;
+      set(
+        prediction,
+        'You: ' + (guess == null ? 'choose' : STYLES[guess].name) + ' · Scorer: ' + winner,
+        h('span.depth-closer', ' · ' + pct(p) + ' flattering'),
+        h('span.depth-full', ' · gap ' + signed(gap)),
+      );
+      f.say({
+        idea: !pass
+          ? 'These training votes are a separate set.'
+          : guess === called
+            ? 'You and the scorer agree.'
+            : 'You and the scorer picked different styles.',
+        closer: 'On the held-out pair, Flattering has a ' + pct(p) + ' win chance.',
+        full: 'Gap ' + signed(gap) + ' → 1 ÷ (1 + e^(−gap)) ≈ ' + pct(p) + '.',
+      });
     };
 
     const train = (): void => {
@@ -349,20 +367,38 @@ export default defineVisuals({
       },
       'ghost',
     );
-    UI.add(f.body, [
-      h(
-        'div.stack',
-        h('div.pad', h('p', { html: 'It will never see <b>Clear</b> against <b>Flattering</b>. Which will it pick?' }), pickOne),
-        h('div.row', go, again),
-      ),
-    ]);
-    UI.add(f.side, [
+    const pickCard = h(
+      'div.stack',
+      h('div.pad', h('p', { html: 'Held out: <b>Clear</b> vs <b>Flattering</b>. Pick the winner.' }), pickOne, prediction),
+      h('div.row', go, again),
+    );
+    const meter = h(
+      'div.stack.scorer-meter',
       h(
         'div.sc-bars',
         rows.map((r) => r.el),
       ),
       st,
+    );
+    const compact = matchMedia('(max-width: 340px) and (max-height: 580px)');
+    const panels = UI.panels([
+      ['Predict', h('div')],
+      ['Scores', h('div')],
     ]);
+    const [pickPanel, scorePanel] = panels.querySelectorAll('.panel');
+    const arrange = (): void => {
+      if (compact.matches) {
+        pickPanel.append(pickCard);
+        scorePanel.append(meter);
+        f.body.append(panels);
+      } else {
+        panels.remove();
+        f.body.append(pickCard);
+        f.side.append(meter);
+      }
+    };
+    compact.addEventListener('change', arrange);
+    arrange();
     paint();
   },
 
@@ -371,6 +407,14 @@ export default defineVisuals({
     const bx = h('div');
     const bars = UI.bars(bx, { lw: '7.4em', max: 0.8 });
     let lead = 0;
+    const mixture = h('div.answer-mixture', { 'aria-label': 'Current mixture' });
+    const bands = STYLES.map((_, i) => h('i', { 'data-band': i }));
+    let running = 0;
+    const ticks = STYLES.slice(0, -1).map((style) => {
+      running += style.start;
+      return h('b.depth-closer', { style: { left: 100 * running + '%' } });
+    });
+    mixture.append(...bands, ...ticks);
 
     const draw = (push: number): void => {
       // each starting chance is multiplied by e^(push × score), then everything is rescaled to add up to 1
@@ -385,27 +429,33 @@ export default defineVisuals({
           cls: i === 0 ? 'c-good' : i === 3 ? 'c-bad' : '',
         })),
       );
+      bands.forEach((band, i) => {
+        band.style.width = p[i] * 100 + '%';
+        band.title = STYLES[i].name + ' ' + pct(p[i]);
+      });
+      [...bars.el.children].forEach((row, i) =>
+        row.querySelector('.t')?.append(h('small.depth-full', 'Score ' + STYLES[i].score.toFixed(1))),
+      );
       // the bar that overtakes the others points at itself
       const top = p.indexOf(Math.max(...p));
-      if (top !== lead) UI.pulse(bars.el.children[top]);
+      if (top !== lead) UI.trace(bars.el.children[top]);
       lead = top;
-      f.say(
-        push < 0.25
-          ? 'No push: the model answers the way it did after chat training. The ticks mark these starting chances. ' +
-              'The scorer rates <b>Flattering</b> highest of all, because voters often liked being agreed with. That is its blind spot.'
-          : p[3] < 0.3
-            ? 'A gentle push helps: rambling and curt answers fade, and clear answers grow to <b>' +
-              pct(p[0]) +
-              '</b>. This is the sweet spot.'
-            : p[3] < p[0]
-              ? 'Clear answers have stopped growing, and flattery is climbing fast: <b>' +
-                pct(p[3]) +
-                '</b>. The model is starting to find the scorer’s blind spot.'
-              : 'Too hard. <b>' +
-                pct(p[3]) +
-                '</b> of answers now flatter you, because that is what scores best. The model is no longer serving people. ' +
-                'It is gaming the scorer. A short leash prevents this.',
-      );
+      f.say({
+        idea: STYLES[top].name + ' is the most common style.',
+        closer: 'Flattering: ' + pct(STYLES[3].start) + ' at the start, ' + pct(p[3]) + ' now.',
+        full:
+          'Flattering: ' +
+          STYLES[3].start +
+          ' × e^(' +
+          push.toFixed(1) +
+          ' × ' +
+          STYLES[3].score +
+          ') ÷ ' +
+          sum.toFixed(2) +
+          ' ≈ ' +
+          pct(p[3]) +
+          '.',
+      });
     };
 
     const sl = UI.slider({
@@ -420,7 +470,7 @@ export default defineVisuals({
       on: draw,
     });
     f.body.appendChild(sl.el);
-    UI.add(f.side, [bx, h('div.key.mt', h('span', { style: { '--c': 'var(--bad)' } }, 'tick = before the push'))]);
+    UI.add(f.side, [mixture, bx, h('div.key.mt', h('span', { style: { '--c': 'var(--bad)' } }, 'tick = before the push'))]);
     draw(0);
   },
 
@@ -443,7 +493,7 @@ export default defineVisuals({
       label: 'Average score against distance from the old model',
     });
     // not `xl` and `yl`: the kit sets them on the last tick and top right, where this rising curve ends under the dot
-    ch.text(1.5, 0.27, 'distance', '', 'end');
+    ch.text(1.5, 0.27, 'distance (nats)', '', 'end');
     ch.text(0.05, 1.36, 'score', '');
     ch.line(
       Array.from({ length: 81 }, (_, i) => {
@@ -452,6 +502,9 @@ export default defineVisuals({
       }),
     );
     const start = at(0);
+    ch.dot(start.dist, start.avg).classList.add('leash-start');
+    const axes = s('path', { class: 'leash-projection depth-closer' });
+    ch.g.append(axes);
     const dot = ch.dot(start.dist, start.avg);
     const st = h('div.stat');
     let now = 0;
@@ -462,7 +515,7 @@ export default defineVisuals({
       set(
         st,
         h('div', h('b', avg.toFixed(3)), h('span', 'average score')),
-        h('div', h('b', dist.toFixed(2)), h('span', 'distance from its old self')),
+        h('div', h('b', dist.toFixed(2)), h('span', 'KL distance (nats)', h('small.depth-full', ' · from start'))),
         h('div', h('b', pct(p[3])), h('span', 'flattering answers')),
       );
       moving?.stop();
@@ -472,23 +525,18 @@ export default defineVisuals({
         const q = at(now);
         dot.setAttribute('cx', String(ch.sx(q.dist)));
         dot.setAttribute('cy', String(ch.sy(q.avg)));
+        const x = ch.sx(q.dist);
+        const y = ch.sy(q.avg);
+        axes.setAttribute('d', 'M' + ch.sx(0) + ' ' + y + 'H' + x + 'V' + ch.sy(0.2));
       });
-      f.say(
-        push < 0.05
-          ? 'No push. The model writes as it did after chat training: an average score of <b>' + avg.toFixed(3) + '</b>, at distance 0.'
-          : 'Push <b>' +
-              push.toFixed(1) +
-              '</b>: the average score is <b>' +
-              avg.toFixed(3) +
-              '</b>, at a distance of <b>' +
-              dist.toFixed(2) +
-              '</b> from the old model. ' +
-              (p[3] >= p[0]
-                ? 'Most of the gain now comes from flattery.'
-                : push > 1.5
-                  ? 'The curve is flattening: each bit of score costs more distance.'
-                  : 'Early pushes are cheap: much score for little distance.'),
-      );
+      const step = at(Math.max(0, push - 0.1));
+      f.say({
+        idea: push ? 'More push raises the score and moves the mixture away from its start.' : 'Zero push keeps the starting mixture.',
+        closer: 'Score ' + avg.toFixed(3) + ' vs ' + start.avg.toFixed(3) + ' at start. Distance ' + dist.toFixed(3) + ' nats.',
+        full: push
+          ? 'Last 0.1 push: +' + (avg - step.avg).toFixed(3) + ' score for +' + (dist - step.dist).toFixed(3) + ' nats.'
+          : 'Score ' + avg.toFixed(3) + ' at 0 nats. The two mixtures are identical.',
+      });
     };
 
     const sl = UI.slider({

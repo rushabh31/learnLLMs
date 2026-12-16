@@ -3,18 +3,18 @@
 
 title: Today’s models
 subtitle: The full recipe, start to finish
-heading: The full recipe behind today’s assistants
-lead: Put the pieces in order and you have the life story of a modern AI model. You have now done every stage
-  yourself, in miniature.
+heading: One recipe behind today’s assistants
+lead: Follow one route from a library of text to an assistant that can use tools. You have seen parts of
+  this route with the course model and in illustrations.
 focus: the full recipe
 body:
   - visual: recipe
-  - heading: Ours, next to a real one
+  - heading: Our course model and Llama 3.1 405B
   - text: Llama 3.1 405B is a large model from 2024 whose details are published, which makes it a good yardstick.
   - visual: { name: versus, wide: true }
   - heading: Why long conversations cost more
-  - text: Attention has every token look back at every earlier token. That is what makes it powerful, and also
-      what makes long contexts expensive.
+  - text: With full causal attention, each token can attend to itself and earlier tokens. At eight tokens,
+      one head has 8 × 9 ÷ 2 = 36 allowed pairs. At sixteen, it has 16 × 17 ÷ 2 = 136.
   - visual: window
   - heading: "Reaching outside: tools"
   - text: A model cannot calculate reliably, look at today’s news or open a file by itself. But it can write a
@@ -29,10 +29,8 @@ more:
   - title: What the recipe does not give you
     hint: honest limits
     body:
-      - text: "**No guarantee of truth.** The model produces likely text. That is usually right and sometimes
-          confidently wrong, which people call a hallucination."
-      - text: "**A frozen library.** The model only knows what was in its training text, up to the date it was
-          collected, unless a tool brings in something newer."
+      - text: "**No guarantee of truth.** The model produces likely text. A claim can be fluent and wrong, which people call a hallucination."
+      - text: "**A frozen library.** The model can use fresh facts when a user or a tool supplies them in its context."
       - text: "**No memory between conversations**, unless the product around the model saves notes and feeds them
           back into the context."
 check:
@@ -42,5 +40,8 @@ check:
     - Its dictionary ran out of tokens
     - It generates likely-sounding text, and likely is not the same as true
   answer: 3
-  why: Everything it writes is a best guess at what comes next. Most of the time the likely thing is also the
-    true thing, but not always.
+  why: "Fluency comes from predicting likely tokens. A sequence can sound plausible even when the claim it makes is false."
+  hints:
+    - "What is the model optimising when it predicts the next token?"
+    - "The model can spell out a false claim with ordinary tokens."
+    - ""

@@ -39,3 +39,79 @@
 [data-fig='chat-mask'] .note {
   margin-top: 4px;
 }
+
+.reply-map .bubble {
+  width: fit-content;
+  margin-inline: auto;
+}
+.reply-fork {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  position: relative;
+  padding-top: 14px;
+}
+.reply-fork::before {
+  content: '';
+  position: absolute;
+  inset: 6px 24% auto;
+  height: 8px;
+  border: 1px solid var(--line2);
+  border-bottom: 0;
+}
+.reply-branch {
+  border: 1px dashed var(--line2);
+  border-radius: 12px;
+  padding: 7px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.reply-branch.active {
+  border-style: solid;
+  background: var(--mark-soft);
+}
+.reply-branch p {
+  margin-top: 4px;
+}
+.format-field,
+.fed .mk {
+  text-decoration: underline;
+  text-decoration-color: var(--deep);
+  text-underline-offset: 3px;
+}
+[data-fig='chat-mask'] .stat {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-fig='chat-mask'] .stat b {
+  line-height: 1.25;
+}
+
+.reply-boundary,
+.turn-index {
+  color: var(--ink2);
+  font: 500 11px var(--mono);
+}
+:root[data-depth='3'] .reply-first {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root[data-depth='1'] [data-fig='chat-format'] .format-field {
+  text-decoration: none;
+}
+:root[data-depth='1'] [data-fig='chat-format'] .fed .mk {
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+  text-decoration: none;
+}
+:root[data-depth='2'] [data-fig='chat-format'] .fed .mk {
+  text-decoration: none;
+}
+:root[data-depth='3'] [data-fig='chat-format'] .fed .mk {
+  border-style: solid;
+  text-decoration: underline;
+}
+
+:root[data-depth='1'] [data-fig='chat-format'] .disk .format-field {
+  text-decoration: none;
+}

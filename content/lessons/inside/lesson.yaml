@@ -16,9 +16,8 @@ body:
       name: trip
       wide: true
   - text: "Stops 3 and 4 together are called a **transformer block**: first look back, then think. Notice that
-      each stop *adds* to the vector instead of replacing it. The word keeps what it knew and gains a bit
-      more."
-  - heading: Stack the block, get a bigger mind
+      attention adds its update to the input vector. The hidden layer then adds a second update to that result. A peek uses the final scoring table early."
+  - heading: What changes when we stack blocks?
   - text: Our model has a single block. Real models run the vectors through the same kind of block again and
       again, each pass refining them a little further.
   - visual: stack
@@ -54,7 +53,7 @@ more:
           chances = softmax( scores )
       - text: "The thinking layer is a **multi-layer perceptron** (MLP). It multiplies the vector by a table, switches
           off everything negative, and multiplies by a second table:"
-      - formula: MLP(x) = W<sub>2</sub> · max( 0, W<sub>1</sub> · x + b<sub>1</sub> ) + b<sub>2</sub>
+      - formula: MLP(x) = max( 0, x · W<sub>1</sub> + b<sub>1</sub> ) · W<sub>2</sub> + b<sub>2</sub>
       - text: The plus signs in the first two lines are called **residual connections**. Real models also rescale the
           vector before each step (layer normalisation). Ours is small enough to do without.
       - text: The peek we used at each stop, reading a half-finished vector with the final scoring step, is a trick
@@ -108,10 +107,14 @@ more:
           look both left and right. That suits understanding a text, for example to answer questions about it. It is
           not the shape for writing one."
 check:
-  question: What does stacking more blocks give a model?
+  question: "A second block receives the first block’s output. What can it do now?"
   options:
-    - A bigger dictionary of tokens
-    - More rounds of looking back and thinking, so it can build up more complex ideas
-    - Faster typing
+    - "Read the future words"
+    - "Refine the vectors again"
+    - "Add words to the dictionary"
   answer: 2
-  why: Each block refines every word’s vector a little more. Many blocks allow many steps of refinement.
+  why: "Each new block can add another attention update and another hidden-layer update."
+  hints:
+    - "The writer still uses causal attention."
+    - ""
+    - "The vocabulary belongs to the token and scoring tables."

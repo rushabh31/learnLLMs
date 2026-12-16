@@ -1,0 +1,25 @@
+kind: lookup
+prediction: "Which shared ruler would bring the rounded outputs closer?"
+frames:
+  - label: Read two weights
+    tiles:
+      - "0.4"
+      - "0.8"
+    caption: "Both values use one ruler with three marks."
+  - label: Try the full ruler
+    tiles:
+      - "−1"
+      - "0"
+      - "1"
+    caption: "The 0.4 weight falls onto zero."
+  - label: Shorten both ends
+    tiles:
+      - "−0.8"
+      - "0"
+      - "0.8"
+    caption: "The 0.8 mark is now as close to 0.4 as zero is."
+trace:
+  words: "s means the gap between marks"
+  substitution: "s = "
+  changed: "0.8"
+  result: " ÷ 1 = 0.8"

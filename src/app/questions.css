@@ -1,0 +1,123 @@
+.check .co button.no {
+  text-decoration: none;
+  padding-inline-end: 32px;
+}
+
+.check .co button[aria-disabled='true']:hover {
+  transform: none;
+}
+
+.option-cross {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 22px;
+  color: var(--bad);
+}
+
+.check .cw:empty {
+  display: block;
+}
+
+.check .cw[aria-live] {
+  min-block-size: 2.84em;
+}
+
+.quiz-next .btn[aria-disabled='true'] {
+  visibility: hidden;
+}
+
+.quiz-header > p {
+  margin: 0;
+  font: inherit;
+}
+
+.quiz-progress {
+  display: flex;
+  gap: 5px;
+  padding: 0;
+  margin: 5px 0 0;
+  list-style: none;
+}
+
+.quiz-progress li {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 23px;
+  margin: 0;
+  border: 1px dashed var(--line2);
+  border-radius: 8px;
+  font: 500 12px var(--mono);
+}
+
+.quiz-progress li[data-state='Current'] {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-style: solid;
+}
+
+.quiz-progress li:is([data-state='First try'], [data-state='Retried']) {
+  background: var(--card);
+  border-style: solid;
+}
+
+.quiz-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin-block: 6px;
+  font-size: 14px;
+}
+
+.step-text .recap a {
+  border-top: 0;
+  border-inline-start: 2px solid var(--lav);
+  padding-inline-start: 10px;
+  position: relative;
+}
+
+.step-text .recap a::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -5px;
+  inset-block-start: 15px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.step-text .recap a:is(:hover, :focus-visible)::before {
+  background: var(--mark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check .co button,
+  .check .cw:not(:empty),
+  .check .co button .tick path {
+    animation: none;
+  }
+}
+.quiz-topics a {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+}
+@container stage (max-width: 350px) {
+  .check.quiz {
+    padding: 10px;
+  }
+  .check.quiz .co {
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .check.quiz .cq {
+    margin-top: 3px;
+  }
+  .check.quiz .cw,
+  .check.quiz .quiz-next {
+    margin-top: 5px;
+  }
+}

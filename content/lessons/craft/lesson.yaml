@@ -12,11 +12,11 @@ focus: make examples
 needs: [choose, assistant]
 body:
   - text: "Our model can play the teacher. Ask it for 20 sentences and it rolls the dice from
-      [Choosing a word](#choose), word after word. Choose a temperature and look at what it writes: how many are true to
+      [Choosing a word](#choose), word after word. Choose a temperature and look at what it writes: how many are in
       the library, and how many are different from each other?"
   - visual: craft-write
-  - text: A cool teacher repeats itself. A hot one invents nonsense. You want both, many different examples and every one
-      correct. That is what the checking is for.
+  - text: A cool teacher tends to repeat itself. A hot one can stray from the library. Here the checker asks
+      whether each sentence exactly matches an entry.
   - heading: Can a pupil learn from them?
   - text: Now the real question. A brand-new model reads a wild teacher’s sentences and nothing else. It never sees the
       library. Will it learn where the cat sits? A **checker** can first throw out every sentence that is not in the
@@ -58,14 +58,14 @@ more:
           least one is good.
       - formula: P( one is good ) = 1 − ( 1 − p )<sup>n</sup>
       - heading: With our teacher’s numbers
-      - text: "At temperature 2, **213** of our teacher’s 300 sentences are true to the library, so p = **0.71**. Two
+      - text: "At temperature 2, **213** of our teacher’s 300 sentences are in the library, so p = **0.71**. Two
           tries give 1 − 0.29<sup>2</sup> = **92%**. Four tries give **99%**."
       - heading: What the pupil shows
       - text: "The pupil’s loss on the real library tells you how good the examples were. Everything the wild teacher
           wrote: **0.86**. Only what the checker passed: **0.76**. The teacher itself: **0.70**. The checker closed much
           of the distance."
       - heading: The price of favourites
-      - text: Keeping the teacher’s favourite of four raises the share of true sentences to **99%**, and cuts the
+      - text: Keeping the teacher’s favourite of four raises the share of sentences in the library to **99%**, and cuts the
           different ones from **179** to **76**. The pupil’s loss rises to **0.92**. A library of favourites is a small
           library. The formula counts how often you get a good one. It says nothing about variety.
       - visual: craft-yield
@@ -85,8 +85,12 @@ more:
 check:
   question: A teacher model writes examples and you keep only its most confident answers. What is the risk?
   options:
-    - The examples become too long
-    - The examples are correct but too alike, and the pupil learns a narrow slice
-    - The pupil’s dictionary shrinks
+    - "The examples become longer"
+    - "The kept set may lose variety"
+    - "The pupil’s dictionary shrinks"
   answer: 2
-  why: A model’s favourites are a small set. Training needs correct examples that also differ from each other.
+  why: "A confident answer can still be wrong. The most confident examples may also cover only a small set of situations."
+  hints:
+    - "Check what the filter measures for each answer."
+    - ""
+    - "The filter selects rows from a dataset."

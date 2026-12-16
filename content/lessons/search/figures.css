@@ -140,3 +140,81 @@
   align-items: center;
   gap: 5px;
 }
+
+.search-winner {
+  text-align: center;
+  background: var(--card);
+  border-radius: 8px;
+  padding: 4px;
+  font: 500 14px var(--mono);
+}
+[data-fig='search-votes'] .cols6 span i {
+  background-image: repeating-linear-gradient(0deg, transparent 0 5px, var(--card) 5px 6px);
+}
+.search-attempts {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.search-attempts span {
+  width: 23px;
+  text-align: center;
+  border-radius: 5px;
+  border: 1px dashed var(--deep);
+  font: 600 14px var(--mono);
+}
+.search-attempts span[aria-label='Failed'] {
+  background: var(--card);
+  border-style: solid;
+}
+.search-attempts span[aria-label='Matched'] {
+  background: var(--mark-soft);
+  border-style: solid;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-fig='search-tree'] .new-edge {
+    animation: search-edge 280ms ease-out;
+  }
+  @keyframes search-edge {
+    from {
+      stroke-dasharray: 1 120;
+    }
+    to {
+      stroke-dasharray: 120 0;
+    }
+  }
+}
+
+:root[data-depth='3'] [data-fig='search-cost'] circle {
+  stroke-width: 2.5;
+}
+
+.scientist-value {
+  font: 500 12px/1.2 var(--mono);
+  color: var(--ink2);
+}
+
+@media (max-width: 340px) and (max-height: 600px) {
+  .fig[data-fig='search-votes'] .stack {
+    gap: 5px;
+  }
+  .fig[data-fig='search-votes'] .cols6 span {
+    height: 34px;
+  }
+  .fig[data-fig='search-votes'] .stat {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .fig[data-fig='search-votes'] .stat div {
+    padding: 3px 4px;
+  }
+  .fig[data-fig='search-votes'] .stat b {
+    font-size: 18px;
+  }
+  .fig[data-fig='search-votes'] .fig-main {
+    gap: 3px;
+  }
+  .fig[data-fig='search-votes'] .fig-say {
+    padding-block: 4px;
+  }
+}

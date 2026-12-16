@@ -8,24 +8,24 @@ lead: Some problems cannot be answered in one guess. Recent models are trained t
   first, try things, and get rewarded when the final answer checks out.
 focus: learn to reason
 body:
-  - text: "A model has only one way to think: by writing. Every step it writes down becomes text it can look back
-      at, just as “the” looked back at “cat”."
+  - text: "What does an intermediate step add to the next guess? Its tokens join the context, so the next prediction
+      can look back at the written step. This illustration shows how context works."
   - visual: scratch
   - heading: Try, check, reinforce
   - text: How do you train this? Nobody writes out the perfect working for millions of problems. The model tries,
-      a checker marks only the final answer, and whatever led to a correct answer becomes more likely next
-      time. This is **reinforcement learning**.
+      a checker can reward the final answer. Training can reinforce the steps that led to a reward even if their
+      reasoning was flawed. This is one use of **reinforcement learning**.
   - visual: rl
   - heading: A group of tries, and small safe steps
   - text: Two habits make this work in practice. First, the model makes a group of tries at the same problem, and each
       try is judged against the group’s average, like a class marked on a curve. Better than the rest goes up, worse
-      goes down. Second, no single round may change the model much, however well it went. Before you run it, decide.
+      goes down. Second, clipping can stop a particular try from adding more incentive past a limit. Before you run it, decide.
       If one try in eight gets lucky, how much should that be allowed to change the model?
   - visual: rl-group
 takeaway: "Reasoning models write their working as tokens, and learn by trial and reward: attempts that end in
   a correct answer are reinforced."
 recap:
-  text: Thinking is writing. Attempts that reach a correct answer are reinforced.
+  text: Written steps supply context. Rewards can reinforce attempts that reach a correct answer.
 more:
   - title: The maths, gently
     hint: reward in place of an answer key
@@ -53,7 +53,7 @@ more:
           below is then multiplied by the learning rate."
       - formula: nudge to z<sub>c</sub> = ( R − b ) × ( y<sub>c</sub> − p<sub>c</sub> )
       - heading: Why subtract an average?
-      - text: "b is the **baseline**, usually the average reward. Over many attempts y<sub>c</sub> − p<sub>c</sub>
+      - text: "Here b is an action-independent **baseline**, such as an expected reward. The group activity uses a mean from the sampled attempts. Over many attempts y<sub>c</sub> − p<sub>c</sub>
           averages to 0, so subtracting b does not change where the nudges lead. It makes them less noisy,
           and it lets a failed attempt teach something. Either way, the average nudge is short enough to read."
       - formula: average nudge = p<sub>c</sub> × ( R<sub>c</sub> − J )
@@ -90,10 +90,14 @@ more:
           average of a group of answers to the same question, as our figure does. It also divides by how spread out the
           group’s rewards are ([DeepSeekMath, section 4.1](https://arxiv.org/abs/2402.03300))."
 check:
-  question: How does a language model “think”?
+  question: "What does a written intermediate step add to the model’s next guess?"
   options:
-    - By writing intermediate tokens that it can then look back at
-    - By switching to a separate logic engine
-    - By pausing until the answer arrives
+    - "More context to attend to"
+    - "A separate logic engine"
+    - "More time, with the same input"
   answer: 1
-  why: Its working is just more text. Each written step becomes context for the next guess.
+  why: "The intermediate tokens join the sequence. The next prediction can attend to the new tokens."
+  hints:
+    - ""
+    - "Follow what was added to the sequence."
+    - "Look for a change in the text the model can attend to."

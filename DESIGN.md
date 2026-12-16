@@ -71,13 +71,13 @@ All three are self-hosted. Labels are sentence case. There are no all-caps eyebr
 
 ## Layout
 
-Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager with Back, the depth button, a row of dots and Continue.
+Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager with Back, the depth button, step progress and Continue.
 
 - A lesson is a row of **steps**, one on screen at a time, on a page of its own: a step's address is the lesson's plus its number (`/lessons/learn/#4`). A step is a few sentences, a figure, or both. A paper explainer is laid out the same way, with the name of its part above each step and a small chip after each claim that opens its source.
 - When the stage is at least 960px wide and 600px high, words sit on the left and their figure on the right. Everywhere else a step has two **faces**: the words, then the figure alone on the whole stage. Continue goes through both.
 - A figure marked `wide: true` keeps its faces on a laptop too, so it gets the whole stage.
 - Every lesson has the same order: headline, lead and where-you-are row; the body; "In one line"; one question. "The maths, gently", "The maths, in full" and "In real LLMs" are deeper steps that hang off "In one line" and lead on to the question.
-- How far Continue walks is one choice of three: Idea, Closer, In full. The pager's depth button shows it as three small bars (as many filled as the level, with the name beside them when there is room) and opens a popover with the three choices, the chosen one in yellow. The dots are the steps of the chosen path.
+- How far Continue walks is one choice of three: Idea, Closer, In full. The pager's depth button shows it as three small bars (as many filled as the level, with the name beside them) and opens a popover with the three choices, the chosen one in yellow. Progress uses dots on wide screens and a step counter on narrow screens.
 - Continue is also the right arrow, Page Down and a swipe to the left; Back is the reverse, and the browser's own Back button works.
 - Phone first: 390px is the reference. Every screen is checked at every size in `playwright.config.ts`: a phone, the same phone in Safari with its toolbars (390×664), a foldable closed and open and both ways up, and a laptop. `tests/e2e/fit.spec.ts` fails if anything scrolls or is cut off.
 - A closed foldable is short and wide. Type steps down when the stage is short, and on a short, wide stage the question and its answers sit side by side.
@@ -89,6 +89,8 @@ Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager w
 - The strip under the top bar has one segment per lesson: filled when done, yellow for the one you are on. The pager's dots do the same for the steps of this lesson.
 - Without JavaScript there are no steps: each page is one article that scrolls.
 
+On the first visit, a single choice in a native dialog sets the reading depth and opens the requested page and step. Escape enters at Idea. The depth button remains available on the start page, the papers list and each pager. On a narrow pager, a step counter keeps the button label visible.
+
 ## Figures
 
 - Header: an instruction that starts with a verb on the left, an honesty label on the right ("Real model" with a filled dot, "Illustration" with a dotted ring, or a specific label such as "Published sizes").
@@ -96,6 +98,8 @@ Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager w
 - A figure fits its pane at every tested size, before and after its controls are used. Make it fit by layout, by showing one panel at a time, or by saying less, never by scaling it down or hiding parts.
 - Controls are real buttons and inputs, comfortable to touch, with visible focus rings in `--deep`.
 - Nothing is told by colour alone: bars have numbers, right and wrong have words.
+
+The start page draws paths from the sentence tiles to the model’s top guess. Tapping a word reruns the model. Closer shows the two leading chances, and In full walks through the top guess’s softmax calculation. The paths move after a word changes and stay still when reduced motion is enabled.
 
 ## Motion
 

@@ -13,7 +13,7 @@ body:
       is what people are asked. You be the judge.
   - visual: votes
   - heading: Teaching the scorer
-  - text: Votes do not go to the model yet. First they train a second model, whose only job is to guess which of two
+  - text: One approach uses the votes to train a separate scorer. Its job is to guess which of two
       answers people would pick. It starts with no opinion. Each vote nudges the winner’s score up and the loser’s
       down, by more when the scorer was surprised.
   - visual: scorer
@@ -21,8 +21,7 @@ body:
   - text: Once a scorer exists, the model can be trained to write answers that score well. But a scorer learned
       from a few thousand votes is never perfect, and a model pushed too hard will find its blind spots.
   - visual: leash
-takeaway: People’s comparisons train a scorer, and the scorer trains the model. This is how tone, helpfulness
-  and care get in.
+takeaway: A scorer can learn from people’s comparisons and guide training. A leash discourages drift from the original policy.
 recap:
   text: People compare answers, a scorer learns their taste, and the model follows on a leash.
 more:
@@ -80,10 +79,14 @@ more:
           give one score to a whole answer instead. People ranked 4 to 9 answers to the same prompt, and the loss pushed
           the preferred answer of each pair above the other ([Ouyang et al., section 3.5](https://arxiv.org/abs/2203.02155)).
 check:
-  question: Why not push the model as hard as possible toward high scores?
+  question: "Why might a flattering answer score highly even if it is wrong?"
   options:
-    - It would use too much electricity
-    - The scorer is imperfect, and the model would learn to exploit its flaws
-    - High scores make answers too short
+    - "It costs less electricity"
+    - "The scorer can learn to reward flattery"
+    - "Longer answers always score higher"
   answer: 2
-  why: Pushed too hard, a model stops being helpful and starts gaming the scorer. The leash keeps it honest.
+  why: "The scorer learns from preferences. A constraint can discourage drift while leaving the scorer’s blind spots in place."
+  hints:
+    - "Think about what the votes reward."
+    - ""
+    - "Picture two answers of the same length with different tones."

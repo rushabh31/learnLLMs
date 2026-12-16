@@ -38,4 +38,133 @@
 }
 [data-fig='cal-clips'] .bar-row sub {
   line-height: 0;
+  font-size: 11px;
+}
+
+[data-fig='cal-watch'] .cal-ruler,
+.cal-table-ruler {
+  border-block-end: 1px dashed var(--ink3);
+}
+.cal-marks {
+  display: flex;
+  justify-content: space-between;
+  margin-inline: auto;
+  width: var(--clip);
+  border-block-end: 2px solid var(--deep);
+}
+.cal-marks i {
+  height: 9px;
+  border-inline-start: 1px solid var(--deep);
+}
+.cal-marks i:is(:first-child, :last-child) {
+  border-inline-start-width: 3px;
+  height: 13px;
+}
+.cal-mat {
+  background: var(--card);
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.cal-mat-track {
+  height: 7px;
+  position: relative;
+  background: var(--line);
+  border-radius: 6px;
+}
+.cal-mat-track i {
+  display: block;
+  height: 100%;
+  width: var(--now);
+  background: var(--deep);
+  border-radius: inherit;
+}
+.cal-mat-track em {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: var(--start);
+  border-left: 2px solid var(--ink);
+}
+.cal-table-rulers {
+  display: grid;
+  gap: 3px;
+}
+.cal-table-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.1em 1fr 4em;
+  gap: 8px;
+  font: 13px var(--mono);
+}
+.cal-table-ruler i {
+  display: block;
+  width: var(--clip);
+  border: solid var(--deep);
+  border-width: 0 2px 2px;
+  height: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cal-mat-track i,
+  .cal-marks,
+  .cal-table-ruler i {
+    transition: width 320ms;
+  }
+}
+
+[data-fig='cal-watch'] .stat b,
+[data-fig='cal-outlier'] .stat b {
+  line-height: 1.18;
+}
+:root[data-depth='3'] [data-fig='cal-watch'] .cal-marks {
+  border-block-end-width: 4px;
+}
+:root[data-depth='3'] [data-fig='cal-outlier'] .cal-source {
+  font-weight: 700;
+}
+
+[data-fig='cal-outlier'] .cal-source {
+  font-size: 12px;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.scientist-value {
+  font: 500 12px/1.2 var(--mono);
+  color: var(--ink2);
+}
+
+@media (max-width: 340px) and (max-height: 600px) {
+  .fig[data-fig='cal-watch'] .fig-main {
+    gap: 6px;
+  }
+  .fig[data-fig='cal-watch'] .stack {
+    gap: 5px;
+  }
+  .fig[data-fig='cal-watch'] .fig-side .stack {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+  }
+  .fig[data-fig='cal-watch'] .cal-mat {
+    grid-column: 1 / -1;
+  }
+  .fig[data-fig='cal-watch'] .stat {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .fig[data-fig='cal-watch'] .stat div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 5px;
+  }
+  .fig[data-fig='cal-watch'] .stat b {
+    font-size: 18px;
+  }
+  .fig[data-fig='cal-watch'] .bar-row {
+    grid-template-columns: 4.1em 1fr 2.7em;
+    gap: 3px;
+  }
 }

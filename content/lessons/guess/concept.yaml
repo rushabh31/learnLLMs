@@ -1,0 +1,31 @@
+kind: rank
+prediction: When a cat sits down, where do you expect it to land?
+frames:
+  - label: Read the prefix
+    tiles:
+      - The cat sat on the…
+    values:
+      - 0
+    caption: Read the words before the blank.
+  - label: Rank the words
+    tiles:
+      - mat
+      - chair
+      - rug
+    values:
+      - 60
+      - 30
+      - 10
+    caption: In this example, mat gets 60 of 100 chances.
+    unit: percent
+  - label: Add a word
+    tiles:
+      - The cat sat on the mat
+    values:
+      - 0
+    caption: Add mat and the longer sentence becomes the next input.
+trace:
+  words: P means next-word chance
+  substitution: "P(mat) = "
+  changed: "60"
+  result: " ÷ 100 = 0.60"

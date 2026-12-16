@@ -23,24 +23,37 @@ const question = z
     answer: z.number().int().min(1, 'answer counts from 1: the first option is 1'),
     /** shown after the right answer is picked */
     why: text,
+    /** retry clues, in option order; the right option has an empty string */
+    hints: z.array(z.string().trim()).optional(),
   })
-  .refine((q) => q.answer <= q.options.length, { message: 'answer points past the last option', path: ['answer'] });
+  .refine((q) => q.answer <= q.options.length, { message: 'answer points past the last option', path: ['answer'] })
+  .refine((q) => !q.hints || (q.hints.length === q.options.length && q.hints.every((hint, i) => (i === q.answer - 1 ? !hint : !!hint))), {
+    message: 'give a clue for every wrong option and an empty string for the right answer',
+    path: ['hints'],
+  });
 
 export type Question = z.infer<typeof question>;
 
-const quiz = z.strictObject({
-  questions: z.array(question).min(1),
-  /** closing line by score */
-  results: z.strictObject({
-    perfect: text,
-    good: text,
-    start: text,
-  }),
-  /** score needed for the "good" line */
-  good_from: z.number().int().min(1),
-  /** lesson marked done when the quiz is finished; defaults to the lesson the quiz sits in */
-  completes: slug.optional(),
-});
+const quiz = z
+  .strictObject({
+    questions: z.array(question).min(1),
+    /** lesson links in question order for topics to revisit */
+    topics: z.array(slug).optional(),
+    /** closing line by score */
+    results: z.strictObject({
+      perfect: text,
+      good: text,
+      start: text,
+    }),
+    /** score needed for the "good" line */
+    good_from: z.number().int().min(1),
+    /** lesson marked done when the quiz is finished; defaults to the lesson the quiz sits in */
+    completes: slug.optional(),
+  })
+  .refine((q) => !q.topics || q.topics.length === q.questions.length, {
+    path: ['topics'],
+    message: 'give one review topic per quiz question',
+  });
 
 export type Quiz = z.infer<typeof quiz>;
 

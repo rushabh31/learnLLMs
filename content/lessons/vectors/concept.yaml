@@ -1,0 +1,24 @@
+kind: lookup
+prediction: Would you shelve cat nearer to dog or nearer to mat?
+frames:
+  - label: Find the row
+    tiles:
+      - cat
+      - dog
+      - mat
+    caption: A word points to one row of learned numbers.
+  - label: Compare one cell
+    tiles:
+      - cat 4
+      - dog 5
+      - mat 9
+    caption: In one coordinate, dog is one unit from cat and mat is five.
+  - label: Keep the pattern
+    tiles:
+      - cat ↔ dog
+    caption: The complete vector compares many coordinates like this.
+trace:
+  words: d means distance in one coordinate
+  substitution: "d(cat, dog) = |4 − "
+  changed: "5"
+  result: "| = 1"

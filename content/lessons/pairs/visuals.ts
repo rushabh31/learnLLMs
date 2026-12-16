@@ -2,17 +2,17 @@
  * Visuals for the lesson "pairs" (Learning from pairs). All the numbers come from recipe.ts, which the unit test runs too.
  */
 import * as LM from '@/model/engine';
-import { UI, h, pct, set, type Loop } from '@/ui';
+import { UI, h, pct, s, set, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model } from '@/visuals/shared';
 import './figures.css';
-import { BETA, BYSTANDER, CTX, DEFAULT, NUDGES, SEED, dpoRun, lossAt, pushAt, six } from './recipe';
+import { BETA, BYSTANDER, CTX, DEFAULT, NUDGES, SEED, dpoRun, lossAt, pushAt, sigma, six } from './recipe';
 
-const b = (x: string | number): string => '<b>' + x + '</b>';
 const word = (i: number): string => LM.vocab[i];
 
 /** The pair the reader made in the first figure, which the second one trains on. */
 let pair: { chosen: number; rejected: number } = { ...DEFAULT };
+let readerPair = false;
 let pairChanged: (() => void) | null = null;
 
 export default defineVisuals({
@@ -25,42 +25,65 @@ export default defineVisuals({
     let chosen: number | null = null;
     let rejected: number | null = null;
     const grid = h('div.six', { role: 'group', 'aria-label': 'Six endings' });
-    const barBox = h('div');
-    const bars = UI.bars(barBox, { lw: '4.2em' });
+    const result = h('div.pair-choice', h('span', 'Choose'), h('span', 'Reject'));
 
+    const save = (): void => {
+      const next = chosen != null && rejected != null;
+      if (next && chosen != null && rejected != null) pair = { chosen, rejected };
+      else pair = { ...DEFAULT };
+      if (next || readerPair) {
+        readerPair = next;
+        pairChanged?.();
+      }
+    };
     const tap = (i: number): void => {
       if (chosen === null || rejected !== null) {
         chosen = i;
         rejected = null;
       } else if (i === chosen) chosen = null;
-      else {
-        rejected = i;
-        pair = { chosen, rejected: i };
-        pairChanged?.();
-      }
+      else rejected = i;
+      save();
       draw();
+      grid.querySelector<HTMLButtonElement>(`button[data-word='${i}']`)?.focus();
     };
 
     const draw = (): void => {
+      set(
+        result,
+        h('span', chosen == null ? 'Choose' : '✓ ' + word(chosen)),
+        h('span', rejected == null ? 'Reject' : '✗ ' + word(rejected)),
+      );
       set(
         grid,
         words.map((i) => {
           const role = i === chosen ? 'best' : i === rejected ? 'least' : '';
           return h(
             'button' + (role ? '.' + role : ''),
-            { type: 'button', 'aria-pressed': String(!!role), onclick: () => tap(i) },
+            { type: 'button', 'aria-pressed': String(!!role), 'data-word': i, onclick: () => tap(i) },
             h('b', word(i)),
-            h('span', role === 'best' ? '✓ chosen' : role === 'least' ? '✗ rejected' : ' '),
+            h('span', role === 'best' ? '✓ chosen' : role === 'least' ? '✗ rejected' : 'Candidate'),
+            h('small.pair-chance', { cls: 'depth-closer' }, pct(p[i])),
+            h('small.pair-log', { cls: 'depth-full' }, `ln p ${Math.log(p[i]).toFixed(1)}`),
           );
         }),
       );
-      bars.set(words.map((i) => ({ t: word(i), p: p[i], cls: i === chosen ? 'hot' : '' })));
-      if (chosen === null) return f.say('Six endings the model wrote. Which do you like best?');
-      if (rejected === null) return f.say(`Chosen: ${b(word(chosen))}. Now the one you like least.`);
-      f.say(
-        `One pair: ${b(word(chosen))}, not ${b(word(rejected))}. The model gave ${word(rejected)} ${b(pct(p[rejected]))} and ${word(chosen)} ${b(pct(p[chosen]))}. ` +
-          (p[chosen] < p[rejected] ? 'Your taste and its habits disagree, so there is something to teach.' : 'It already leans your way.'),
-      );
+      const phase =
+        chosen == null
+          ? 'Choose an ending.'
+          : rejected == null
+            ? 'Choose one to reject.'
+            : `Preference saved: ${word(chosen)} over ${word(rejected)}.`;
+      f.say({
+        idea: phase,
+        closer:
+          chosen == null || rejected == null
+            ? 'The tile percentages show the model’s starting chances.'
+            : `The starting model gave ${pct(p[chosen])} to ${word(chosen)} and ${pct(p[rejected])} to ${word(rejected)}.`,
+        full:
+          chosen == null || rejected == null
+            ? 'Sampling proposes tiles. Your taps supply the preference.'
+            : `Starting model odds (chosen/rejected): ${(p[chosen] / p[rejected]).toPrecision(3)} to 1. Your preference comes from the tap.`,
+      });
     };
 
     UI.add(f.body, [
@@ -71,10 +94,20 @@ export default defineVisuals({
         h(
           'div.row',
           UI.btn(
+            'Clear selection',
+            () => {
+              chosen = rejected = null;
+              save();
+              draw();
+            },
+            'ghost sm',
+          ),
+          UI.btn(
             'Roll six more',
             () => {
               words = six(++seed);
               chosen = rejected = null;
+              save();
               draw();
             },
             'ghost',
@@ -82,7 +115,7 @@ export default defineVisuals({
         ),
       ),
     ]);
-    UI.add(f.side, [h('div.pad-h', 'How likely the model finds each'), barBox]);
+    UI.add(f.side, [result]);
     draw();
   },
 
@@ -91,47 +124,29 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Nudge the model with your pair', tag: 'real' });
     let beta: number = BETA.firm;
     let run = dpoRun(pair.chosen, pair.rejected, beta);
-    /** whether the chosen word was behind the rejected one before the last press */
-    let wasBehind = false;
     let loop: Loop | null = null;
     const line = h('p.pair-line');
     const barBox = h('div');
-    const bars = UI.bars(barBox, { lw: '4.2em' });
+    const laneLabels = [h('b'), h('b')];
+    const lanes = laneLabels.map((label, i) =>
+      h('div.pair-lane', h('span', i ? 'Rejected' : 'Chosen'), label, h('div.pair-track', h('i'), h('em', { cls: 'depth-closer' }))),
+    );
+    set(barBox, lanes);
     const st = h('div.stat');
+    const gains = h('div.scientist-value', { cls: 'depth-full' });
     const rug0 = model().next(BYSTANDER.ctx)[BYSTANDER.word];
     const p0 = model().next(CTX);
-
-    const sentence = (): string => {
-      const p = run.pol.next(CTX);
-      const [C, R] = [word(pair.chosen), word(pair.rejected)];
-      const [c, r] = [p[pair.chosen], p[pair.rejected]];
-      const loss = run.loss().toFixed(2);
-      const rug = run.pol.next(BYSTANDER.ctx)[BYSTANDER.word];
-      if (loop?.on) return `Nudging: ${C} ${b(pct(c))}, ${R} ${b(pct(r))}.`;
-      if (run.nudges === 0)
-        return `No nudges yet. The pair’s loss is ${b(loss)}: the model does not yet prefer either more than it did at the start. ${C} has ${b(pct(c))}, ${R} has ${b(pct(r))}.`;
-      if (wasBehind && c > r) return `${b(C)} has overtaken ${b(R)}: ${b(pct(c))} to ${b(pct(r))}. One pair did that.`;
-      if (p0[pair.chosen] > p0[pair.rejected])
-        return `${b(C)} was already ahead. The pair still pulls them apart: ${C} ${b(pct(c))}, ${R} ${b(pct(r))}. Loss ${b(loss)}.`;
-      if (run.nudges >= NUDGES) {
-        const moved = Math.abs(rug - rug0) >= 0.03;
-        if (beta === BETA.loose)
-          return `${C} ${b(pct(c))}, ${R} ${b(pct(r))}. ${moved ? `Rug after the dog: ${pct(rug0)} to ${b(pct(rug))}. ` : ''}The loose leash keeps pulling: the loss is still ${b(loss)}.`;
-        return moved
-          ? `${C} ${b(pct(c))}, ${R} ${b(pct(r))}. And look at the dog: rug went from ${pct(rug0)} to ${b(pct(rug))}, though no pair mentioned a dog. Teaching one preference moved another.`
-          : `${C} ${b(pct(c))}, ${R} ${b(pct(r))}. The dog’s sentence has barely moved: this pair kept to itself.`;
-      }
-      return `${C} ${b(pct(c))}, ${R} ${b(pct(r))}. The loss fell to ${b(loss)}.`;
-    };
 
     const paint = (): void => {
       const busy = !!loop?.on;
       // both words of the pair always have a bar, however unlikely they are
       const p = run.pol.next(CTX);
-      const both = [pair.chosen, pair.rejected];
-      const rest = LM.top(p, LM.V).filter((t) => !both.includes(t.i));
-      const shown = [...both, ...rest.slice(0, 3).map((t) => t.i)].sort((x, y) => p[y] - p[x]);
-      bars.set(shown.map((i) => ({ t: word(i), p: p[i], cls: i === pair.chosen ? 'hot' : '' })));
+      laneLabels.forEach((label, j) => {
+        const i = j ? pair.rejected : pair.chosen;
+        label.textContent = `${word(i)} · ${pct(p[i])}`;
+        lanes[j].style.setProperty('--start', 100 * p0[i] + '%');
+        lanes[j].style.setProperty('--live', 100 * p[i] + '%');
+      });
       set(
         st,
         h('div', h('b', run.loss().toFixed(2)), h('span', 'loss on the pair')),
@@ -140,21 +155,26 @@ export default defineVisuals({
       );
       go.disabled = busy || run.nudges >= NUDGES;
       go.textContent = busy ? 'Nudging…' : run.nudges >= NUDGES ? `${NUDGES} nudges done` : 'Nudge 10 times';
-      f.say(sentence());
+      const c = pair.chosen;
+      const r = pair.rejected;
+      const rug = run.pol.next(BYSTANDER.ctx)[BYSTANDER.word];
+      gains.textContent = `Log gains · ${Math.log(p[c] / p0[c]).toFixed(2)} / ${Math.log(p[r] / p0[r]).toFixed(2)} · β ${beta}`;
+      f.say({
+        idea: `Training asks ${word(c)} to gain more than ${word(r)}. ${run.nudges} nudges so far.`,
+        closer: `${word(c)}: ${pct(p0[c])} → ${pct(p[c])}. Dog’s rug: ${pct(rug0)} → ${pct(rug)}.`,
+        full: `Log gains: ${Math.log(p[c] / p0[c]).toFixed(2)} and ${Math.log(p[r] / p0[r]).toFixed(2)}. Difference ${run.lead().toFixed(2)}, β = ${beta}.`,
+      });
     };
 
     const reset = (): void => {
       loop?.stop();
       loop = null;
       run = dpoRun(pair.chosen, pair.rejected, beta);
-      wasBehind = false;
-      line.innerHTML = `Your pair: ${b(word(pair.chosen))}, not ${b(word(pair.rejected))}.`;
+      line.textContent = `${readerPair ? 'Your pair' : 'Example pair'}: prefer ${word(pair.chosen)} over ${word(pair.rejected)}.`;
       paint();
     };
 
     const press = (): void => {
-      const p = run.pol.next(CTX);
-      wasBehind = p[pair.chosen] < p[pair.rejected];
       const to = run.nudges + 10;
       const finish = (): void => {
         loop?.stop();
@@ -193,7 +213,7 @@ export default defineVisuals({
         h('div.row', go, UI.btn('Start again', reset, 'ghost')),
       ),
     ]);
-    UI.add(f.side, [barBox, st]);
+    UI.add(f.side, [barBox, st, gains]);
     pairChanged = reset;
     reset();
   },
@@ -205,11 +225,13 @@ export default defineVisuals({
     let beta: number = BETA.firm;
     const bars = UI.bars(f.side, { lw: '3em' });
     const chartBox = h('div.pad.mt');
-    f.side.appendChild(chartBox);
+    const probability = h('b.scientist-value', { cls: 'depth-full' });
+    UI.add(f.side, [chartBox, probability]);
 
     const draw = (): void => {
       const loss = lossAt(lead, beta);
       const push = pushAt(lead, beta);
+      probability.textContent = `σ · ${sigma(lead, beta).toFixed(3)}`;
       bars.set(
         [
           { t: 'loss', p: loss, v: loss.toFixed(2) },
@@ -230,17 +252,32 @@ export default defineVisuals({
         label: 'The loss of a pair against its lead',
       });
       ch.line(Array.from({ length: 81 }, (_, i) => [-3 + i / 10, lossAt(-3 + i / 10, beta)] as const));
+      const x0 = Math.max(-3, lead - 0.55);
+      const x1 = Math.min(5, lead + 0.55);
+      ch.g.appendChild(
+        s('line', {
+          class: 'depth-closer',
+          x1: ch.sx(x0),
+          x2: ch.sx(x1),
+          y1: ch.sy(loss - (x0 - lead) * push),
+          y2: ch.sy(loss - (x1 - lead) * push),
+          stroke: 'var(--ink)',
+          'stroke-width': 2,
+          'stroke-dasharray': '4 3',
+        }),
+      );
       ch.dot(lead, loss, 5);
       set(chartBox, ch.el);
-      const nums = `Loss ${b(loss.toFixed(2))}, push ${b(push.toFixed(2))}.`;
-      const size = `${lead < 0 ? '−' : ''}${Math.abs(lead).toFixed(1)}`;
-      f.say(
-        lead === 0
-          ? `No lead yet. ${nums}`
-          : lead < 0
-            ? `The pair is the wrong way round. ${nums} The push is ${push / beta > 0.8 ? 'close to its largest' : 'larger than at the start'}.`
-            : `A lead of ${b(size)}. ${nums} ${push / beta < 0.1 ? 'Almost nothing left to learn from this pair.' : 'There is still something to learn from this pair.'}`,
-      );
+      f.say({
+        idea:
+          lead === 0
+            ? 'Zero relative lead. Loss is about 0.69.'
+            : lead < 0
+              ? 'Negative relative lead. The rejected ending gained more.'
+              : 'Positive relative lead. The chosen ending gained more.',
+        closer: `At lead ${lead.toFixed(1)}, loss is ${loss.toFixed(2)} and push is ${push.toFixed(2)}.`,
+        full: `σ(${beta} × ${lead.toFixed(1)}) = ${sigma(lead, beta).toFixed(3)}. Push = β × (1 − σ) = ${push.toFixed(3)}.`,
+      });
     };
 
     UI.add(f.body, [

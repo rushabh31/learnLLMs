@@ -1,0 +1,26 @@
+kind: plot
+prediction: When a wrong guess gets a small correction, should its loss go up or down?
+frames:
+  - label: Guess mat
+    tiles:
+      - loss
+    values:
+      - 9
+    caption: In this sketch, a weight of 0 is three units short of its target.
+  - label: Follow the slope
+    tiles:
+      - one update
+    values:
+      - 4
+    caption: A nudge to 1 cuts the squared miss from 9 to 4.
+  - label: Measure again
+    tiles:
+      - second update
+    values:
+      - 1
+    caption: A weight of 2 is now one unit from the target of 3.
+trace:
+  words: L is the squared gap from the target weight of 3
+  substitution: "L = (3 − "
+  changed: "2"
+  result: )² = 1

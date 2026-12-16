@@ -98,3 +98,42 @@
 [data-fig='exam-split'] .row {
   justify-content: center;
 }
+.exam-row {
+  display: contents;
+}
+.exam-row > .ans {
+  animation: exam-mark 240ms var(--ease) var(--reveal) both;
+}
+@keyframes exam-mark {
+  from {
+    translate: 0 3px;
+    opacity: 0.55;
+  }
+}
+[data-fig='exam-split'] .ans.repaired {
+  outline: 2px dashed var(--deep);
+  outline-offset: -2px;
+}
+.end-tick {
+  stroke: var(--deep);
+  stroke-width: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .exam-row > .ans {
+    animation: none;
+  }
+}
+
+:root[data-depth='1'] [data-fig='exam-split'] .grid.counted {
+  grid-template-columns: 3.9em repeat(3, minmax(0, 1fr));
+}
+
+.exam-interval {
+  text-align: center;
+}
+.exam-se {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.exam-se b {
+  line-height: 1.25;
+}

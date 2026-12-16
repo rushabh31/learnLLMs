@@ -1,49 +1,60 @@
-/* Styles of the figures in real.ts. Scope every rule by [data-fig='aiayn-...']. */
-
-/* six equal columns with no gap, so the curves above end on the middle of each tile */
 [data-fig='aiayn-direct'] .looks {
   display: block;
   width: 100%;
-  height: 84px;
+  height: 68px;
 }
 [data-fig='aiayn-direct'] .looks path {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--deep);
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
-[data-fig='aiayn-direct'] .toks {
+:is([data-fig='aiayn-direct'], [data-fig='aiayn-order']) .toks {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0;
-  margin-top: 4px;
-  font-size: 13px;
 }
-[data-fig='aiayn-direct'] .tok > .w {
-  padding-inline: 3px;
-  min-width: 30px;
+:is([data-fig='aiayn-direct'], [data-fig='aiayn-order']) .tok > .w {
+  min-width: 0;
+  padding-inline: 4px;
+}
+[data-fig='aiayn-direct'] .toks {
+  grid-template-columns: minmax(0, 1.4fr) repeat(5, minmax(0, 1fr));
+}
+[data-fig='aiayn-direct'] .look-grid {
+  width: 100%;
   text-align: center;
+  font: 500 12px var(--mono);
 }
-[data-fig='aiayn-direct'] .tok > .s {
-  font-size: 11px;
+[data-fig='aiayn-direct'] .look-grid td {
+  background: color-mix(in srgb, var(--deep) calc(var(--a, 0) * 18%), var(--card));
 }
-
-[data-fig='aiayn-eq1'] .vrow {
-  /* label over its strip: side by side they do not fit a 290px column */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  margin-inline: 0;
+[data-fig='aiayn-direct'] .look-grid button {
+  min-height: 28px;
+  padding: 2px 4px;
+  font: inherit;
 }
-/* the highlight has to reach under a subscript */
-[data-fig='aiayn-eq1'] .formula b {
-  display: inline-block;
-  padding: 1px 5px 5px;
+[data-fig='aiayn-direct'] .look-grid .active button {
+  background: var(--mark);
+  color: var(--on-mark);
 }
-[data-fig='aiayn-eq1'] [hidden] {
-  display: none;
+[data-fig='aiayn-eq1'] .eq-expression {
+  font: 600 18px var(--mono);
 }
-
-/* six tiles miss a 290px column by a pixel at the kit's gap, and the blank would wrap alone */
-[data-fig='aiayn-order'] .toks {
-  column-gap: 0.2em;
+[data-fig='aiayn-eq1'] .signed::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-inline-start: 1px solid var(--ink2);
+}
+[data-fig='aiayn-order'] .wiped .tok > .s {
+  border-block-end: 1px dashed var(--deep);
+  padding: 2px 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-fig='aiayn-eq1'] .tr i {
+    transition:
+      left 300ms,
+      width 300ms;
+  }
 }

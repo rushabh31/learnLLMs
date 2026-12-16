@@ -1,0 +1,25 @@
+kind: pipeline
+prediction: If you hear sat on the, which earlier word would help you predict the place?
+frames:
+  - label: Read the words
+    tiles:
+      - cat
+      - sat
+      - the
+    caption: The last word can look back at cat and sat.
+  - label: Split the attention
+    tiles:
+      - cat × 0.75
+      - sat × 0.25
+    caption: In this two-word example, cat gets three quarters of the weight.
+  - label: Mix the clues
+    tiles:
+      - cat 4
+      - sat 0
+      - mix 3
+    caption: The weighted blend keeps more of the cat clue.
+trace:
+  words: z means mixed clue
+  substitution: "z = 4 × "
+  changed: "0.75"
+  result: " + 0 × 0.25 = 3"

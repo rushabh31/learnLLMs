@@ -7,10 +7,9 @@ import { defineVisuals } from '@/visuals/define';
 import { bytes, levels, quantize, type Scheme } from '@/visuals/quant';
 import { model, words } from '@/visuals/shared';
 import './figures.css';
-import { BITS, PLUG, SETTINGS, fileParts, plug, rulerSets, shrunk, table } from './recipe';
+import { BITS, PLUG, fileParts, plug, rulerSets, shrunk, table } from './recipe';
 
 const CAT = words('cat', 'sat');
-const b = (x: string | number): string => '<b>' + x + '</b>';
 /** A number with a real minus sign. */
 const num = (x: number, places = 2): string => x.toFixed(places).replace('-', '−');
 
@@ -23,41 +22,38 @@ export default defineVisuals({
     const full = M.loss(lib).toFixed(3);
     const barBox = h('div');
     const bars = UI.bars(barBox, { lw: '4.2em' });
-    const st = h('div.stat.mt');
+    const matline = h('div.shrink-reference', h('b'), h('div', h('i'), h('em')));
+    const width = h('div.shrink-reference.packed', h('b'), h('div', h('i')));
+    const lossKey = h('div.scientist-value', { cls: 'depth-closer' });
+    const byteKey = h('div.scientist-value', { cls: 'depth-full' });
 
     const draw = (bits: number): void => {
       const m = shrunk(bits);
       const p = m.next(CAT);
-      const [first, second] = LM.top(p, 2);
       const loss = m.loss(lib);
-      bars.set(UI.topItems(p, 5, 'mat', ['mat']));
-      set(
-        st,
-        h('div', h('b', levels(bits)), h('span', 'marks each side')),
-        h('div', h('b', UI.num(bytes(M.n, bits))), h('span', 'bytes')),
-        h('div', h('b', loss.toFixed(2)), h('span', 'loss')),
-      );
+      lossKey.textContent = `Loss · ${full} → ${loss.toFixed(3)}`;
+      byteKey.textContent = `${UI.num(bytes(M.n, bits))} B weight payload`;
+      bars.set(UI.topItems(p, 4, 'mat').filter((item) => item.t !== 'mat'));
       const L = levels(bits);
-      const mat = pct(p[LM.id.mat]);
-      const was = pct(M.next(CAT)[LM.id.mat]);
-      f.say(
-        bits === 8
-          ? `8 bits, ${L} marks each side. Mat ${b(mat)} (unrounded: ${was}). Loss ${b(loss.toFixed(3))}, as good as the unrounded ${full}.`
-          : bits > 4
-            ? `${b(L)} marks each side. The chances wobble by a few points, and the loss is ${b(loss.toFixed(3))}. Nothing much is lost yet.`
-            : bits === 4
-              ? `4 bits, ${L} marks each side. Mat leads with ${b(mat)}, up from ${was}. That is not better: the loss, the measure of the damage, rose from ${full} to ${b(loss.toFixed(3))}.`
-              : bits === 3
-                ? `3 bits, ${L} marks each side. Mat leads, but ${second.w} has climbed to ${b(pct(second.p))} and chair is nearly gone. Loss ${b(loss.toFixed(3))}.`
-                : `2 bits: one mark each side and zero. The model is gone. No word gets more than ${b(pct(first.p))}, and the loss, ${b(loss.toFixed(2))}, is worse than a blind guess (${Math.log(LM.V).toFixed(2)}).`,
-      );
+      const start = M.next(CAT)[LM.id.mat];
+      matline.style.setProperty('--start', 100 * start + '%');
+      matline.style.setProperty('--live', 100 * p[LM.id.mat] + '%');
+      matline.firstElementChild!.textContent = `mat · ${pct(p[LM.id.mat])}`;
+      width.style.setProperty('--packed', (bits / 32) * 100 + '%');
+      width.firstElementChild!.textContent = `${bits} of 32 bits per weight`;
+      f.say({
+        idea: `Mat: ${pct(start)} before rounding → ${pct(p[LM.id.mat])} at ${bits} bits.`,
+        closer: `${2 * L + 1} marks per ruler. Library loss ${full} → ${loss.toFixed(3)}.`,
+        full: `L = 2^(${bits}−1) − 1 = ${L}. Payload: ceil(${M.n} × ${bits} / 8) = ${UI.num(bytes(M.n, bits))} B.`,
+      });
     };
 
     UI.add(f.body, [
       UI.toks(CAT, { blank: '?' }),
+      width,
       h('div.mt', h('div.pad-h', 'Bits for each number'), UI.chips<number>(BITS, BITS[0], draw, { label: 'Bits for each number' })),
     ]);
-    UI.add(f.side, [barBox, st]);
+    UI.add(f.side, [matline, barBox, lossKey, byteKey]);
     draw(BITS[0]);
   },
 
@@ -93,8 +89,13 @@ export default defineVisuals({
     const dots = Array.from({ length: 8 }, () => s('circle', { r: 4.5, fill: 'var(--deep)' }));
     const drops = Array.from({ length: 8 }, () => s('line', { stroke: 'var(--deep)', 'stroke-width': 1.25, opacity: 0.55 }));
     const ticks = Array.from({ length: 8 }, () => s('line', { y1: Y - 7, y2: Y + 7, stroke: 'var(--ink)', 'stroke-width': 1.5 }));
-    const codes = Array.from({ length: 8 }, () => s('text', { class: 'svgm', y: Y + 23, 'text-anchor': 'middle' }));
-    const kept = s('text', { class: 'svgt', x: W / 2, y: Y + 46, 'text-anchor': 'middle' });
+    const codes = Array.from({ length: 8 }, () => s('text', { class: 'svgm depth-closer', y: Y + 23, 'text-anchor': 'middle' }));
+    const kept = s('text', {
+      class: 'svgt depth-full',
+      x: W / 2,
+      y: Y + 46,
+      'text-anchor': 'middle',
+    });
     const svg = s(
       'svg',
       { viewBox: `0 0 ${W} ${Y + 54}`, width: '100%', role: 'img', 'aria-label': 'Eight numbers and the marks they are rounded to' },
@@ -138,17 +139,14 @@ export default defineVisuals({
         shown = { dots: mix(from.dots, to.dots, t), lands: mix(from.lands, to.lands, t), ticks: mix(from.ticks, to.ticks, t) };
         paint(shown);
       });
-      const centred = sets[which].absmax;
-      const far = Math.max(...Array.from(table('E'), Math.abs));
-      f.say(
-        which === 'balanced'
-          ? scheme === 'absmax'
-            ? `At 3 bits, the ruler runs from ${b(num(-far))} to ${b('+' + num(far))}, the largest size in the table. Gap between marks: ${b(num(r.gap))}. No number moves more than half a gap.`
-            : `This table has numbers on both sides of zero, so the two rulers are close: gap ${b(num(centred.gap))} against ${b(num(r.gap))}.`
-          : scheme === 'absmax'
-            ? `Seven low offsets and the highest one. A ruler centred on zero wastes its upper marks: no number in this whole table lands on the top ${b(r.unused)}.`
-            : `Now the ruler moves to where the numbers are. The gap shrinks from ${b(num(centred.gap))} to ${b(num(r.gap))}. This is the ${b('zero-point')} ruler.`,
-      );
+      const i = r.values.reduce((best, v, j) => (Math.abs(v - r.lands[j]) > Math.abs(r.values[best] - r.lands[best]) ? j : best), 0);
+      const offset = Math.round(r.ticks[0].code - r.ticks[0].at / r.gap);
+      dots.forEach((dot, j) => dot.classList.toggle('shrink-largest', i === j));
+      f.say({
+        idea: 'The source dots stay put while the new marks change their landings.',
+        closer: `Largest move on this ruler: ${num(r.values[i], 3)} → ${num(r.lands[i], 3)}.`,
+        full: `${num(r.values[i], 3)} → integer ${r.stored[i]}. Rebuild: (${r.stored[i]} − ${offset}) × ${num(r.gap, 3)} ≈ ${num(r.lands[i], 3)}.`,
+      });
     };
 
     UI.add(f.body, [
@@ -202,10 +200,14 @@ export default defineVisuals({
           },
         },
         h('span', p.name),
-        h('span'),
+        h('span', { cls: 'depth-closer' }),
       ),
     );
     const st = h('div.stat');
+    const fileStrip = h(
+      'div.shrink-file-strip',
+      fileParts(bits).map(() => h('i')),
+    );
 
     const draw = (): void => {
       const parts = fileParts(bits);
@@ -221,24 +223,25 @@ export default defineVisuals({
       set(
         st,
         h('div', h('b', UI.num(all)), h('span', 'bytes in all')),
-        h('div', h('b', UI.num(tables)), h('span', 'of which tables')),
+        h('div', { cls: 'depth-full' }, h('b', UI.num(tables)), h('span', 'of which tables')),
         h('div', h('b', num(total(32) / all, 1) + '×'), h('span', 'smaller than at 32 bits')),
       );
       const p = sel == null ? null : parts[sel];
-      const [d, heads, sw, len, voc] = SETTINGS;
-      f.say(
-        !p
-          ? `At ${b(bits)} bits the whole file is ${b(UI.num(all))} bytes. The tables are ${b(pct(tables / all))} of it.`
-          : sel === 0
-            ? bits === 32
-              ? `Vectors of ${d}, ${heads} highlighters, ${sw} switches, texts of ${len} tokens, ${voc} words. Without these the tables are a heap of numbers.`
-              : `The same five settings, and now each table’s gap between marks as well. Without these the tables are a heap of numbers.`
-            : sel === 1
-              ? `The ${voc} words, in order. ${b(UI.num(p.bytes))} bytes. Words are not rounded, so this part does not shrink.`
-              : bits === 32
-                ? `${b(UI.num(p.numbers))} numbers at 32 bits: ${b(UI.num(p.bytes))} bytes.`
-                : `${b(UI.num(p.numbers))} numbers at ${bits} bits: ${b(UI.num(p.bytes))} bytes. At 32 bits it was ${b(UI.num(p.numbers * 4))}.`,
-      );
+      let left = 0;
+      parts.forEach((part, i) => {
+        const tile = fileStrip.children[i] as HTMLElement;
+        tile.style.left = (100 * left) / all + '%';
+        tile.style.width = (100 * part.bytes) / all + '%';
+        tile.classList.toggle('active', i === sel);
+        left += part.bytes;
+      });
+      f.say({
+        idea: `The packed file uses ${UI.num(all)} bytes at ${bits} bits.`,
+        closer: p
+          ? `${p.name}: ${UI.num(p.bytes)} bytes, ${pct(p.bytes / all)} of the file.`
+          : 'Select a part to read its bytes and locate it in the strip.',
+        full: `Bytes: ${UI.num(tables)} tables + ${UI.num(parts[0].bytes)} settings + ${UI.num(parts[1].bytes)} dictionary.`,
+      });
     };
 
     UI.add(f.body, [
@@ -249,7 +252,6 @@ export default defineVisuals({
           bits,
           (v) => {
             bits = v;
-            sel = null;
             draw();
           },
           { label: 'Bits' },
@@ -257,7 +259,7 @@ export default defineVisuals({
         h('div.file', buttons),
       ),
     ]);
-    f.side.appendChild(st);
+    UI.add(f.side, [fileStrip, st]);
     draw();
   },
 
@@ -269,7 +271,10 @@ export default defineVisuals({
     const before = base.loss(ship);
     const barBox = h('div');
     const bars = UI.bars(barBox, { lw: '5.2em' });
-    const st = h('div.stat');
+    const progress = h('progress', { value: 0, max: PLUG.steps, 'aria-label': 'Bypass training progress' });
+    const trainCounts = h('b.scientist-value', { cls: 'depth-closer' });
+    const shipLoss = h('b.scientist-value', { cls: 'depth-full' });
+    const deckline = h('div.shrink-reference', h('b'), h('div', h('i'), h('em')));
     let m = base;
     let steps = 0;
     let loop: Loop | null = null;
@@ -277,20 +282,22 @@ export default defineVisuals({
     const draw = (): void => {
       const p = m.next(CAT);
       const loss = m === base ? before : m.loss(ship);
+      trainCounts.textContent = `${PLUG.rank * (LM.D + LM.V)} trainable weights`;
+      shipLoss.textContent = `Ship loss · ${before.toFixed(2)} → ${loss.toFixed(2)}`;
       bars.set(UI.topItems(p, 5, LM.top(p, 1)[0].w));
-      set(
-        st,
-        h('div', h('b', UI.num(bytes(base.n, PLUG.bits))), h('span', 'bytes in the base, frozen at 4 bits')),
-        h('div', h('b', PLUG.rank * (LM.D + LM.V)), h('span', 'plug-in numbers')),
-        h('div', h('b', loss.toFixed(2)), h('span', 'ship loss')),
-      );
-      f.say(
-        steps === 0
-          ? `This is the 4-bit model from the first figure: mat ${b(pct(p[LM.id.mat]))}. Its tables are frozen. Only the ${b(PLUG.rank * (LM.D + LM.V))} numbers of the plug-in will train, on the ${ship.length} ship stories.`
-          : steps < PLUG.steps
-            ? `Training the plug-in: ${steps} of ${PLUG.steps} nudges.`
-            : `Ship loss ${b(before.toFixed(2))} → ${b(loss.toFixed(2))}. The cat is on the deck (${b(pct(p[LM.id.deck]))}). The base is still ${b(UI.num(bytes(base.n, PLUG.bits)))} bytes, and not one of its numbers moved.`,
-      );
+      progress.value = steps;
+      const deck = p[LM.id.deck];
+      deckline.style.setProperty('--start', 100 * base.next(CAT)[LM.id.deck] + '%');
+      deckline.style.setProperty('--live', 100 * deck + '%');
+      deckline.firstElementChild!.textContent = `deck · ${pct(deck)}`;
+      f.say({
+        idea:
+          steps === 0
+            ? 'The trainable bypass adds a new path around the frozen output table.'
+            : `Bypass trained for ${steps} of ${PLUG.steps} nudges.`,
+        closer: `${UI.num(base.n)} base weights stay frozen. ${PLUG.rank * (LM.D + LM.V)} bypass weights can change.`,
+        full: `Ship loss: ${before.toFixed(2)} → ${loss.toFixed(2)}. Output scores combine frozen xU with the bypass xAB (and the output bias).`,
+      });
     };
 
     const reset = (): void => {
@@ -329,8 +336,19 @@ export default defineVisuals({
       'go',
     );
 
-    UI.add(f.body, [h('div.stack', st, h('div.row', go))]);
-    f.side.appendChild(barBox);
+    UI.add(f.body, [
+      h(
+        'div.stack',
+        h(
+          'div.shrink-bypass',
+          h('span', 'Input'),
+          h('div', h('span', '→ Frozen 4-bit base →'), h('label', '↳ Bypass', progress)),
+          h('span', 'Output'),
+        ),
+        h('div.row', go),
+      ),
+    ]);
+    UI.add(f.side, [deckline, barBox, trainCounts, shipLoss]);
     reset();
   },
 
@@ -358,17 +376,26 @@ export default defineVisuals({
     const bySize = [...keys].sort((x, y) => size(y) - size(x));
     const widest = bySize[0];
     const narrowest = bySize[bySize.length - 1];
+    const half = h('b.scientist-value', { cls: 'depth-full' });
+    f.side.appendChild(half);
 
     const draw = (bits: number): void => {
       const gap = (k: LM.PartName): number => quantize(table(k), bits).scale;
+      half.textContent = `Largest half-gap · ${(gap(widest) / 2).toFixed(3)}`;
       bars.set(
         keys.map((k) => ({ t: k, p: gap(k), v: gap(k).toFixed(3), cls: k === widest ? 'hot' : '' })),
-        { max: gap(widest) },
+        { max: quantize(table(widest), 2).scale },
       );
       bars.el.querySelectorAll('.t').forEach((t, i) => (t.innerHTML = names[keys[i]]));
-      f.say(
-        `At ${b(bits)} bits the widest gap is in ${b(names[widest])} (${b(gap(widest).toFixed(3))}), which holds the largest number, ${b(size(widest).toFixed(2))}. ${names[narrowest]} has the narrowest.`,
-      );
+      bars.el.querySelectorAll('.bar-row .v').forEach((v) => {
+        v.classList.add('depth-closer');
+      });
+      bars.el.querySelectorAll('.bar-row').forEach((row, i) => row.classList.toggle('wide-gap', keys[i] === widest));
+      f.say({
+        idea: 'The bars compare mark spacing on one scale across tables and bit widths.',
+        closer: `Largest spacing: ${widest}, ${gap(widest).toFixed(3)}. Smallest: ${narrowest}, ${gap(narrowest).toFixed(3)}.`,
+        full: `Half-gap whisker at ${widest}: s/2 = ${gap(widest).toFixed(3)} / 2 ≈ ${(gap(widest) / 2).toFixed(3)}. This bounds rounding error without clipping.`,
+      });
     };
 
     UI.add(f.body, [

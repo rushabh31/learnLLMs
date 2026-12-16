@@ -4,7 +4,7 @@
 
 title: Clean data
 subtitle: What goes into the library
-heading: A model believes what its library repeats
+heading: A model learns from what its library repeats
 lead: “The cat sat on the mat.” Our model expects that, because its {{sentences}} sentences were written with care. A
   real library is scraped from the web, where pages are copied, broken and full of junk. Before training, someone has
   to decide what goes in.
@@ -27,7 +27,7 @@ body:
       and any question from the exam the model will sit later. That last one keeps the testing honest, and
       [Exams](#exam) shows why.
   - visual: clean-rules
-takeaway: A model learns whatever its library repeats, so cleaning decides what it will believe. Take out copied pages,
+takeaway: Repeated text changes the examples a model learns to predict. Take out copied pages,
   junk and exam questions.
 recap:
   text: Copies, junk and exam questions come out before training.
@@ -79,10 +79,14 @@ more:
           documents](https://www.cs.princeton.edu/courses/archive/spring13/cos598C/broder97resemblance.pdf). It compares
           two documents using a small sketch of each, and was tested by grouping over 30 million web pages."
 check:
-  question: A scraped library holds one web page 60 times. What is the risk if nobody removes the copies?
+  question: "What changes in the training signal when a page appears 60 times?"
   options:
-    - Training takes a little longer, and nothing else changes
-    - The model treats that page’s words as far more likely than they are
-    - The dictionary grows
+    - "Training takes longer and the examples have the same influence"
+    - "Its token targets appear 60 times wherever each copy is used"
+    - "The dictionary gains 60 entries"
   answer: 2
-  why: A model’s chances follow how often things appear in its library. Sixty copies count as sixty votes.
+  why: "Repeated pages give their targets more weight in the training examples. The trained probabilities also depend on the other examples and the training process."
+  hints:
+    - "Count how often the same target contributes a training update."
+    - ""
+    - "A copy repeats existing tokens."

@@ -1,0 +1,24 @@
+kind: pipeline
+prediction: Would knowing lots of words be enough to make a good helper?
+frames:
+  - label: Read stories
+    tiles:
+      - pretrain
+    caption: Next-word practice lays down the language skills.
+  - label: Practice replies
+    tiles:
+      - pretrain
+      - chat
+      - preferences
+    caption: Then train on chats and use preferences to shape replies.
+  - label: Check an answer
+    tiles:
+      - reply
+      - tool
+      - verified
+    caption: At answer time a tool can check what the model says about the cat.
+trace:
+  words: n means checks passed out of 3
+  substitution: "n = 1 spelling + 1 format + "
+  changed: 1 fact
+  result: " = 3"

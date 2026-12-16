@@ -7,7 +7,7 @@ subtitle: This one, not that one
 heading: Better and worse, with no score in between
 lead: The cat sat on the mat, or the cat sat on the sofa. Say you like the sofa better. In [Preferences](#prefer), using
   that took two steps. Votes trained a scorer, and the scorer trained the model. A newer method drops the middle step.
-  It takes your pair and nudges the model toward the chosen ending and away from the rejected one.
+  It uses your pair to increase the chosen ending’s gain relative to the rejected ending’s gain.
 focus: learn from pairs
 needs: [prefer]
 body:
@@ -19,8 +19,7 @@ body:
       and keeping the one a judge rates best is called **rejection sampling**. Keep the worst one too, and you have a
       pair.
   - heading: Train on the pair
-  - text: Now the nudge. Raise the chosen ending’s chance and lower the rejected one’s, both measured against the model
-      as it was at the start. That starting model is the leash. An ending earns nothing for having been likely
+  - text: Compare how much each ending gains against the starting model. The pair asks for a larger gain on the chosen ending. That starting model is the leash. An ending earns nothing for having been likely
       already. Before you press, guess. Your pair never mentions a dog. Will the dog’s sentence change?
   - visual: { name: pair-dpo, wide: true }
 takeaway: Pairs of chosen and rejected answers can train a model directly, with no scorer. The model it started as holds
@@ -54,14 +53,14 @@ more:
           gain<sub>c</sub> = ln( p<sub>c</sub> / start<sub>c</sub> )
           lead = gain<sub>c</sub> − gain<sub>r</sub>
       - heading: How wrong the pair still is
-      - text: σ is the chance that the pair is in the right order. The loss is small when σ is near 1.
+      - text: σ is the preference score from the relative lead. The loss is small when σ is near 1.
       - formula: |-
           σ = 1 / ( 1 + exp( −β × lead ) )
           loss = − ln σ
       - heading: The slope on the scores
       - text: Both words come out of one softmax, so the softmax parts cancel. What is left is as simple as a slope
           gets. The chosen score goes up, the rejected score goes down by the same amount, and every other score is left
-          alone. The step size comes on top.
+          alone in this score-level calculation. Updating shared weights can also change other answers.
       - formula: |-
           nudge to z<sub>c</sub> = + β × ( 1 − σ )
           nudge to z<sub>r</sub> = − β × ( 1 − σ )
@@ -87,11 +86,14 @@ more:
           answers from two different models and marked the one they preferred ([The Llama 3 Herd of Models, sections 4.1
           and 4.2](https://arxiv.org/abs/2407.21783))."
 check:
-  question: A model is trained on pairs of chosen and rejected answers. What does a single pair ask of it?
+  question: "What does a single chosen and rejected pair ask of the model?"
   options:
-    - To copy the chosen answer word for word
-    - To make the chosen answer gain more than the rejected one, compared with where it started
-    - To give both answers a score out of ten
+    - "Copy the chosen answer word for word"
+    - "Give the chosen answer a larger gain than the rejected one, relative to the frozen reference"
+    - "Give the two answers independent ratings out of ten"
   answer: 2
-  why: The pair only says which is better. The training raises one and lowers the other, measured against the starting
-    model.
+  why: "The objective compares log gains against the frozen starting model."
+  hints:
+    - "Compare the two gains. The objective works with relative preference."
+    - ""
+    - "A pair supplies an ordering without any numerical rating."

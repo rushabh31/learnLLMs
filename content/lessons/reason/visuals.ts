@@ -8,7 +8,7 @@ import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
 import { model } from '@/visuals/shared';
 import './figures.css';
-import { CTX, G, LIMIT, WANT, round as groupRound, rounds as groupRounds, start, type Round as GroupRound } from './recipe';
+import { CTX, G, LIMIT, WANT, round as groupRound, start, type Round as GroupRound } from './recipe';
 
 /** Text the model just wrote, shown with the yellow marker. */
 const mark = (t: string): HTMLElement => h('span.nw-w', t);
@@ -70,64 +70,72 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'One question, answered two ways', tag: 'sketch' });
     let mode: Mode = 'fast';
     let k = 0;
-    const out = h('div.pad');
+    const text = h('div');
+    const nextRow = h('div.mt');
+    const out = h('div.pad', text, nextRow);
+    const next = UI.btn(
+      'Write the next step',
+      () => {
+        k = (k + 1) % WORKING.length;
+        draw();
+      },
+      'go',
+    );
 
+    nextRow.append(next);
     const draw = (): void => {
+      nextRow.hidden = mode === 'fast';
       if (mode === 'fast') {
         set(
-          out,
-          h('div.pad-h', 'The model writes'),
+          text,
+          h('div.pad-h', 'The model writes', h('span.depth-closer', '14 × 7')),
           h(
             'div.story',
             { style: { 'font-size': '16px' } },
             mark(SCRATCH.fastAnswer),
+            h('span.depth-full', ' asleep'),
             ' ',
             h('b', { style: { color: 'color-mix(in oklab, var(--bad) 80%, var(--ink))' } }, '✗'),
           ),
         );
-        f.say(
-          'Wrong. With one guess the model grabbed the two numbers it could see, 14 and 7, and multiplied them. ' +
-            'The step in between, from asleep to awake, had nowhere to happen.',
-        );
+        f.say({
+          idea: 'The answer counts sleep. The question asks for awake time.',
+          closer: '14 hours asleep per day × 7 days = 98 hours asleep.',
+          full: 'Missing subtraction: 24 − 14 = 10 hours awake per day. 10 × 7 = 70 hours awake per week.',
+        });
         return;
       }
       const uses = WORKING[k].uses;
       const lines = WORKING.slice(0, k + 1).map((st, i) => {
-        const underlined = uses.includes(i) ? { style: { 'box-shadow': 'inset 0 -2px 0 var(--ink)', 'font-weight': '700' } } : null;
+        const value = st.text.split(/(\d+(?: hours?| days?)?)/).map((part, j) => (j % 2 ? h('strong.scratch-value', part) : part));
         return h(
           'div',
-          i === k ? { cls: 'now' } : null,
-          i === k ? mark(st.text) : h('span', underlined, st.text),
+          { cls: i === k ? 'now' : uses.includes(i) ? 'scratch-source' : '' },
+          h('b.scratch-no', i + 1),
+          i === k ? h('span.nw-w', value) : h('span', value),
           i === 4 && k === 4 ? [' ', h('b', { style: { color: 'color-mix(in oklab, var(--good) 80%, var(--ink))' } }, '✓')] : null,
         );
       });
-      const nextStep = (): void => {
-        k++;
-        draw();
-      };
-      const again = (): void => {
-        k = 0;
-        draw();
-      };
+      next.textContent = k < WORKING.length - 1 ? 'Write the next step' : 'Watch again';
       set(
-        out,
+        text,
         h('div.pad-h', h('span', 'The model writes its working'), h('span', k + 1 + ' of ' + WORKING.length)),
         h('div.story', { style: { 'font-size': '14.5px', 'line-height': '1.6' } }, lines),
-        k < WORKING.length - 1
-          ? h('div.mt', UI.btn('Write the next step', nextStep, 'go'))
-          : h('div.mt', UI.btn('Watch again', again, 'ghost sm')),
       );
-      f.say(
-        k === 0
-          ? 'It starts with something it knows. This line is now part of the text, so the next guess can look back at it.'
-          : k === 4
-            ? 'Correct. Every line was an easy next-token guess, and every line became something later lines could look back at. ' +
-              'Long reasoning is many small guesses in a row.'
-            : uses.length
-              ? 'The yellow line is new. To write it, attention looked back at the <b>underlined</b> working above. ' +
-                'Without those lines on the page, there would be nothing to look at.'
-              : 'Another fact it knows, written down so it can be used in a moment.',
-      );
+      const revealed = out.querySelector('.now');
+      if (revealed) UI.trace(revealed);
+      f.say({
+        idea: 'The new line joins the context for the next prediction.',
+        closer: uses.length
+          ? 'Step ' + (k + 1) + ' uses ' + uses.map((i) => 'step ' + (i + 1)).join(' and ') + '.'
+          : 'A new fact supplies context for a later line.',
+        full:
+          k < 1
+            ? 'A day supplies 24 hours.'
+            : k < 3
+              ? '24 h/day − 14 h/day asleep = 10 h/day awake.'
+              : '10 h/day × 7 days = 70 hours awake. Compare 14 × 7 = 98 hours asleep.',
+      });
     };
 
     const choose = UI.seg<Mode>(
@@ -143,17 +151,22 @@ export default defineVisuals({
       },
       { label: 'How to answer' },
     );
-    UI.add(f.body, [h('div.chat', h('div.bubble.u', SCRATCH.question)), h('div.mt', choose)]);
+    UI.add(f.body, [
+      h('div.chat', h('div.bubble.u', SCRATCH.question.split('awake')[0], h('mark', 'awake'), SCRATCH.question.split('awake')[1])),
+      h('div.mt', choose),
+    ]);
     f.side.appendChild(out);
     draw();
   },
 
   rl: (host) => {
-    const f = UI.fig(host, { do: 'Let it try, mark the answers, reinforce', tag: 'Real maths', cols: '1.3fr 1fr' });
+    const f = UI.fig(host, { do: 'Let it try, mark the answers, reinforce', tag: 'Simulation', cols: '1.3fr 1fr' });
     /** the attempts turning over, one by one, before the bars move */
     let marking: Loop | null = null;
     /** one score per strategy; softmax turns them into chances */
     let z: number[] = [];
+    let earlier: number[] = [];
+    let latest: Round | null = null;
     let rng: LM.Rng = LM.rng(21);
     let rounds = 0;
     let right = 0;
@@ -172,6 +185,7 @@ export default defineVisuals({
         STRATEGIES.map((x, i) => ({
           t: x.name,
           p: p[i],
+          mark: earlier[i],
           cls: i === 0 ? 'c-bad' : i === 2 ? 'c-good' : '',
         })),
       );
@@ -181,22 +195,23 @@ export default defineVisuals({
         h('div', h('b', total ? Math.round((right / total) * 100) + '%' : '–'), h('span', 'correct so far')),
         h('div', h('b', last == null ? '–' : last + ' of 8'), h('span', 'correct this round')),
       );
-      f.say(
-        rounds === 0
-          ? 'The model starts out lazy: it guesses straight away ' +
-              pct(p[0]) +
-              ' of the time, and that is right only about 1 time in 7. Press <b>Run 8 attempts</b>.'
-          : p[2] > 0.6
-            ? 'It has taught itself to work in steps and check, ' +
-              pct(p[2]) +
-              ' of the time. Nobody showed it how. Only the final answers were marked, and what worked was reinforced.'
-            : p[1] > 0.6 && rounds > 6
-              ? 'It has settled on working in steps, right about 7 times in 10. ' +
-                'It has hardly tried checking, so it has not found out that is better. Keep going.'
-              : p[0] < 0.4
-                ? 'Guessing is fading. Attempts that used steps were right more often than average, so those habits grew.'
-                : 'Each ✓ makes whatever that attempt did a little more likely, and each ✗ a little less. Keep going.',
+      const summary = STRATEGIES.map((st, j) => {
+        const ids = latest?.acts.flatMap((a, i) => (a === j ? [i] : [])) ?? [];
+        return st.short + ' ' + ids.filter((i) => latest?.rew[i]).length + '/' + ids.length;
+      });
+      [...bars.el.children].forEach((row, i) =>
+        row
+          .querySelector('.t')
+          ?.append(
+            h('small.depth-closer.strategy-read', latest ? ' · ' + summary[i].split(' ').at(-1) : ' · 0/0'),
+            h('small.depth-full.strategy-read', pct(STRATEGIES[i].success) + ' preset'),
+          ),
       );
+      f.say({
+        idea: last === null ? 'Run eight simulated attempts.' : last + ' of 8 attempts succeeded.',
+        closer: last === null ? 'Ticks mark the previous strategy shares.' : summary.join(' · ') + ' correct.',
+        full: 'Preset success: 15%, 70%, 95%. Current sampling: ' + p.map(pct).join(', ') + '.',
+      });
     };
 
     /** One round: 8 attempts, then reinforce whatever did better than the round's average. */
@@ -227,16 +242,18 @@ export default defineVisuals({
         tries,
         r.acts.map((a, i) =>
           i < n
-            ? h('div.try.' + (r.rew[i] ? 'y' : 'n'), h('b', r.rew[i] ? '✓' : '✗'), STRATEGIES[a].short)
-            : h('div.try', h('b', '·'), STRATEGIES[a].short),
+            ? h('div.try.' + (r.rew[i] ? 'y' : 'n'), h('b', i + 1 + ' ' + (r.rew[i] ? '✓' : '✗')), STRATEGIES[a].short)
+            : h('div.try', h('b', i + 1), STRATEGIES[a].short),
         ),
       );
     };
 
     /** Run n rounds (n is at least 1) and show the last one. */
     const run = (n: number): void => {
+      earlier = probs();
       let r = round();
       for (let i = 1; i < n; i++) r = round();
+      latest = r;
       marking?.stop();
       let shown = -1;
       marking = UI.tween(
@@ -253,13 +270,15 @@ export default defineVisuals({
     const reset = (): void => {
       marking?.stop();
       z = [1.2, 0.2, -0.8];
+      earlier = probs();
+      latest = null;
       rng = LM.rng(21);
       rounds = 0;
       right = 0;
       total = 0;
       set(
         tries,
-        Array.from({ length: ATTEMPTS }, () => h('div.try', h('b', '·'), '–')),
+        Array.from({ length: ATTEMPTS }, (_, i) => h('div.try', h('b', i + 1))),
       );
       paint(null);
     };
@@ -282,7 +301,7 @@ export default defineVisuals({
     let limit: 'off' | 'on' = 'off';
     let run = start();
     let history: GroupRound[] = [];
-    const b = (x: string | number): string => '<b>' + x + '</b>';
+
     const signed = (x: number): string => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
 
     const tiles = h('div.group');
@@ -290,46 +309,51 @@ export default defineVisuals({
     const bars = UI.bars(barBox, { lw: '4.2em' });
     const st = h('div.stat');
 
-    const sentence = (): string => {
-      const r = history.at(-1);
-      const p0 = model().next(CTX)[WANT];
-      if (!r) return `Sofa has ${b(pct(p0))}. A checker rewards only sofa. ${G === 8 ? 'Eight' : G} tries make a group.`;
-      const k = Math.round(r.mean * G);
-      if (k === 0)
-        return 'No try said sofa, so the group’s average is 0 and every try is exactly average. Nothing to learn from this round, and nothing changed.';
-      if (k === G)
-        return 'All eight said sofa. They are all exactly average again, so the model stops changing. It has learned what the checker wants.';
-      const firstHit = history.findIndex((x) => x.mean > 0) === history.length - 1;
-      if (firstHit && k === 1) {
-        if (limit === 'off')
-          return `One try in eight said sofa. It beat the group’s average of ${b(r.mean.toFixed(2))} by ${b((1 - r.mean).toFixed(2))}, and with nothing to hold it back, sofa jumped from ${pct(r.before)} to ${b(pct(r.after))}.`;
-        const free = groupRounds(0, history.length).at(-1)!;
-        return `One try said sofa. A try stops pushing once its chance has grown by a fifth, checked between nudges. Sofa reached ${b(pct(r.after))}. Without the limit: ${b(pct(free.after))}.`;
-      }
-      return (
-        `Round ${b(history.length)}: ${b(k)} of ${G} said sofa. Sofa ${b(pct(r.after))}. ` +
-        (limit === 'on' ? 'Each round is a small step, and the steps keep pointing the same way.' : 'With no limit, nothing slows it down.')
-      );
-    };
+    const initial = model().next(CTX);
+    const mean = h('p.mean-witness.depth-closer');
 
     const paint = (): void => {
       const r = history.at(-1);
       set(
         tiles,
+        mean,
         Array.from({ length: G }, (_, i) => {
-          if (!r) return h('div.g', h('b', '·'), h('span', '–'));
+          if (!r) return h('div.g', h('b', i + 1));
           const hit = r.tries[i] === WANT;
-          return h('div.g' + (hit ? '.hit' : ''), h('b', (hit ? '✓ ' : '') + LM.vocab[r.tries[i]]), h('span', signed(r.adv[i])));
+          return h(
+            'div.g',
+            { 'data-adv': r.adv[i] === 0 ? 'equal' : hit ? 'above' : 'below' },
+            h('b', LM.vocab[r.tries[i]]),
+            h('span.depth-full', { title: r.clipped[i] ? 'Clipped' : undefined }, signed(r.adv[i]) + (r.clipped[i] ? '*' : '')),
+          );
         }),
       );
-      bars.set(UI.topItems(run.pol.next(CTX), 5, 'sofa', ['sofa']));
-      set(
-        st,
-        h('div', h('b', history.length), h('span', 'round')),
-        h('div', h('b', r ? r.mean.toFixed(2) : '–'), h('span', 'group average')),
-        h('div', h('b', pct(run.pol.next(CTX)[WANT])), h('span', 'sofa')),
-      );
-      f.say(sentence());
+      bars.set(UI.topItems(run.pol.next(CTX), 5, 'sofa', ['sofa']).map((item) => ({ ...item, mark: initial[LM.id[item.t]] })));
+      set(mean, r ? 'Mean ' + r.mean.toFixed(2) : 'Group mean', h('span.depth-full', ' · reward: sofa'));
+      if (r) UI.trace(mean);
+      set(st, h('div', h('b', history.length), h('span', 'round')), h('div', h('b', pct(run.pol.next(CTX)[WANT])), h('span', 'sofa')));
+      const k = r ? Math.round(r.mean * G) : 0;
+      f.say({
+        idea: !r
+          ? 'Run a group. Only sofa earns a reward.'
+          : r.mean === 0 || r.mean === 1
+            ? 'All rewards match. This round gives no update.'
+            : 'Tries above the mean push up, and tries below push down.',
+        closer: r
+          ? k + ' ÷ ' + G + ' = ' + r.mean.toFixed(2) + ' mean reward. Sofa ' + pct(r.before) + ' → ' + pct(r.after) + '.'
+          : 'The dashed ticks show the initial distribution.',
+        full: r
+          ? '+reward ' +
+            signed(1 - r.mean) +
+            ', no reward ' +
+            signed(-r.mean) +
+            '. Clipped: ' +
+            r.clipped.filter(Boolean).length +
+            '/' +
+            G +
+            '.'
+          : 'Each advantage is its reward less the group mean.',
+      });
     };
 
     const reset = (): void => {
@@ -377,7 +401,13 @@ export default defineVisuals({
     const p = model().next('the cat sat on the');
     const J = p[LM.id.sofa];
     const bx = h('div');
-    const bars = UI.bars(bx, { max: 0.8 });
+    const rows = ['mat', 'sofa', 'chair', 'floor', 'box'].map((w) => {
+      const bar = h('i');
+      const value = h('b');
+      const el = h('div.pg-row', h('span', w), h('div.pg-track', bar, h('i.pg-zero.depth-closer')), value);
+      bx.append(el);
+      return { w, bar, value, el };
+    });
     let tried = 'sofa';
     let baseline: 'avg' | 'none' = 'avg';
 
@@ -386,40 +416,22 @@ export default defineVisuals({
     const draw = (): void => {
       const hit = tried === 'sofa';
       const nudge = MX.pgNudge(p, LM.id[tried], hit ? 1 : 0, baseline === 'avg' ? J : 0);
-      bars.set(
-        ['mat', 'sofa', 'chair', 'floor', 'box'].map((w) => {
-          const x = nudge[LM.id[w]];
-          return { t: w, p: Math.abs(x), v: signed(x), cls: x > 0.005 ? 'c-good' : x < -0.005 ? 'c-bad' : 'off' };
-        }),
-      );
-      const sofa = nudge[LM.id.sofa].toFixed(2);
-      f.say(
-        hit
-          ? baseline === 'avg'
-            ? 'It said <b>sofa</b> and was rewarded: ' +
-              (1 - J).toFixed(2) +
-              ' better than average. Sofa’s score rises by <b>' +
-              sofa +
-              '</b>, and every other word falls in proportion to its chance.'
-            : 'It said <b>sofa</b> and was rewarded. With no baseline the whole reward counts, so the nudge is larger: <b>+' +
-              sofa +
-              '</b> for sofa.'
-          : baseline === 'avg'
-            ? 'It said <b>' +
-              tried +
-              '</b> and earned nothing: ' +
-              J.toFixed(2) +
-              ' worse than average. So ' +
-              tried +
-              ' is pushed down by <b>' +
-              Math.abs(nudge[LM.id[tried]]).toFixed(2) +
-              '</b>, and sofa still gains <b>' +
-              sofa +
-              '</b>.'
-            : 'It said <b>' +
-              tried +
-              '</b> and earned nothing. Without a baseline, a reward of 0 means a nudge of 0: this attempt teaches nothing.',
-      );
+      rows.forEach(({ w, bar, value, el }) => {
+        const x = nudge[LM.id[w]];
+        bar.style.left = 50 + 50 * Math.min(0, x) + '%';
+        bar.style.width = 50 * Math.abs(x) + '%';
+        set(value, h('span.depth-full', signed(x)));
+        el.classList.toggle('chosen', w === tried);
+      });
+      const base = baseline === 'avg' ? J : 0;
+      const reward = hit ? 1 : 0;
+      const target = LM.id[tried];
+      f.say({
+        idea: 'The chosen token’s score moves ' + (reward === base ? 'nowhere' : reward > base ? 'up' : 'down') + '.',
+        closer: tried + ' earned ' + reward + ' against baseline ' + base.toFixed(2) + '. Score change ' + signed(nudge[target]) + '.',
+        full:
+          '(' + reward + ' − ' + base.toFixed(2) + ') × (1 − ' + p[target].toFixed(2) + ') ≈ ' + signed(nudge[target]) + ' before scaling.',
+      });
     };
 
     f.body.appendChild(
@@ -454,8 +466,8 @@ export default defineVisuals({
         bx,
         h(
           'div.key',
-          h('span', { style: { '--c': 'var(--good)' } }, 'score goes up'),
-          h('span', { style: { '--c': 'var(--bad)' } }, 'score goes down'),
+          h('span', { style: { '--c': 'var(--good)' } }, 'right of zero: increase'),
+          h('span', { style: { '--c': 'var(--bad)' } }, 'left of zero: decrease'),
         ),
       ),
     );

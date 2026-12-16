@@ -1,0 +1,50 @@
+kind: patch
+prediction: Could you describe the cat’s ear by looking at one square of the photo?
+frames:
+  - label: Read the pixels
+    tiles:
+      - cat’s ear
+    values:
+      - 100
+      - 10
+      - 22
+      - 85
+      - 90
+      - 30
+      - 70
+      - 80
+      - 85
+    caption: A small grid stands in for the ear crop.
+  - label: Group the pixels
+    tiles:
+      - 3 × 3 patch
+    values:
+      - 100
+      - 10
+      - 22
+      - 85
+      - 90
+      - 30
+      - 70
+      - 80
+      - 85
+    caption: Here nine pixels form one patch.
+  - label: Encode the patch
+    tiles:
+      - one token
+    values:
+      - 100
+      - 10
+      - 22
+      - 85
+      - 90
+      - 30
+      - 70
+      - 80
+      - 85
+    caption: The first two pixels in the top row, 100 and 10, contribute to this feature.
+trace:
+  words: z is one projected feature using the first two pixels in the top row
+  substitution: "z = 0.5 × 100 + 0.5 × "
+  changed: "10"
+  result: " = 55"

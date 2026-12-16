@@ -20,3 +20,110 @@
 [data-fig='merge-angle'] .stat span {
   margin: 0;
 }
+
+.merge-route {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+  font-size: 13px;
+}
+.merge-route strong,
+.merge-route label {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  padding: 3px 8px;
+}
+.merge-route div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.merge-route label {
+  display: grid;
+  text-align: center;
+}
+.merge-route progress {
+  width: 92px;
+  height: 8px;
+}
+.merge-signed {
+  padding: 5px 7px;
+  background: var(--card);
+  border-radius: 8px;
+}
+.merge-signed-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 5em 1fr 4em;
+  gap: 4px;
+  font: 12px var(--mono);
+}
+.merge-signed-row span {
+  position: relative;
+  height: 16px;
+  border-bottom: 1px dashed var(--ink3);
+}
+.merge-signed-row span::after {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-left: 1px solid var(--ink);
+  content: '';
+}
+.merge-signed-row i {
+  position: absolute;
+  top: 7px;
+  border-top: 2px solid var(--deep);
+  height: 1px;
+  line-height: 1px;
+  font-style: normal;
+  color: var(--deep);
+}
+.merge-signed-row i:not(:first-child) {
+  text-align: right;
+}
+
+.merge-signed-row i::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--deep);
+  border-width: 2px 2px 0 0;
+}
+.merge-signed-row i.positive::after {
+  right: 0;
+  transform: rotate(45deg);
+}
+.merge-signed-row i.negative::after {
+  left: 0;
+  transform: rotate(225deg);
+}
+.merge-signed-row i.zero::after {
+  border: 1px solid var(--deep);
+  border-radius: 50%;
+}
+@media (max-height: 510px) {
+  .merge-route span {
+    line-height: 0.85;
+  }
+  .merge-route strong,
+  .merge-route label {
+    padding-block: 2px;
+  }
+}
+
+.merge-angle-label {
+  text-align: center;
+  font: 500 13px var(--mono);
+}
+:root[data-depth='3'] .merge-signed-row:last-child {
+  border-top: 1px solid var(--deep);
+}
+
+.scientist-value {
+  font: 500 12px/1.2 var(--mono);
+  color: var(--ink2);
+}

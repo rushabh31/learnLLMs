@@ -1,0 +1,24 @@
+kind: branch
+prediction: Would the same cat story seem more common if the library kept three copies?
+frames:
+  - label: Read four records
+    tiles:
+      - cat A
+      - cat A
+      - cat A
+      - cat B
+    caption: Three records are copies of the first story.
+  - label: Find repeats
+    tiles:
+      - same fingerprint → 3
+    caption: Group records that match exactly.
+  - label: Keep unique stories
+    tiles:
+      - cat A
+      - cat B
+    caption: Keep one of the copies and the other distinct story.
+trace:
+  words: n means records kept
+  substitution: "n = 4 − "
+  changed: "2"
+  result: " = 2"

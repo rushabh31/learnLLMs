@@ -3,11 +3,9 @@
 # How this file works: docs/content-guide.md
 
 heading: How a machine learns to ==finish your sentence==
-lead: "Every large language model, from the first GPT to the assistants of today, does one thing: **it guesses
-  the next word**. This course opens that machine with a single sentence and a real, tiny model that runs
-  right here on your screen."
+lead: "A language model **guesses the next word**. Follow one sentence through a tiny model running right here, then train it yourself."
 about: "No maths needed to start. It is there, gently, whenever you want it. Every lesson can be read at three
-  depths. The button beside Back chooses: the idea, a closer look, or the formulas in full."
+  depths. The depth button chooses how far you go."
 start_label: Start lesson 1
 facts:
   - value: "{{params}}"
@@ -17,7 +15,7 @@ facts:
   - value: "1"
     label: sentence, followed from start to finish
 demo:
-  label: Real model, running on your device
+  label: Real model
   visual: home-demo
 journey:
   heading: The journey

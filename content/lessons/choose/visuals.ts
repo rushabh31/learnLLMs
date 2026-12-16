@@ -1,3 +1,4 @@
+import { labelDepth, measureDepth } from '../figure-label';
 /* Visuals for the lesson "choose" (choosing the next word: temperature, top-p, and what they do to stories). */
 import * as LM from '@/model/engine';
 import { UI, h, s, set, pct, type Loop } from '@/ui';
@@ -48,16 +49,26 @@ export default defineVisuals({
         order.map((i, n) => ({
           t: LM.vocab[i],
           p: p[i],
+          mark: fw.probs[fw.T - 1][i],
           cls: n === 0 ? 'hot' : '',
         })),
       );
-      f.say(
-        T <= 0.5
-          ? '<b>Cold.</b> The favourite takes nearly everything. Safe and predictable: the cat sits on the mat every single time.'
-          : T < 1.3
-            ? '<b>Neutral.</b> At temperature 1 the dice follow the chances exactly as the model learned them.'
-            : '<b>Hot.</b> The gaps shrink and unlikely words get a real chance. More surprising, and more often wrong.',
-      );
+      const weight = Math.exp((z[LM.id.mat] - Math.max(...z)) / T);
+      measureDepth(f.side, [
+        'Six candidate chances',
+        'Ticks: temperature 1',
+        `Mat ≈ ${weight.toFixed(2)} ÷ ${(weight / p[LM.id.mat]).toFixed(2)}`,
+      ]);
+      f.say({
+        idea:
+          T < 1
+            ? 'Cooling concentrates the chance on the favourite.'
+            : T > 1
+              ? 'Heating gives the other words more room.'
+              : 'At temperature 1 these are the model’s original chances.',
+        closer: `Mat gets ${pct(p[LM.id.mat])}, compared with ${pct(fw.probs[fw.T - 1][LM.id.mat])} at temperature 1.`,
+        full: `Mat’s weight exp((score − max)/T) ≈ ${Math.exp((z[LM.id.mat] - Math.max(...z)) / T).toFixed(3)}. Normalising gives ≈ ${(100 * p[LM.id.mat]).toFixed(2)}%.`,
+      });
     };
 
     const roll = (): void => {
@@ -65,7 +76,7 @@ export default defineVisuals({
       const rolls = Array.from({ length: 20 }, () => LM.sample(p));
       run?.stop();
       // undo the tween's easing, so the rolls land 40 ms apart
-      run = UI.tween(host, 800, (t) => show(rolls.slice(0, Math.max(1, Math.round((1 - Math.cbrt(1 - t)) * 20)))));
+      run = UI.tween(host, 440, (t) => show(rolls.slice(0, Math.max(1, Math.round((1 - Math.cbrt(1 - t)) * 20)))));
     };
 
     const sl = UI.slider({
@@ -106,44 +117,40 @@ export default defineVisuals({
     let run: Loop | null = null;
 
     const draw = (): void => {
-      // keep words, most likely first, until their chances add up to P
-      let cum = 0;
-      let n = 0;
-      while (n < top.length && cum < P - 1e-9) {
-        cum += top[n].p;
-        n++;
-      }
+      const { kept, sum: cum } = MX.topP(p, P);
+      const n = kept.length;
       // nine rows are shown; the line sweeps to its new place and rows switch as it passes
-      const paint = (m: number): void =>
+      const paint = (): void =>
         bars.set(
           top.slice(0, 9).map((x, i) => ({
             t: x.w,
-            p: x.p,
-            v: i < m ? pct(x.p / cum) : 'cut',
-            cls: i < m ? 'hot' : 'off',
+            p: i < n ? x.p / cum : 0,
+            mark: x.p,
+            v: i < n ? pct(x.p / cum) : 'cut',
+            cls: i < n ? 'hot' : 'off',
           })),
-          { max: top[0].p * 1.25 },
+          { max: 1 },
         );
       const from = at;
       const move = (m: number): void => {
         at = m;
-        paint(m);
         bars.el.style.setProperty('--cut', String(Math.min(m, 9)));
         bars.el.classList.toggle('all', m >= 9);
       };
+      paint();
       run?.stop();
       if (from < 0) move(n);
       else run = UI.tween(host, 350, (t) => move(Math.round(from + (n - from) * t)));
-      f.say(
-        (from < 0 ? 'After “the” come seven animals and people, then a tail of unlikely starts. ' : '') +
-          'Keep the likeliest words until they add up to <b>' +
-          Math.round(P * 100) +
-          '%</b>: <b>' +
-          n +
-          '</b> ' +
-          (n === 1 ? 'word' : 'words') +
-          ' here. The dice roll among these only.',
-      );
+      measureDepth(f.side, [
+        `${n} retained${n > 9 ? ' · ' + (n - 9) + ' below list' : ''}`,
+        `Target ${pct(P)} → kept ${pct(cum)}`,
+        `${top[0].w}: ${(100 * top[0].p).toFixed(1)}% ÷ ${cum.toFixed(3)}`,
+      ]);
+      f.say({
+        idea: `Only the ${n} kept words can be drawn.`,
+        closer: `Target ${pct(P)}. Kept mass ${pct(cum)}${n > 9 ? ' including ' + (n - 9) + ' words below the list' : ''}.`,
+        full: `${top[0].w}: original ${top[0].p.toFixed(4)} ÷ kept mass ${cum.toFixed(4)} ≈ ${((100 * top[0].p) / cum).toFixed(2)}%.`,
+      });
     };
 
     const sl = UI.slider({
@@ -178,10 +185,16 @@ export default defineVisuals({
     const pads = temps.map(() => h('div.story'));
 
     const write = (): void => {
+      let sample = '';
+      let same = 0;
+      const fw = M.forward(LM.context([]));
+      const start = fw.logits[fw.T - 1];
       temps.forEach((t, i) => {
         const lines: string[] = [];
+        const draws: number[][] = [];
         for (let n = 0; n < 2; n++) {
           const ids = M.write([], 9, { temp: t.temp, stop: true });
+          draws.push(ids);
           lines.push(
             ids
               .map((c) => LM.vocab[c])
@@ -189,15 +202,40 @@ export default defineVisuals({
               .replace(' .', '.'),
           );
         }
+        const split = lines.map((line) => line.split(' '));
+        const first = split[0].findIndex((word, j) => word !== split[1][j]);
+        if (i === 0) sample = split[0][0].replace(/\.$/, '') || '.';
+        if (lines[0] === lines[1]) same++;
         set(
           pads[i],
-          lines.map((l) => h('div', l)),
+          split.map((words) =>
+            h(
+              'div',
+              words.map((word, j) => [' ', j === first ? h('u', word) : word]),
+              words.at(-1)?.endsWith('.') ? null : ' …',
+            ),
+          ),
         );
+        const stop = draws[0].findIndex((id, j) => id !== draws[1][j]);
+        const match = stop === -1 ? Math.min(draws[0].length, draws[1].length) : stop;
+        const chosen = draws.find((ids) => ids[match] !== undefined);
+        const measured = chosen
+          ? LM.softmax(M.forward(LM.context(chosen.slice(0, match))).logits[Math.min(match, LM.T - 1)], t.temp)[chosen[match]]
+          : undefined;
+        const title = pads[i].previousElementSibling;
+        if (title)
+          labelDepth(title, [
+            t.title,
+            `T ${t.temp} · ${measured === undefined ? 'same' : match + ' match'}`,
+            `T ${t.temp} · ${measured === undefined ? 'same' : LM.vocab[chosen![match]] + ' ' + pct(measured)}`,
+          ]);
+        UI.trace(pads[i]);
       });
-      f.say(
-        'Cold repeats the safest sentence. Neutral sounds like its library. Hot starts to say things no story ever said, ' +
-          'and sometimes loses the thread of the sentence altogether.',
-      );
+      f.say({
+        idea: 'Compare the two actual draws at each temperature.',
+        closer: `${same} of the three pairs of draws are identical.`,
+        full: `For the first generated token in the cold sample, P(${sample}) ≈ ${(100 * LM.softmax(start, temps[0].temp)[LM.id[sample]]).toFixed(2)}% at T = 0.3.`,
+      });
     };
 
     UI.add(f.body, [
@@ -229,7 +267,12 @@ export default defineVisuals({
     ch.el.appendChild(s('text', { x: ch.sx(1.5), y: ch.H - 6, 'text-anchor': 'middle' }, 'temperature'));
     ch.line(Array.from({ length: 37 }, (_, i) => [0.2 + i * 0.05, words(0.2 + i * 0.05)] as const));
     let at = 1;
+    const reference = s('line', { x1: ch.sx(1), x2: ch.sx(1), y1: 10, y2: ch.sy(1), class: 'ax', 'stroke-dasharray': '3 4' });
+    const guide = s('path', { fill: 'none', stroke: 'var(--deep)', 'stroke-width': 1 });
+    ch.g.append(reference, guide);
+    const moveGuide = (t: number): void => guide.setAttribute('d', `M${ch.sx(0.2)} ${ch.sy(words(t))} H${ch.sx(t)} V${ch.sy(1)}`);
     const dot = ch.dot(at, words(at));
+    moveGuide(at);
     let glide: Loop | null = null;
     const st = h('div.stat');
 
@@ -241,7 +284,11 @@ export default defineVisuals({
         st,
         h('div', h('b', mat), h('span', 'chance of mat')),
         h('div', h('b', n), h('span', 'words it is torn between')),
-        h('div', h('b', MX.entropy(p).toFixed(2)), h('span', 'entropy H')),
+        h(
+          'div',
+          labelDepth(h('b'), [`T ${T.toFixed(1)}`, MX.choices(LM.softmax(z, 1)).toFixed(1), MX.entropy(p).toFixed(2)]),
+          labelDepth(h('span'), ['temperature', 'choices at T = 1', 'entropy in nats']),
+        ),
       );
       glide?.stop();
       const from = at;
@@ -250,21 +297,14 @@ export default defineVisuals({
           at = from + (T - from) * x;
           dot.setAttribute('cx', String(ch.sx(at)));
           dot.setAttribute('cy', String(ch.sy(words(at))));
+          moveGuide(at);
         });
-      f.say(
-        'At temperature <b>' +
-          T.toFixed(1) +
-          '</b> the model is torn between about <b>' +
-          n +
-          '</b> words, and mat has <b>' +
-          mat +
-          '</b>. ' +
-          (T < 0.95
-            ? 'Colder: fewer real choices.'
-            : T > 1.05
-              ? 'Hotter: more words are in play.'
-              : 'This is the model as it was trained.'),
-      );
+      f.say({
+        idea:
+          T < 1 ? 'Cooling leaves fewer plausible choices.' : T > 1 ? 'Heating spreads the chances out.' : 'This is the original spread.',
+        closer: `Effective choices ≈ ${n}. Mat has ${mat} chance.`,
+        full: `exp(${MX.entropy(p).toFixed(3)} nats) ≈ ${n} equally likely choices. The vocabulary has ${LM.V} tokens.`,
+      });
     };
 
     const sl = UI.slider({
@@ -306,9 +346,21 @@ export default defineVisuals({
       const lead = keep === 2 ? at(w) > at(rival) : w === picked;
       const done = k >= paths[w].length;
       return h(
-        'div.path' + (lead ? '.lead' : '.behind'),
+        'div.path' + (lead ? '.lead' : '.behind') + (followed ? '' : '.dropped'),
         h('h4', !followed ? 'dropped' : keep === 1 ? (done ? 'finished' : 'your path') : lead ? 'leading' : 'behind'),
-        paths[w].slice(0, followed ? k : 1).map((n) => h('div.node', h('span', n.w), h('span', fmt(n.p)))),
+        paths[w]
+          .slice(0, followed ? k : 1)
+          .map((n, i) =>
+            h(
+              'div.node',
+              h('span', n.w),
+              labelDepth(h('span'), [
+                fmt(n.p),
+                `${fmt(n.p)} total`,
+                i > 0 && i === k - 1 ? `×${(n.p / paths[w][i - 1].p).toFixed(3)}` : fmt(n.p),
+              ]),
+            ),
+          ),
       );
     };
 
@@ -327,7 +379,7 @@ export default defineVisuals({
         if (done)
           return `“The dog ate the bone.” keeps its whole ${b(fmt(at('dog')))}: twice the chance of the best cat sentence. Now keep 2 sentences and watch them race.`;
         if (k === 1) return 'Dog, the less likely word. Now keep taking the likeliest next word.';
-        return `After dog, the model is certain of every word. The sentence so far keeps its whole ${b(fmt(at('dog')))}.`;
+        return `After dog, the chosen words have chances close to 100%. The sentence so far is still around ${b(fmt(at('dog')))}.`;
       }
       if (done)
         return `“The cat sat on the mat.” has a chance of ${b(fmt(at('cat')))}. Every choice was the most likely one. Now keep 2 sentences and watch the other path.`;
@@ -340,19 +392,19 @@ export default defineVisuals({
         const [x, y] = LM.top(trap().next(['the', 'cat', 'sat', 'on', 'the']), 2);
         return `Torn again: ${x.w} ${b(pct(x.p))}, ${y.w} ${pct(y.p)}. The sentence so far is down to ${b(fmt(at('cat')))}.`;
       }
-      return `Here the model is certain, so the sentence so far stays at ${b(fmt(at('cat')))}.`;
+      return `The next word is highly likely. The sentence so far is around ${b(fmt(at('cat')))}.`;
     };
 
     const draw = (): void => {
       set(
         out,
         picked
-          ? h('div.paths', firsts.map(column))
+          ? h('div.branch-tree', h('div.branch-root', 'the'), h('div.paths', firsts.map(column)))
           : h(
               'div.stack',
               h(
                 'div.pad',
-                h('div.pad-h', 'A model taught ten sentences'),
+                labelDepth(h('div.pad-h'), ['Ten training sentences', 'Cat 60% · dog 40%', 'Branch starts after “the”']),
                 h(
                   'ul.taught',
                   TAUGHT.map(([t, n]) => h('li', h('span', t.replace(' .', '')), h('span', '× ' + n))),
@@ -364,14 +416,33 @@ export default defineVisuals({
                   UI.btn(w + ' ' + fmt(paths[w][0].p), () => {
                     picked = w;
                     draw();
+                    next.focus({ preventScroll: true });
                   }),
                 ),
               ),
             ),
       );
+      if (picked && k > 1) UI.trace(out.querySelector('.lead .node:last-child') ?? out);
       next.disabled = !picked || k >= length();
       again.disabled = !picked;
-      f.say(say());
+      const chooseBranch = keep === 2 && at('dog') > at('cat') ? 'dog' : picked;
+      let calculation = 'Both branches start from “the”.';
+      if (chooseBranch) {
+        const branch = paths[chooseBranch];
+        const i = Math.min(k, branch.length) - 1;
+        const previous = branch[i - 1]?.p ?? 1;
+        const current = branch[i].p;
+        calculation = `${branch[i].w}: ${previous.toPrecision(4)} × ${(current / previous).toPrecision(4)} ≈ ${current.toPrecision(4)} for the ${chooseBranch} branch.`;
+      }
+      f.say({
+        idea: say(),
+        closer: picked
+          ? keep === 1
+            ? `The ${picked} branch is at ${fmt(at(picked))}.`
+            : `Cat branch: ${fmt(at('cat'))}. Dog branch: ${fmt(at('dog'))}.`
+          : 'Choose either first word and follow its continuation.',
+        full: calculation,
+      });
     };
 
     const next = UI.btn(

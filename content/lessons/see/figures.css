@@ -1,0 +1,78 @@
+[data-fig] .pic .bg {
+  fill: var(--z);
+}
+.patch-projection {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.patch-projection > span {
+  font: 600 12px var(--mono);
+}
+.pic-letter {
+  fill: var(--on-mark);
+  font: 700 11px var(--mono);
+}
+.patch-bracket {
+  text-align: center;
+  width: min(100%, 16ch);
+  border: 1px solid var(--deep);
+  border-bottom: 0;
+  margin-inline: auto;
+  padding: 2px;
+  font: 500 12px var(--mono);
+}
+
+:root[data-depth='1'] [data-fig='clip'] .gc.sel {
+  background: var(--lav);
+}
+.patch-component,
+.mm-total {
+  font: 500 12px var(--mono);
+}
+[data-fig='patch-count'] .stat small {
+  font-size: 11px;
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  [data-fig='patches'] .patches {
+    --sq: 112px;
+  }
+  [data-fig='patch-count'] .patches {
+    width: min(100%, 28cqh);
+  }
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  [data-fig='patches'] .patches {
+    --sq: 128px;
+  }
+  [data-fig='patches'] .pad-h {
+    margin-bottom: 3px;
+    line-height: 1.1;
+  }
+  [data-fig='patches'] .fig-main {
+    gap: 3px;
+  }
+  [data-fig='patches'] .patch-projection {
+    gap: 0;
+  }
+}
+.pixel-rows {
+  display: grid;
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  [data-fig='patches'] .pixel-rows {
+    grid-template-columns: repeat(var(--columns), auto);
+    gap: 1px 5px;
+  }
+  [data-fig='patches'] .pixel-rows > span {
+    line-height: 1.1;
+  }
+  [data-fig='patches'] .fig-side .row {
+    gap: 5px !important;
+  }
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  [data-fig='patches'] .pixel-rows {
+    word-spacing: -0.28em;
+  }
+}

@@ -5,27 +5,25 @@
 title: Careful rounding
 subtitle: Rounding with the model watching
 heading: Round the same numbers, lose far less
-lead: At 2 bits our model can no longer say that the cat sat on the mat. In [Shrinking](#shrink) every table’s ruler
-  ran out to its largest number, and the model fell apart. Nobody asked the model which roundings hurt. This lesson
-  does.
+lead: Can the same three marks bring “mat” back? In [Shrinking](#shrink) every table’s ruler
+  ran out to its largest number, and its predictions became diffuse. Here we choose ruler lengths using example sentences.
 focus: round with care
 needs: [shrink]
 body:
   - text: "Here is the 2-bit model again: three marks, and no word above 5%. Do you think three marks can ever be
-      enough? Decide. Then switch on the watching."
+      enough? Decide, then switch from Full ruler to Calibrated."
   - visual: cal-watch
   - text: What changed is where each ruler ends. A shorter ruler chops off the few largest numbers and spends its marks
       on the many smaller ones.
   - text: For each table we tried 15 lengths, and kept the one with the smallest miss on 32 sentences from the library.
-      Those sentences are the **calibration** set. Nothing was trained.
+      **Calibration** means choosing settings using examples. The original weights were frozen.
   - heading: One stray number can ruin a ruler
   - text: "Why does a full ruler waste its marks? Because it must reach the largest number. Here are eight numbers. Each
       is multiplied by an input, and the eight results are added up to make an answer. Seven inputs are 1. The last
       number’s input is only 0.1."
   - text: Push that last number away from the rest. Then try the other way out, and share its size with its input.
   - visual: cal-outlier
-takeaway: Rounding hurts least when the model’s own answers decide how to round. A few sentences are enough to check
-  against.
+takeaway: Calibration can preserve much more of the model at the same bit width.
 recap:
   text: Let the model’s answers decide where each ruler ends.
 more:
@@ -64,7 +62,7 @@ more:
       - heading: Choosing c
       - text: "For each table in turn we try c = 1, 0.95, 0.9, down to 0.3. Each time we round that table, leave the
           tables already done as they are, and measure the loss on 32 library sentences. We keep the best c and move
-          to the next table."
+          to the next table. These 32 sentences also appear in the 344-sentence library we use to compare losses."
       - formula: c = the one with the lowest loss
       - heading: Why sharing the load is free
       - text: Take a number w and the input x it multiplies. Divide one by k and multiply the other by k.
@@ -90,11 +88,14 @@ more:
           the flowing numbers in 8 bits. [ZeroQuant](https://arxiv.org/abs/2206.01861) (2022) does the same, and adds
           its layer-by-layer copying step to take some tables down to 4."
 check:
-  question: Two copies of a model are both stored at 3 bits. One answers much better. What is the likeliest reason?
+  question: "Full ruler and Calibrated both use 2 bits. What did calibration change?"
   options:
-    - It secretly kept more bits
-    - Its rounding was chosen by checking the model’s answers on some example texts
-    - It was rounded on a faster computer
+    - "The words in the dictionary"
+    - "The lengths of the rulers"
+    - "The model’s original weights through retraining"
   answer: 2
-  why: The bits set how many marks a ruler has. Where the marks go can be chosen with the model watching, and that
-    choice decides how much is lost.
+  why: "Examples select how far the marks reach. Both settings still have three marks."
+  hints:
+    - "Both copies predict from the same dictionary. Look at the ruler."
+    - ""
+    - "The examples score candidate settings. No weight updates run."

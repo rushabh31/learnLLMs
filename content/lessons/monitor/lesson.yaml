@@ -16,12 +16,10 @@ body:
       show the second line.
   - visual: mon-gap
   - text: The second line is the same loss, on stories the model was never shown, such as “the cat slept on the mat”.
-      They are called the **held-out set**. It is the line that tells you whether the model learned something or only
-      memorised. When it turns upward and stays up, stop.
+      They are called the **held-out set**. A sustained rise while training loss falls suggests overfitting. Use these validation stories to choose where to stop. Keep final test stories separate.
   - heading: What went wrong?
   - text: The other number to watch is the slope size from [Steady training](#steady), how steep things were at each
-      nudge. Here are three runs on our whole library. Read the two lines of each, and say what you see before you are
-      told.
+      nudge. Here are three runs on our whole library. Read the two lines before choosing a diagnosis. Slope uses a logarithmic scale so large spikes fit.
   - visual: { name: mon-read, wide: true }
   - heading: Where does the time go?
   - text: A run is also a machine doing work, so the last thing people watch is the clock. Which part of each nudge is
@@ -77,12 +75,14 @@ more:
           [a switch for it](https://huggingface.co/docs/transformers/main_classes/callback). It ends the run once the
           score it watches on held-out examples has got worse for a set number of checks.
 check:
-  question: The loss on the training stories keeps falling. The loss on held-out stories has started to rise. What is
-    happening?
+  question: "Training loss keeps falling while loss on comparable held-out stories rises over several checks. What does that suggest?"
   options:
-    - The model is learning faster than before
-    - The model is memorising its training stories and getting worse on new ones
-    - The held-out stories are broken
+    - "The later model generalises better"
+    - "The run is overfitting the training stories"
+    - "The slope must have exploded"
   answer: 2
-  why: Only the held-out loss shows whether learning carries over. When it rises while the other falls, the model is
-    memorising.
+  why: "Sustained divergence suggests that gains on training stories are coming at the expense of unfamiliar ones."
+  hints:
+    - "Generalisation would show up as better performance on held-out stories."
+    - ""
+    - "Loss divergence alone tells you little about slope size."

@@ -1,0 +1,21 @@
+kind: lookup
+prediction: Both specialists start at weight 2. Where do their edits put the merged weight?
+frames:
+  - label: Read one base cell
+    tiles:
+      - base 2
+    caption: Each specialist starts at the same number.
+  - label: Collect the edits
+    tiles:
+      - pet +1
+      - place −0.5
+    caption: Subtract the common base to get each change.
+  - label: Apply both edits
+    tiles:
+      - merged 2.5
+    caption: Apply each change to one copy of the base.
+trace:
+  words: b means base and Δ means an edit
+  substitution: "b + Δ₁ + Δ₂ = 2 + 1 "
+  changed: − 0.5
+  result: " = 2.5"

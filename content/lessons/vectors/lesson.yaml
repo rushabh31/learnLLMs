@@ -15,8 +15,7 @@ body:
   - text: The interesting part is what training does to these rows. Words that are *used* alike drift toward each
       other.
   - visual: vec-compare
-  - text: This is the first glimpse of something that looks like meaning. The model was never told that a kitten
-      is a kind of cat. It just noticed that the two words turn up in the same places.
+  - text: Similar contexts can pull learned rows toward similar directions. The map projects 16 dimensions onto two. Tap a word to compare neighbours in all 16.
   - visual: vec-map
   - heading: Where a word sits matters too
   - text: "“The cat sat on the mat” and “the mat sat on the cat” use exactly the same tokens. To keep them apart,
@@ -34,7 +33,7 @@ more:
           The vector that enters the model for the word in place t is its row plus the stamp for that place:"
       - formula: x<sub>t</sub> = E[ token<sub>t</sub> ] + P[ t ]
       - text: "Likeness between two lists a and b is measured by the **cosine**: multiply them number by number, add
-          up, and divide by their lengths. 1 means they point the same way, 0 means unrelated, and −1 means
+          up, and divide by their lengths. 1 means they point the same way, 0 means the vectors are perpendicular, and −1 means
           opposite."
       - formula: cos(a, b) = (a · b) / ( |a| × |b| )
   - title: The maths, in full
@@ -71,10 +70,14 @@ more:
       - text: "A famous finding from early word-vector research: take the vector for *king*, subtract *man*, add
           *woman*, and you land close to *queen*. Directions in this space carry meaning."
 check:
-  question: Where do the numbers in a word’s vector come from?
+  question: "Cat and kitten have different IDs. Why do their vectors point nearly the same way?"
   options:
-    - A person writes them, using a dictionary
-    - They are the word’s letters turned into numbers
-    - The model adjusts them during training until its guesses get good
+    - "The IDs are close together"
+    - "The spellings are similar"
+    - "Training saw them in similar contexts"
   answer: 3
-  why: They start out random. Training nudges them, and words used in similar ways end up with similar numbers.
+  why: "An ID selects a row. Training learned similar directions for words that appeared in similar places."
+  hints:
+    - "An ID selects a row. The numbers inside it are learned separately."
+    - "Compare the visible letters in cat and kitten."
+    - ""

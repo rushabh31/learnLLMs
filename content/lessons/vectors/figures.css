@@ -1,0 +1,102 @@
+.cos-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--line2) 49.5%, var(--deep) 49.5% 50.5%, var(--line2) 50.5%);
+}
+.cos-track i {
+  position: absolute;
+  left: clamp(7px, var(--cosine), calc(100% - 7px));
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--deep);
+  border-radius: 50%;
+  background: var(--mark);
+  transition: left 300ms ease-out;
+}
+.cos-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.cos-meter {
+  margin-inline: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cos-track i {
+    transition: none;
+  }
+}
+
+.lookup-key {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-inline-start: 2px solid var(--deep);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--deep);
+  font-size: 13px;
+}
+[data-fig='vec-lookup'] .nums {
+  margin-top: 4px;
+}
+[data-fig='vec-compare'] .compare-coordinate {
+  outline: 2px solid var(--deep);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.vec-coordinate {
+  margin-top: 5px;
+  color: var(--deep);
+}
+
+:root[data-depth='1'] :is([data-fig='vec-compare'], [data-fig='vec-pos']) .compare-coordinate {
+  outline: 0;
+}
+:root[data-depth='2'] [data-fig='vec-pos'] .compare-coordinate,
+:root[data-depth='3'] [data-fig='vec-pos'] .compare-coordinate {
+  outline: 1px solid var(--deep);
+}
+
+@media (max-width: 340px) and (max-height: 580px) {
+  [data-fig='vec-lookup'] .vrow {
+    min-height: 19px;
+  }
+  [data-fig='vec-lookup'] .vrow .vl small {
+    display: inline;
+    margin-inline-start: 3px;
+    font-size: 11px;
+  }
+  [data-fig='vec-lookup'] .vrow {
+    --vl: 6.4em;
+  }
+  [data-fig='vec-lookup'] .nums span {
+    padding-block: 4px;
+  }
+  [data-fig='vec-map'] .sq {
+    width: min(100%, 41cqh);
+  }
+  [data-fig='vec-map'] .sq .svgt {
+    font-size: 17px;
+  }
+  [data-fig='vec-map'] .chip {
+    min-height: 34px;
+  }
+}
+
+@media (max-width: 340px) and (max-height: 580px) {
+  [data-fig='vec-lookup'] .vrow {
+    line-height: 1;
+  }
+  [data-fig='vec-lookup'] .tok > .w {
+    padding-inline: 0.33em;
+  }
+  [data-fig='vec-lookup'] .toks {
+    column-gap: 3px;
+  }
+}

@@ -7,7 +7,7 @@ import { defineVisuals } from '@/visuals/define';
 import { levels } from '@/visuals/quant';
 import { model, words } from '@/visuals/shared';
 import './figures.css';
-import { BITS, CALIB, LENGTHS, OUTLIER_BITS, blind, share, watched, zeros, type Bits, type Search } from './recipe';
+import { BITS, CALIB, INPUT, LENGTHS, OUTLIER_BITS, blind, share, watched, zeros, type Bits, type Search } from './recipe';
 
 const CAT = words('cat', 'sat');
 const b = (x: string | number): string => '<b>' + x + '</b>';
@@ -40,14 +40,20 @@ function finish(host: HTMLElement, search: Search, o: { each: () => void; done: 
 export default defineVisuals({
   /* The same bits, rounded blind and rounded with the model watching. */
   'cal-watch': (host) => {
-    const f = UI.fig(host, { do: 'Switch on the watching, then try other bit widths', tag: 'real' });
+    const f = UI.fig(host, { do: 'Compare two rulers at the same bit width', tag: 'real' });
     const lib = LM.library();
     let bits: Bits = 2;
     let on = false;
     let loop: Loop | null = null;
     const barBox = h('div');
     const bars = UI.bars(barBox, { lw: '4.2em' });
-    const st = h('div.stat');
+    const st = h('div.stat', { cls: 'depth-closer' });
+    const clipValue = h('b.scientist-value', { cls: 'depth-full' });
+    const marksTrack = h('div.cal-marks', { role: 'img' });
+    const ruler = h('div.cal-ruler', marksTrack);
+    const matLabel = h('b');
+    const baseline = h('div.cal-mat', matLabel, h('div.cal-mat-track', h('i'), h('em')));
+    const progress = h('progress', { 'aria-label': 'Tables calibrated' });
     const loss = new Map<LM.Model, number>();
     const lossOf = (m: LM.Model): number => {
       let l = loss.get(m);
@@ -65,53 +71,62 @@ export default defineVisuals({
       const m = show ? search.model : blind(bits);
       const p = m.next(CAT);
       const top = LM.top(p, 1)[0];
-      bars.set(UI.topItems(p, 4, top.w, ['mat']));
+      bars.set(UI.topItems(p, 3, top.w).filter((item) => item.t !== 'mat'));
       const lb = lossOf(blind(bits));
       set(
         st,
-        h('div', { cls: show ? '' : 'on' }, h('b', lb.toFixed(2)), h('span', 'loss, blind')),
-        h('div', { cls: show ? 'on' : '' }, h('b', show ? lossOf(search.model).toFixed(2) : '?'), h('span', 'loss, watching')),
+        h('div', { cls: show ? '' : 'on' }, h('b', lb.toFixed(2)), h('span', 'full ruler loss')),
+        h('div', { cls: show ? 'on' : '' }, h('b', show ? lossOf(search.model).toFixed(2) : '?'), h('span', 'calibrated loss')),
       );
+      const marks = 2 * levels(bits) + 1;
+      const clip = show ? (search.clips.U ?? 1) : 1;
+      ruler.style.setProperty('--clip', pct(clip));
+      clipValue.textContent = `U · ±${pct(clip)}`;
+      marksTrack.setAttribute('aria-label', `Output ruler: ${marks} marks, endpoints at ±${pct(clip)} of full range`);
+      if (marksTrack.childElementCount !== marks)
+        set(
+          marksTrack,
+          Array.from({ length: marks }, () => h('i')),
+        );
+      const initial = blind(bits).next(CAT)[LM.id.mat];
+      baseline.style.setProperty('--start', 100 * initial + '%');
+      baseline.style.setProperty('--now', 100 * p[LM.id.mat] + '%');
+      matLabel.textContent = `mat · ${pct(p[LM.id.mat])}`;
+      progress.hidden = !on || ready;
+      progress.max = search.total;
+      progress.value = search.done;
       if (on && !ready) {
         f.say(`Trying ${b(LENGTHS.length)} lengths of ruler for each table: ${search.done} of ${search.total} tables done.`);
         return;
       }
-      const marks = 2 * levels(bits) + 1;
-      if (!show)
-        f.say(
-          bits === 2
-            ? `Three marks, each ruler stretched to its largest number. No word gets more than ${b(pct(top.p))}. Loss ${b(lb.toFixed(2))}.`
-            : `${marks} marks, each ruler stretched to its largest number. Mat ${b(pct(p[LM.id.mat]))}, loss ${b(lb.toFixed(3))}. Now switch on the watching.`,
-        );
-      else {
-        const lw = lossOf(search.model);
-        f.say(
-          bits === 2
-            ? `The same three marks, with each ruler ending where the miss on ${CALIB.length} sentences is smallest. Mat is back on top with ${b(pct(p[LM.id.mat]))}, and the loss fell from ${lb.toFixed(2)} to ${b(lw.toFixed(2))}.`
-            : bits === 3
-              ? `Loss ${b(lb.toFixed(3))} → ${b(lw.toFixed(3))}. That comes close to the blind model at 4 bits (${b(lossOf(blind(4)).toFixed(3))}): nearly a whole bit, saved by care.`
-              : `Loss ${b(lb.toFixed(3))} → ${b(lw.toFixed(3))}. With ${marks} marks there was little to rescue.`,
-        );
-      }
+      f.say({
+        idea: show
+          ? `${marks} marks either way. Mat: ${pct(initial)} → ${pct(p[LM.id.mat])}.`
+          : `The full ruler has ${marks} marks. Mat gets ${pct(initial)}.`,
+        closer: show
+          ? `Library loss: ${lb.toFixed(2)} with full rulers → ${lossOf(search.model).toFixed(2)} calibrated.`
+          : `Full-ruler library loss: ${lb.toFixed(2)}. Select Calibrated to compare.`,
+        full: `U clip: ${pct(clip)}. The ${CALIB.length} calibration sentences also appear in the ${lib.length}-sentence evaluation.`,
+      });
     };
     const go = (): void => {
       loop?.stop();
       loop = null;
-      label('Watching');
+      label('Calibrated');
       if (!on) return paint();
       loop = finish(host, watched(bits), {
         each: () => {
-          label('Trying rulers…');
+          label('Calibrating…');
           paint();
         },
         done: () => {
-          label('Watching');
+          label('Calibrated');
           paint();
         },
         left: () => {
           on = false;
           modes.setValue('blind');
-          label('Watching');
+          label('Calibrated');
           paint();
         },
       });
@@ -119,8 +134,8 @@ export default defineVisuals({
 
     const modes = UI.seg<'blind' | 'watch'>(
       [
-        ['blind', 'Blind'],
-        ['watch', 'Watching'],
+        ['blind', 'Full ruler'],
+        ['watch', 'Calibrated'],
       ],
       'blind',
       (v) => {
@@ -133,6 +148,9 @@ export default defineVisuals({
       h(
         'div.stack',
         UI.toks(CAT, { blank: '?' }),
+        ruler,
+        clipValue,
+        progress,
         modes,
         UI.chips<Bits>(
           BIT_CHIPS,
@@ -145,7 +163,7 @@ export default defineVisuals({
         ),
       ),
     ]);
-    UI.add(f.side, [h('div.stack', barBox, st)]);
+    UI.add(f.side, [h('div.stack', baseline, barBox, st)]);
     paint();
   },
 
@@ -170,12 +188,14 @@ export default defineVisuals({
       return { dots: o.numbers.map(x), lands: o.rounded.map(x) };
     };
     const dots = Array.from({ length: 8 }, (_, i) => s('circle', { r: 4, fill: i === 7 ? 'var(--bad)' : 'var(--deep)' }));
+    const tags = dots.map(() => s('text', { class: 'svgm cal-source depth-full', 'text-anchor': 'end' }));
     const drops = Array.from({ length: 8 }, (_, i) =>
       s('line', { stroke: i === 7 ? 'var(--bad)' : 'var(--deep)', 'stroke-width': 1.25, opacity: 0.55 }),
     );
     const ends = [-1, 1].map((side) =>
       s('text', { class: 'svgm', x: W / 2 + side * (W / 2 - 16), y: Y + 24, 'text-anchor': side < 0 ? 'start' : 'end' }),
     );
+    const zeroNote = s('text', { class: 'svgm', x: W / 2, y: Y + 24, 'text-anchor': 'middle' });
     const svg = s(
       'svg',
       { viewBox: `0 0 ${W} ${Y + 30}`, width: '100%', role: 'img', 'aria-label': 'Eight numbers and the marks they are rounded to' },
@@ -186,12 +206,17 @@ export default defineVisuals({
       }),
       drops,
       dots,
+      tags,
       ends,
-      s('text', { class: 'svgm', x: W / 2, y: Y + 24, 'text-anchor': 'middle' }, '0'),
+      zeroNote,
     );
     const place = (c: Scene): void => {
       c.dots.forEach((x, i) => {
-        const y = 8 + i * 8;
+        const y = 11 + i * 8;
+        const right = x < 45 || (x < W - 40 && i % 2 === 0);
+        tags[i].setAttribute('text-anchor', right ? 'start' : 'end');
+        tags[i].setAttribute('x', String(x + (right ? 6 : -6)));
+        tags[i].setAttribute('y', String(y + 3));
         dots[i].setAttribute('cx', x.toFixed(1));
         dots[i].setAttribute('cy', String(y));
         drops[i].setAttribute('x1', x.toFixed(1));
@@ -201,12 +226,17 @@ export default defineVisuals({
       });
     };
 
-    const st = h('div.stat');
+    const st = h('div.stat', { cls: 'depth-closer' });
     let shown = sceneOf();
     let glide: Loop | null = null;
     const draw = (): void => {
       const o = share(stray, shared);
       const end = o.gap * L;
+      tags.forEach((tag, i) => {
+        tag.textContent = i === 7 ? num(o.numbers[i]) : String(i + 1);
+      });
+      svg.setAttribute('aria-label', 'Rounding ' + o.numbers.map((v) => num(v)).join(', ') + '. ' + o.lost + ' land at zero.');
+      zeroNote.textContent = '0';
       ends[0].textContent = num(-end, 1);
       ends[1].textContent = '+' + num(end, 1);
       const from = shown;
@@ -220,18 +250,13 @@ export default defineVisuals({
       set(
         st,
         h('div', h('b', o.lost + ' of 8'), h('span', 'numbers rounded to zero')),
-        h('div', h('b', num(o.answer)), h('span', 'the answer, which should be ' + num(o.should))),
+        h('div', h('b', num(o.answer)), h('span', 'rounded result · error ' + num(Math.abs(o.answer - o.should)))),
       );
-      const k = num(o.k, Math.abs(o.k - Math.round(o.k)) < 1e-6 ? 0 : 1);
-      f.say(
-        shared
-          ? o.k === 1
-            ? 'This number is already as small as the others, so there is nothing to share. Push it away first.'
-            : `The big number is divided by ${b(k)} and its input multiplied by ${b(k)}. Their product is the same, ${b(num(o.product))}. Now the ruler ends at ${b(num(end, 1))} and ${b(o.lost)} numbers are lost.`
-          : o.lost === 0
-            ? `All eight are alike. The ruler fits them, and ${b(0)} are rounded to zero.`
-            : `The ruler must reach ${b(num(end, 1))}, so its marks are ${b(num(o.gap, 1))} apart. ${b(o.lost)} of the 8 numbers fall on zero. They are gone.`,
-      );
+      f.say({
+        idea: shared ? 'The stray number got smaller and its input got larger.' : 'A longer ruler spreads all seven marks farther apart.',
+        closer: `${o.lost} of 8 numbers land on zero. Absolute result error: ${num(Math.abs(o.answer - o.should))}.`,
+        full: `Before rounding: ${num(stray)} × ${num(INPUT)} = ${num(o.numbers[7])} × ${num(o.inputs[7])} = ${num(o.product)} (unrounded factors).`,
+      });
     };
 
     const slide = UI.slider({
@@ -279,35 +304,46 @@ export default defineVisuals({
     const names: Record<LM.PartName, string> = {
       E: 'E',
       P: 'P',
-      Wq: 'W<sub>Q</sub>',
-      Wk: 'W<sub>K</sub>',
-      Wv: 'W<sub>V</sub>',
-      Wo: 'W<sub>O</sub>',
-      W1: 'W<sub>1</sub>',
-      b1: 'b<sub>1</sub>',
-      W2: 'W<sub>2</sub>',
-      b2: 'b<sub>2</sub>',
+      Wq: 'WQ',
+      Wk: 'WK',
+      Wv: 'WV',
+      Wo: 'WO',
+      W1: 'W1',
+      b1: 'b1',
+      W2: 'W2',
+      b2: 'b2',
       U: 'U',
       bU: 'b',
     };
-    const bars = UI.bars(f.side, { lw: '2.1em' });
+    const rulers = h('div.cal-table-rulers');
+    const zeroCount = h('b.scientist-value', { cls: 'depth-full' });
+    UI.add(f.side, [rulers, zeroCount]);
+    set(
+      rulers,
+      keys.map((key) => {
+        const label = h('span');
+        label.innerHTML = names[key];
+        return h('div.cal-table-row', label, h('span.cal-table-ruler', h('i')), h('b', { cls: 'depth-closer' }, '…'));
+      }),
+    );
     let loop: Loop | null = null;
 
     const paint = (bits: Bits): void => {
       const search = watched(bits);
-      bars.set(
-        keys.map((k) => {
-          const c = search.clips[k];
-          return { t: k, p: c ?? 0, v: c == null ? '…' : pct(c), cls: k === 'U' ? 'hot' : '' };
-        }),
-      );
-      bars.el.querySelectorAll('.t').forEach((t, i) => (t.innerHTML = names[keys[i]]));
+      rulers.querySelectorAll<HTMLDivElement>('.cal-table-row').forEach((row, i) => {
+        const clip = search.clips[keys[i]];
+        row.style.setProperty('--clip', pct(clip ?? 0));
+        row.lastElementChild!.textContent = clip == null ? '…' : pct(clip);
+      });
       const c = search.clips.U;
+      zeroCount.textContent = c == null ? '' : `U zero landings · ${zeros('U', bits, c)} / ${M.sz.U}`;
       if (search.done < search.total || c == null)
         return f.say(`Trying rulers at ${b(bits)} bits: ${search.done} of ${search.total} tables done.`);
-      f.say(
-        `At ${b(bits)} bits the output table U’s ruler ends at ${b(pct(c))} of its largest number. With a full ruler ${b(zeros('U', bits, 1))} of its ${M.sz.U} numbers round to zero. With this one, ${b(zeros('U', bits, c))}.`,
-      );
+      f.say({
+        idea: 'Each table gets its own ruler. Dashed tails show the unused range.',
+        closer: `At ${bits} bits the output ruler U uses ${pct(c)} of its full range.`,
+        full: `U: c = ${c.toFixed(2)}. ${zeros('U', bits, 1)} of ${M.sz.U} values round to zero at c = 1, versus ${zeros('U', bits, c)} here.`,
+      });
     };
     const run = (bits: Bits): void => {
       loop?.stop();

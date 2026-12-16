@@ -22,8 +22,8 @@ body:
       our models, our usual one and a copy that read sea stories. Each wrote twenty sentences, and each will grade all
       forty.
   - visual: judge-own
-  - text: Each of our judges prefers its own voice. They grade by how likely they find each word, which makes the effect
-      stark. A real judge is asked for a verdict in words, and whether large models favour themselves is less settled.
+  - text: Compare the two scores when the judge changes. The mark here comes from the likelihood each judge gives the
+      words. A score gap on this probe shows a preference. Comparing with human judgments can help diagnose bias.
   - text: Either way the rule is the same. Check a model judge against people on a sample, and never let a model be the
       only judge of itself.
 takeaway: With no answer key, people vote or another model grades. Votes are slow. A model judge is fast, and it can
@@ -94,5 +94,8 @@ check:
     - A model judge can favour writing that sounds like itself
     - Model judges are slower than people
   answer: 2
-  why: A judge’s taste comes from its training, so its own style can look right to it. That is why a model judge is
-    checked against people.
+  why: "A model judge may favour familiar style. Compare some of its judgments with human judgments to look for disagreement."
+  hints:
+    - "The judge can score any text it receives."
+    - ""
+    - "Think about how style changes the score when the answer stays good."

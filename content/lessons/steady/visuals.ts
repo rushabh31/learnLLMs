@@ -5,26 +5,7 @@ import * as LM from '@/model/engine';
 import { UI, h, s, set, type Loop, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import './figures.css';
-import {
-  BATCH,
-  BATCHES,
-  NUDGES,
-  PEAK,
-  PLAIN,
-  SEEDS,
-  SETTLED,
-  TRIES,
-  WARM,
-  likeness,
-  limitRun,
-  shapeRun,
-  stepAt,
-  worst,
-  type Run,
-  type Shape,
-} from './recipe';
-
-const b = (x: string | number): string => '<b>' + x + '</b>';
+import { BATCHES, NUDGES, PEAK, PLAIN, SEEDS, TRIES, WARM, likeness, limitRun, shapeRun, stepAt, type Run, type Shape } from './recipe';
 
 /** Nudge in small bites so the curve draws itself; with reduced motion, all at once. */
 function train(host: HTMLElement, run: Run, per: number, draw: () => void, left: () => void): Loop | null {
@@ -64,49 +45,58 @@ export default defineVisuals({
       label: 'The loss at each nudge',
     });
 
+    const schedule = s('path', { fill: 'none', stroke: 'var(--deep)', 'stroke-width': 2 });
+    const scheduleDot = s('circle', { r: 4, fill: 'var(--mark)', stroke: 'var(--ink)' });
+    const profileRail = s(
+      'svg',
+      { viewBox: '0 0 320 39', width: '100%', role: 'img', 'aria-label': 'Step size schedule above the loss chart' },
+      s('path', { d: 'M10 33 H310', stroke: 'var(--ink3)', 'stroke-dasharray': '3 3' }),
+      schedule,
+      scheduleDot,
+    );
+    const cursorValue = h('span.scientist-value', { cls: 'depth-full' });
+    const runStage = h('span.scientist-value', { cls: 'depth-closer' });
+    const lastBySeed = new Map<number, { shape: Shape; loss: number }>();
     const draw = (): void => {
       c.clear();
-      // the step size itself, dashed, in the upper half: PEAK is drawn at 10
-      const step: Pt[] = Array.from({ length: NUDGES }, (_, i) => [i + 1, 6 + (stepAt(shape, i + 1) / PEAK) * 4]);
-      c.line(step, 'ln2');
-      c.text(shape === 'constant' ? 6 : 58, 10.6, 'step ' + PEAK, 'svgm');
       const L = run?.losses ?? [];
       if (L.length) c.line(L.map((l, i) => [i + 1, l] as Pt));
       const out = L.findIndex((l) => l > 12);
       if (out >= 0) c.text(out + (out > NUDGES / 2 ? -4 : 8), 4.6, 'off the top', 'svgt', out > NUDGES / 2 ? 'end' : 'start');
       go.disabled = !!run && !run.done;
       go.textContent = !run ? 'Train' : run.done ? 'Start again' : 'Training…';
-      if (!run) {
-        f.say(
-          shape === 'constant'
-            ? `The dashed line is the step size: the full ${b(PEAK)} from the first nudge. Will the loss come down calmly? Guess, then train.`
-            : shape === 'warm'
-              ? `Now the dashed line climbs: tiny first nudges, the full ${b(PEAK)} from nudge ${WARM}. Calmer or not? Guess, then train.`
-              : `Up over ${WARM} nudges, then all the way back down. Same top step. Guess how it ends, then train.`,
-        );
-      } else if (!run.done) {
-        f.say(`Training from the same random numbers: nudge ${L.length} of ${NUDGES}.`);
-      } else {
-        const top = worst(L);
-        const end = run.loss();
-        const hi = b(top.toFixed(1));
-        const last = b(end.toFixed(2));
-        f.say(
-          shape === 'warm'
-            ? `The step grew over the first ${WARM} nudges. After nudge ${SETTLED} the loss was never worse than ${hi}, and it ended at ${last}. Same top step, no lurch.`
-            : shape === 'warmDecay'
-              ? `Easing in, then shrinking the step. Calm all the way, and it ends at ${last}: the lowest of the three shapes from this start.`
-              : top < 2
-                ? `This starting point survives a constant step: it ends at ${last}. Try the others. A recipe that works once is not a safe recipe.`
-                : end < 2
-                  ? `Full step from the first nudge. The loss fell, then shot up to ${hi}. It found its way back, and ended at ${last}.`
-                  : `Full step from the first nudge. The loss blew up to ${hi} and the run never recovered: it ends at ${last}.`,
-        );
+      const at = L.length;
+      const shownStep = stepAt(shape, Math.max(at, 1));
+      cursorValue.textContent = `Step · ${shownStep.toFixed(3)}`;
+      runStage.textContent = `Nudge · ${at}/${NUDGES}`;
+      const profile = Array.from({ length: 61 }, (_, i) => {
+        const x = 10 + i * 5;
+        return [x, 31 - (23 * stepAt(shape, Math.max(1, i * 5))) / PEAK];
+      });
+      schedule.setAttribute('d', profile.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' '));
+      scheduleDot.setAttribute('cx', String(10 + at));
+      scheduleDot.setAttribute('cy', String(31 - (23 * shownStep) / PEAK));
+      if (at)
+        c.g.appendChild(s('line', { x1: c.sx(at), x2: c.sx(at), y1: 10, y2: c.sy(0), stroke: 'var(--ink3)', 'stroke-dasharray': '3 3' }));
+      if (run?.done) {
+        const previous = lastBySeed.get(seed);
+        if (previous && previous.shape !== shape) c.dot(NUDGES, previous.loss, 4).style.fill = 'var(--card)';
       }
+      const end = run?.done ? run.loss() : null;
+      f.say({
+        idea: !run
+          ? 'The top rail shows the chosen schedule. Train to see the loss below.'
+          : run.done
+            ? 'The schedule finished. Compare from the same start.'
+            : `Training nudge ${at} of ${NUDGES}.`,
+        closer: `The ${shape === 'constant' ? 'constant' : 'warmup'} schedule ${shape === 'constant' ? 'starts at the peak' : 'reaches the peak after ' + WARM + ' nudges'}.`,
+        full: `At nudge ${at || 1}: step ${shownStep.toFixed(3)}${end == null ? '.' : ', final library loss ' + end.toFixed(3) + '.'}`,
+      });
     };
 
     const reset = (): void => {
       loop?.stop();
+      if (run?.done) lastBySeed.set(seed, { shape, loss: run.loss() });
       run = null;
       draw();
     };
@@ -133,19 +123,21 @@ export default defineVisuals({
           ],
           shape,
           (v) => {
-            shape = v;
             reset();
+            shape = v;
+            draw();
           },
           { wrap: true, label: 'Step size over time' },
         ),
         seedChips(seed, (v) => {
-          seed = v;
           reset();
+          seed = v;
+          draw();
         }),
         h('div.row', go),
       ),
     ]);
-    f.side.appendChild(c.el);
+    UI.add(f.side, [h('div.steady-profile', h('b', 'Step size'), profileRail), c.el, runStage, cursorValue]);
     draw();
   },
 
@@ -157,55 +149,55 @@ export default defineVisuals({
     let run: Run | null = null;
     let loop: Loop | null = null;
     const out = h('div');
-
-    const size = (x: number): string => {
-      if (!Number.isFinite(x)) return 'not a number';
-      if (x < 100) return x.toFixed(1);
-      if (x < 1e6) return UI.num(Math.round(x));
-      const e = Math.floor(Math.log10(x));
-      return (x / 10 ** e).toFixed(1) + ' × 10<sup>' + e + '</sup>';
-    };
+    const gaugeKey = h('span.scientist-value', { cls: 'depth-closer' }, 'Dashed raw · solid applied');
+    const factor = h('span.scientist-value', { cls: 'depth-full' });
+    const gauge = h('div.steady-gauge', { role: 'img' }, h('i.raw'), h('i.applied'), h('em'));
 
     const draw = (): void => {
       go.disabled = !!run && !run.done;
       go.textContent = !run ? 'Train' : run.done ? 'Start again' : 'Training…';
-      if (!run) {
-        set(out, null);
-        f.say(
-          limit
-            ? `Same model, same batches, same step. But now any slope longer than ${b(limit)} is scaled down to ${b(limit)} first. Train.`
-            : `A fresh model and the plain rule: move every number by ${PLAIN.lr} times its slope. Nothing stops a big nudge. Train.`,
-        );
-      } else if (!limit) {
-        const rows = run.norms.map((n, i) => {
-          const row = h('div', h('span', 'nudge ' + (i + 1)), h('b'));
-          row.lastElementChild!.innerHTML = size(n);
-          return row;
-        });
-        set(out, h('div.pad.sizes', h('div.pad-h', 'Slope size'), rows));
-        f.say(
-          run.done
-            ? `By nudge ${b(run.losses.length)} the loss is not a number any more. One oversized nudge made the next slope bigger, and that one bigger still, until the numbers overflowed.`
-            : 'Training. Watch the size of the slope.',
-        );
-      } else {
+      const raw = run?.norms.at(-1);
+      const finite = raw != null && Number.isFinite(raw);
+      const finiteNorms = run?.norms.filter(Number.isFinite) ?? [];
+      const peak = Math.max(0, ...finiteNorms);
+      gaugeKey.textContent = `Raw (dashed) · applied (solid)${peak ? ' · peak ' + peak.toPrecision(2) : ''}`;
+      factor.textContent = limit && peak ? `Peak scale · ${Math.min(1, limit / peak).toFixed(3)}` : '';
+      const scale = Math.max(limit * 1.4, finite ? raw : peak, 1);
+      const now = finite ? raw : raw == null ? 0 : peak;
+      gauge.style.setProperty('--raw', (100 * now) / scale + '%');
+      gauge.style.setProperty('--applied', (100 * (limit ? Math.min(now, limit) : now)) / scale + '%');
+      gauge.style.setProperty('--cap', limit ? (100 * limit) / scale + '%' : '100%');
+      gauge.classList.toggle('has-cap', limit > 0);
+      gauge.setAttribute(
+        'aria-label',
+        raw == null ? 'Slope gauge awaiting training' : `Raw slope: ${finite ? raw.toPrecision(3) : 'nonfinite'}, cap: ${limit || 'none'}`,
+      );
+      if (run && limit) {
         const c = UI.chart({
-          h: 150,
+          h: 120,
           x: [0, NUDGES],
           y: [0, 4],
           yt: [0, 2, 4],
           xt: [0, 100, 200, 300],
           yl: 'loss',
-          label: 'The loss at each nudge, with the limit on',
+          label: 'Loss with slope limit',
         });
         if (run.losses.length) c.line(run.losses.map((l, i) => [i + 1, l] as Pt));
         set(out, c.el);
-        f.say(
-          run.done
-            ? `Every slope longer than ${b(limit)} was scaled down to ${b(limit)}. The biggest one the model met was ${b(Math.max(...run.norms).toFixed(1))}. The run finished at a loss of ${b(run.loss().toFixed(2))}.`
-            : `Training with the limit on: nudge ${run.losses.length} of ${NUDGES}.`,
-        );
-      }
+      } else set(out, h('b', raw == null ? 'Awaiting first slope' : finite ? `Raw slope · ${raw.toPrecision(3)}` : 'Nonfinite slope'));
+      f.say({
+        idea:
+          run?.done && !Number.isFinite(run.losses.at(-1))
+            ? 'The run broke. Its loss is no longer finite.'
+            : limit
+              ? `The solid bar stops at the cap of ${limit}.`
+              : 'With no cap the full slope is used.',
+        closer: `Finite slope peak: ${peak.toPrecision(3)}. ${!run ? 'Waiting to train.' : !run.done ? 'Training.' : Number.isFinite(run.losses.at(-1)) ? 'Finished with finite loss.' : 'The run broke.'}`,
+        full:
+          limit > 0 && peak > 0
+            ? `At the finite peak, min(1, ${limit}/${peak.toPrecision(3)}) = ${Math.min(1, limit / peak).toFixed(3)}.`
+            : 'No clipping factor has been applied.',
+      });
     };
 
     const reset = (): void => {
@@ -262,7 +254,7 @@ export default defineVisuals({
         h('div.row', go),
       ),
     ]);
-    f.side.appendChild(out);
+    UI.add(f.side, [gauge, out, gaugeKey, factor]);
     draw();
   },
 
@@ -270,41 +262,55 @@ export default defineVisuals({
   'steady-batch': (host) => {
     const f = UI.fig(host, { do: 'Change how many sentences go into one nudge', tag: 'real' });
     const sentences = LM.library().length;
-    const barBox = h('div');
-    const bars = UI.bars(barBox, { lw: '0em' });
-    const st = h('div.stat.two.mt');
-    const agree = (n: number): string => {
-      const p = likeness(n) * 100;
-      return (p > 99 ? p.toFixed(1) : p.toFixed(0)) + '%';
-    };
+    const batchArrow = s('path', { d: 'M40 93 H155 m-10 -5 10 5 -10 5', fill: 'none', stroke: 'var(--deep)', 'stroke-width': 3 });
+    const arrows = s(
+      'svg',
+      {
+        viewBox: '0 0 265 115',
+        width: '100%',
+        role: 'img',
+        'aria-label': 'Dashed whole-library direction and solid representative batch direction',
+      },
+      s('path', { d: 'M40 93 H155 m-10 -5 10 5 -10 5', fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }),
+      batchArrow,
+      s('text', { x: 163, y: 99, class: 'svgt' }, 'Library'),
+      s('text', { x: 43, y: 20, class: 'svgt' }, 'Batch'),
+    );
+
+    const st = h('div.stat.two.mt', { cls: 'depth-closer' });
+    const angleKey = h('b.scientist-value', { cls: 'depth-full' });
 
     const draw = (n: number): void => {
       const passes = Math.ceil(sentences / n);
-      bars.set([{ t: '', p: likeness(n), v: agree(n), cls: 'hot' }]);
       set(
         st,
         h('div', h('b', UI.num(passes)), h('span', 'nudges in one pass')),
         h('div', h('b', n), h('span', n === 1 ? 'sentence read per nudge' : 'sentences read per nudge')),
       );
-      f.say(
-        n === 1
-          ? `One sentence a nudge. Its idea of downhill agrees with the whole library’s only ${b(agree(n))}. Quick and jittery: ${b(passes)} nudges to read everything once.`
-          : n < BATCH
-            ? `${b(n)} sentences a nudge, and they agree with the library ${b(agree(n))}. Some of the odd ones cancel out. ${b(passes)} nudges a pass.`
-            : n === BATCH
-              ? `${b(agree(n))} agreement, and ${b(passes)} nudges a pass. This is the batch our model was trained with.`
-              : `${b(agree(n))}. ${b(n / BATCH + ' times')} the sentences of a batch of ${BATCH}, held in memory at once, for very little extra steadiness.`,
+      const cosine = likeness(n);
+      const theta = Math.acos(UI.clamp(cosine, -1, 1));
+      const degrees = (theta * 180) / Math.PI;
+      angleKey.textContent = `Angle · ${degrees.toFixed(1)}°`;
+      arrows.setAttribute(
+        'aria-label',
+        `${n} sentences in the batch; angle ${degrees.toFixed(1)} degrees; mean cosine ${cosine.toFixed(3)}`,
       );
+      batchArrow.setAttribute('transform', `rotate(${(-theta * 180) / Math.PI} 40 93)`);
+      f.say({
+        idea:
+          n === 1
+            ? 'A single sentence points well away from the library direction.'
+            : 'This batch points closer to the library direction than one sentence does.',
+        closer: `${n} ${n === 1 ? 'sentence' : 'sentences'} per update, about ${passes} updates per pass.`,
+        full: `Average cosine over ${TRIES} sampled batches: ${cosine.toFixed(3)}. Representative angle: ${((theta * 180) / Math.PI).toFixed(1)}°.`,
+      });
     };
 
     UI.add(f.body, [
       h('div.pad-h', 'Sentences in a batch'),
       UI.chips<number>(BATCHES, BATCHES[0], draw, { label: 'Sentences in a batch' }),
     ]);
-    UI.add(f.side, [
-      h('div.pad', h('div.pad-h', 'Agrees with the whole library'), barBox, h('p.note', `An average over ${TRIES} random batches.`)),
-      st,
-    ]);
+    UI.add(f.side, [arrows, st, angleKey]);
     draw(BATCHES[0]);
   },
 
@@ -312,7 +318,12 @@ export default defineVisuals({
   'steady-first': (host) => {
     const f = UI.fig(host, { do: 'Compare how far the numbers travel at the start', tag: 'real' });
     const N = WARM;
+    let seed = 4;
+    let selected = 10;
+    const cached = new Map<string, Pt[]>();
     const box = h('div');
+    const comparison = h('b.scientist-value', { cls: 'depth-closer' });
+    const gapValue = h('b.scientist-value', { cls: 'depth-full' });
 
     const draw = (seed: number): void => {
       const c = UI.chart({
@@ -326,29 +337,59 @@ export default defineVisuals({
       });
       const at10: Record<string, number> = {};
       for (const shape of ['constant', 'warm'] as const) {
-        const run = shapeRun(shape, seed);
-        const pts: Pt[] = [[0, 0]];
-        for (let i = 1; i <= N; i++) {
-          pts.push([i, run.run(1).moved()]);
-          if (i === 10) at10[shape] = run.moved();
+        const key = seed + shape;
+        let pts = cached.get(key);
+        if (!pts) {
+          const run = shapeRun(shape, seed);
+          pts = [[0, 0]];
+          for (let i = 1; i <= N; i++) pts.push([i, run.run(1).moved()]);
+          cached.set(key, pts);
         }
+        at10[shape] = pts[selected][1];
         c.line(pts, shape === 'constant' ? 'ln' : 'ln2');
         if (shape === 'constant') c.text(2, 0.285, 'constant: solid', 'svgt');
         else c.text(N, 0.03, 'ease in: dashed', 'svgt', 'end');
       }
-      c.g.appendChild(s('line', { class: 'ax', x1: c.sx(10), x2: c.sx(10), y1: c.sy(0), y2: c.sy(at10.constant) }));
-      c.dot(10, at10.constant, 4.5);
-      c.dot(10, at10.warm, 4.5);
-      set(box, c.el);
-      const w = new LM.Model(seed).w;
-      const size = w.reduce((a, v) => a + Math.abs(v), 0) / w.length;
-      f.say(
-        `After 10 nudges a typical number has moved ${b(at10.constant.toFixed(2))} with a constant step and ${b(at10.warm.toFixed(2))} when easing in. It started about ${b(size.toFixed(2))} from zero.`,
+      c.g.appendChild(
+        s('line', {
+          class: 'ax',
+          x1: c.sx(selected),
+          x2: c.sx(selected),
+          y1: c.sy(at10.warm),
+          y2: c.sy(at10.constant),
+          stroke: 'var(--ink)',
+          'stroke-width': 2,
+        }),
       );
+      c.dot(selected, at10.constant, 4.5);
+      c.dot(selected, at10.warm, 4.5);
+      set(box, c.el);
+      comparison.textContent = `Movement · ${at10.constant.toFixed(3)} / ${at10.warm.toFixed(3)}`;
+      gapValue.textContent = `Gap · ${(at10.constant - at10.warm).toFixed(3)}`;
+      f.say({
+        idea: `At nudge ${selected}, both runs started with the same weights.`,
+        closer: `Mean movement: ${at10.constant.toFixed(3)} constant, ${at10.warm.toFixed(3)} easing in.`,
+        full: `Mean movement gap at ${selected}: ${at10.constant.toFixed(3)} − ${at10.warm.toFixed(3)} = ${(at10.constant - at10.warm).toFixed(3)} per weight.`,
+      });
     };
 
-    UI.add(f.body, [seedChips(4, draw)]);
-    f.side.appendChild(box);
+    UI.add(f.body, [
+      seedChips(seed, (v) => {
+        seed = v;
+        draw(seed);
+      }),
+      UI.slider({
+        label: 'Compare nudge',
+        min: 0,
+        max: N,
+        value: selected,
+        on: (v) => {
+          selected = v;
+          draw(seed);
+        },
+      }).el,
+    ]);
+    UI.add(f.side, [box, comparison, gapValue]);
     draw(4);
   },
 });

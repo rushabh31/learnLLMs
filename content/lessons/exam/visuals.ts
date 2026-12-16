@@ -24,8 +24,6 @@ import {
   study,
 } from './recipe';
 
-const b = (x: string | number): string => '<b>' + x + '</b>';
-
 /** An answer with a tick or a cross, so right and wrong are not told by colour alone. */
 function answer(r: Marked): HTMLElement {
   return h(
@@ -42,7 +40,8 @@ export default defineVisuals({
     f.say('Two copies of our model are studying: one reads the sea stories, the other the exam paper…');
     UI.work(host, study, () => {
       const table = h('div.marks');
-      const before = h('p.note');
+      const before = h('p.note.depth-closer');
+      const seen = [score(mark(reader(), PAPERS[0])), score(mark(crammer(), PAPERS[0]))];
 
       const draw = (paper: number): void => {
         const qs = PAPERS[paper];
@@ -51,18 +50,24 @@ export default defineVisuals({
         const head = (name: string, rows: Marked[]): HTMLElement => h('div.hd', h('span', name), h('b', `${score(rows)} of ${n}`));
         set(
           table,
-          h('div.hd'),
+          h('div.hd', 'Question', h('span.depth-full', paper ? 'New paper' : 'Seen paper')),
           head('Read the sea stories', both[0]),
           head('Studied the exam paper', both[1]),
-          qs.map((q, i) => [h('div.q', q.ctx + ' ___'), answer(both[0][i]), answer(both[1][i])]),
+          qs.map((q, i) =>
+            h('div.exam-row', { style: { '--reveal': i * 35 + 'ms' } }, h('div.q', q.ctx + ' ___'), answer(both[0][i]), answer(both[1][i])),
+          ),
         );
-        before.textContent = `Before either studied ships: ${score(mark(model(), qs))} of ${n}.`;
-        const [read, cram] = both.map((rows) => b(`${score(rows)} of ${n}`));
-        f.say(
-          paper === 0
-            ? `Both score ${read}. On this paper you cannot tell them apart.`
-            : `Same subject, new questions. The reader scores ${read}. The other scores ${cram}: asked where the parrot sat, it says ${b(both[1][0].says)}. It did not learn about ships. It learned five sentences.`,
-        );
+        before.textContent = paper
+          ? 'First paper: reader ' + seen[0] + '/' + n + ', crammer ' + seen[1] + '/' + n + '.'
+          : 'Before study: ' + score(mark(model(), qs)) + ' of ' + n + '.';
+        const [read, cram] = both.map(score);
+        f.say({
+          idea: paper ? 'The reader does better on the new questions.' : 'Both models tie on the paper they saw.',
+          closer: 'Reader ' + read + '/' + n + ', crammer ' + cram + '/' + n + '. Difference ' + (read - cram) + ' correct.',
+          full: paper
+            ? 'New paper: ' + read + ' vs ' + cram + ' correct. Seen paper: ' + seen[0] + ' vs ' + seen[1] + '.'
+            : 'Both training sets include the first paper. Each gets ' + read + ' of ' + n + ' right.',
+        });
       };
 
       UI.add(f.body, [
@@ -94,6 +99,7 @@ export default defineVisuals({
     const total = placeExam.length;
     let m: LM.Model | null = null;
     let marks: Marked[] | null = null;
+    let firstMarks: Marked[] | null = null;
     let stage: 'before' | 'marked' | 'sorted' | 'fixed' = 'before';
     let loop: Loop | null = null;
 
@@ -107,40 +113,73 @@ export default defineVisuals({
       table.classList.toggle('counted', sorted);
       set(
         table,
-        h('div.score', marks ? [h('b', `${score(marks)} of ${total}`), ' right'] : `${total} questions, not marked yet`),
-        h('span'),
+        h(
+          'div.score',
+          marks
+            ? [h('b', `${score(marks)} of ${total}`), ' right', h('span.depth-closer', ' · ' + (total - score(marks)) + ' misses')]
+            : `${total} questions, not marked yet`,
+        ),
+        h('span.col', 'Subject', h('span.depth-full', ' × action')),
         verbs.map((v) => h('span.col', v)),
-        sorted ? h('span.col', 'misses') : null,
+        sorted ? h('span.col.group-score.depth-closer', h('span.depth-before-full', 'Missed'), h('span.depth-full', 'Now / Was')) : null,
         rows.map((r) => {
           const hot = stage === 'sorted' && r.misses > 0 ? '.on' : '';
           return [
             h('span.who' + hot, r.who),
-            r.at.map((i) => (marks ? answer(marks[i]) : h('span.ans', '·'))),
-            sorted ? h('span.n' + hot, String(r.misses)) : null,
+            r.at.map((i) => {
+              if (!marks) return h('span.ans', '—');
+              const cell = answer(marks[i]);
+              if (stage === 'fixed' && firstMarks && !firstMarks[i].right && marks[i].right) {
+                cell.classList.add('repaired');
+                cell.title = 'Correct after retraining';
+              }
+              return cell;
+            }),
+            sorted
+              ? h(
+                  'span.n.depth-closer' + hot,
+                  h('span.depth-before-full', String(r.misses)),
+                  h('span.depth-full', r.at.length - r.misses + '/' + (firstMarks ? r.at.filter((i) => firstMarks![i].right).length : 0)),
+                )
+              : null,
           ];
         }),
       );
     };
 
     const tell = (): void => {
-      if (!marks)
-        return f.say(
-          `A model about to learn from a library, and an exam of ${b(total)} questions: who sat, slept or lay on the what. Train it and mark the paper.`,
-        );
-      const right = score(marks);
-      const missed = total - right;
-      if (stage === 'marked')
-        f.say(
-          `${b(`${right} of ${total}`)}. That is ${b(UI.pct(right / total))}, a good mark. Where are the ${missed === 3 ? 'three' : missed} misses?`,
-        );
-      else if (stage === 'sorted')
-        f.say(
-          `All ${missed} are the bird’s. This is not a model that is ${UI.pct(right / total)} good at everything. It is right about everyone else and lost on birds. Its library had only ${b(STARVED.kept)} bird stories.`,
-        );
-      else
-        f.say(
-          `With the bird stories added and ${b(FIX.steps)} more nudges: ${b(`${right} of ${total}`)}. The misses said exactly what to fix.`,
-        );
+      const right = marks ? score(marks) : 0;
+      const old = firstMarks ? score(firstMarks) : 0;
+      const bird = placeExam.flatMap((q, i) => (q.who === 'bird' ? [i] : []));
+      const birdRight = bird.filter((i) => marks?.[i].right).length;
+      f.say({
+        idea:
+          stage === 'before'
+            ? 'Train and mark the paper.'
+            : stage === 'fixed'
+              ? 'The outlined cells were repaired.'
+              : stage === 'sorted'
+                ? 'The bird questions are the weak group.'
+                : 'Sort the misses to find the weak group.',
+        closer: marks
+          ? right + ' of ' + total + ' overall. Bird: ' + birdRight + ' of ' + bird.length + '.'
+          : 'The questions combine each subject with three actions.',
+        full:
+          stage === 'fixed'
+            ? old +
+              '/' +
+              total +
+              ' → ' +
+              right +
+              '/' +
+              total +
+              ', +' +
+              ((100 * (right - old)) / total).toFixed(1) +
+              ' points after ' +
+              FIX.steps +
+              ' nudges. This retest is diagnostic.'
+            : 'The first library kept ' + STARVED.kept + ' bird stories.',
+      });
     };
 
     const paint = (): void => {
@@ -176,6 +215,7 @@ export default defineVisuals({
         }
         if (then === 'marked') m = job.model;
         marks = mark(job.model, placeExam);
+        if (then === 'marked') firstMarks = marks;
         stage = then;
         restore();
         paint();
@@ -217,6 +257,11 @@ export default defineVisuals({
     const W = 320;
     const x = (p: number): number => 16 + p * (W - 32);
     const band = s('rect', { y: 20, height: 26, rx: 8, fill: 'var(--fill)', opacity: 0.45 });
+    const ends = [
+      s('line', { y1: 18, y2: 47, class: 'end-tick depth-closer' }),
+      s('line', { y1: 18, y2: 47, class: 'end-tick depth-closer' }),
+    ];
+    const interval = h('p.note.exam-interval.depth-full');
     const at = s('line', { y1: 12, y2: 54, stroke: 'var(--deep)', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
     const svg = s(
       'svg',
@@ -228,12 +273,13 @@ export default defineVisuals({
       },
       s('rect', { x: 16, y: 20, width: W - 32, height: 26, rx: 8, fill: 'var(--card)', stroke: 'var(--line)' }),
       band,
+      ends,
       at,
       [0, 0.5, 1].map((p) =>
         s('text', { class: 'svgm', x: x(p), y: 74, 'text-anchor': p === 0 ? 'start' : p === 1 ? 'end' : 'middle' }, p * 100 + '%'),
       ),
     );
-    const st = h('div.stat');
+    const st = h('div.stat.exam-se');
     const pts = (v: number): string => (v * 100 < 9.95 ? (v * 100).toFixed(1) : (v * 100).toFixed(0));
 
     const draw = (): void => {
@@ -241,6 +287,10 @@ export default defineVisuals({
       const e = se(p, n);
       const lo = Math.max(0, p - 2 * e);
       const hi = Math.min(1, p + 2 * e);
+      [lo, hi].forEach((v, i) => {
+        ends[i].setAttribute('x1', String(x(v)));
+        ends[i].setAttribute('x2', String(x(v)));
+      });
       band.setAttribute('x', x(lo).toFixed(1));
       band.setAttribute('width', (x(hi) - x(lo)).toFixed(1));
       at.setAttribute('x1', x(p).toFixed(1));
@@ -250,9 +300,22 @@ export default defineVisuals({
         h('div', h('b', '± ' + pts(e)), h('span', 'one SE, in points')),
         h('div', h('b', '± ' + pts(2 * e)), h('span', 'the band: two SE')),
       );
-      f.say(
-        `${b(UI.num(n))} questions at ${b(pc + '%')}: read it as ${b(pc + ' ± ' + pts(e))}. A rival less than about ${b(pts(2 * e))} points ahead may just have had luckier questions.`,
-      );
+      interval.textContent = (100 * lo).toFixed(1) + '% to ' + (100 * hi).toFixed(1) + '% (approx.)';
+      UI.trace(at);
+      f.say({
+        idea: 'At ' + pc + '%, the band spans ' + (100 * lo).toFixed(1) + '–' + (100 * hi).toFixed(1) + '%.',
+        closer: UI.num(n) + ' questions: ±' + pts(2 * e) + ' points for two standard errors, clipped to 0–100%.',
+        full:
+          'SE = √(' +
+          p.toFixed(2) +
+          ' × ' +
+          (1 - p).toFixed(2) +
+          ' ÷ ' +
+          UI.num(n) +
+          ') ≈ ' +
+          (100 * e).toFixed(2) +
+          ' points. One score only.',
+      });
     };
 
     const qn = UI.slider({
@@ -279,7 +342,7 @@ export default defineVisuals({
       },
     });
     UI.add(f.body, [h('div.stack', qn.el, sc.el)]);
-    UI.add(f.side, [svg, st]);
+    UI.add(f.side, [svg, interval, st]);
     draw();
   },
 });

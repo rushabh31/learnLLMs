@@ -1,7 +1,9 @@
+import { labelDepth, measureDepth } from '../figure-label';
+import './figures.css';
 /* Lesson 3, "vectors": every token becomes a list of numbers, and likeness of lists is likeness of meaning.
    Everything marked "Real model" is read from the tiny transformer in the engine. */
 import * as LM from '@/model/engine';
-import { UI, h, s, set, type Loop } from '@/ui';
+import { UI, h, s, setFigure as set, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
 import { embMax, model, q } from '@/visuals/shared';
@@ -19,11 +21,17 @@ export default defineVisuals({
     let sel = 1;
     const tk = h('div');
     const table = h('div.pad');
-    const nums = h('div.nums.mt');
+    const nums = h('div.nums.mt', { 'aria-label': 'Selected row values' });
+    const key = h('div.lookup-key');
     /** `tapped`: the row just pulled, so its 16 numbers fill in left to right. */
     const draw = (tapped = false): void => {
       host.classList.toggle('filling', tapped && UI.motion());
       const w = sent[sel];
+      set(
+        key,
+        h('strong', w + ' · row ' + LM.id[w]),
+        labelDepth(h('span'), ['16 values ↓', 'Striped = negative', `Cell 1 ≈ ${M.emb(LM.id[w])[0].toFixed(3)}`]),
+      );
       set(
         tk,
         UI.toks(sent, {
@@ -48,21 +56,24 @@ export default defineVisuals({
       );
       set(
         nums,
-        M.emb(LM.id[w]).map((v, i) => h('span', { style: { '--i': i } }, v.toFixed(1))),
+        M.emb(LM.id[w]).map((v, i) => h('span', { style: { '--i': i } }, (Math.abs(v) < 0.05 ? 0 : v).toFixed(1))),
       );
-      f.say(
-        '<b>' +
-          w +
-          '</b> is token ' +
-          LM.id[w] +
-          ', so the model reads row ' +
-          LM.id[w] +
-          ': these 16 numbers. ' +
-          'Strong = big, striped = negative. Nobody typed them in. Training found them.',
-      );
+      f.say({
+        idea: `Token ${LM.id[w]} opens the matching row for ${q(w)}.`,
+        closer: `${sent.filter((token) => token === w).length} matching tile(s) use these same ${LM.D} values. Stripes mean negative.`,
+        full: `Row ${LM.id[w]}, component 1 ≈ ${M.emb(LM.id[w])[0].toFixed(3)}. The table stores ${LM.V} × ${LM.D} = ${LM.V * LM.D} values.`,
+      });
     };
-    UI.add(f.body, [tk, nums]);
-    f.side.appendChild(table);
+    UI.add(f.body, [tk, key]);
+    const views = UI.panels(
+      [
+        ['Table', table],
+        ['Row values', nums],
+      ],
+      { label: 'Embedding lookup view' },
+    );
+    views.classList.add('compact-panels');
+    f.side.appendChild(views);
     draw();
   },
 
@@ -73,36 +84,44 @@ export default defineVisuals({
     let a = 'cat';
     let b = 'kitten';
     const out = h('div.pad');
-    const meter = h('div.mt');
-    const bars = UI.bars(meter, { lw: '6em' });
+    const meter = h(
+      'div.mt.cos-meter',
+      { role: 'img' },
+      h('div.cos-track', h('i')),
+      h('div.cos-labels', h('span', '−1'), h('span', '0'), h('span', '+1')),
+    );
     const draw = (): void => {
       const va = M.emb(LM.id[a]);
       const vb = M.emb(LM.id[b]);
       const c = LM.cos(va, vb);
-      set(out, UI.vrow(a, UI.vec(va, 'x', { max })), UI.vrow(b, UI.vec(vb, 'x', { max })));
-      bars.set([
-        {
-          t: 'how alike',
-          p: Math.max(0, c),
-          v: c.toFixed(2),
-          cls: c > 0.6 ? 'hot' : '',
-        },
-      ]);
-      if (c > 0.9) {
-        f.say(
-          'Almost the same list. The model never saw the letters of these words. It only noticed that <b>' +
-            a +
-            '</b> and <b>' +
-            b +
-            '</b> turn up in the same kinds of places, so it gave them the same meaning.',
-        );
-      } else if (c > 0.45) {
-        f.say('Related. <b>' + a + '</b> and <b>' + b + '</b> are used in similar ways, so their lists point in a similar direction.');
-      } else if (c > -0.15) {
-        f.say('Not alike. These two words do different jobs in the stories, and their lists show it.');
-      } else {
-        f.say('Pointing in opposite directions: these words are used in ways that rarely overlap.');
-      }
+      // Choose the coordinate with the largest contribution in magnitude.
+      const coordinate = va.reduce((best, x, i) => (Math.abs(x * vb[i]) > Math.abs(va[best] * vb[best]) ? i : best), 0);
+      const stripA = UI.vec(va, 'x', { max });
+      const stripB = UI.vec(vb, 'x', { max });
+      for (const strip of [stripA, stripB]) strip.children[coordinate].classList.add('compare-coordinate');
+      const direction = va[coordinate] * vb[coordinate] < 0 ? 'opposite signs' : 'same sign';
+      set(
+        out,
+        UI.vrow(a, stripA),
+        UI.vrow(b, stripB),
+        labelDepth(h('p.note.vec-coordinate'), [
+          'Compare the strips',
+          `Component ${coordinate + 1} · ${direction}`,
+          `${va[coordinate].toFixed(2)} × ${vb[coordinate].toFixed(2)} ≈ ${(va[coordinate] * vb[coordinate]).toFixed(3)}`,
+        ]),
+      );
+      meter.style.setProperty('--cosine', `${50 * (c + 1)}%`);
+      meter.setAttribute('aria-label', `Cosine ${c.toFixed(3)}`);
+      f.say({
+        idea:
+          c > 0.45
+            ? 'The two vectors lean the same way.'
+            : c < -0.45
+              ? 'The two vectors lean apart.'
+              : 'The two vectors are closer to perpendicular.',
+        closer: `${a} and ${b}: signed cosine ≈ ${c.toFixed(3)}.`,
+        full: `Dot product ${LM.dot(va, vb).toFixed(3)} ÷ (${MX.len(va).toFixed(3)} × ${MX.len(vb).toFixed(3)}) ≈ ${c.toFixed(3)}.`,
+      });
     };
     const first = UI.chips<string>(
       ['cat', 'dog', 'sat', 'mat', 'fish', 'tired'],
@@ -162,7 +181,7 @@ export default defineVisuals({
     const svg = s('svg', {
       viewBox: `0 0 ${W} ${H}`,
       width: '100%',
-      role: 'img',
+      role: 'group',
       'aria-label': 'Words placed on a flat map by meaning',
     });
     /** The three words whose lists are most like word i. */
@@ -176,7 +195,9 @@ export default defineVisuals({
     const draw = (t = 1): void => {
       const py = (i: number): number => H / 2 + (sy(ys[i]) - H / 2) * t;
       set(svg, s('rect', { x: 1, y: 1, width: W - 2, height: H - 2, rx: 10, fill: 'var(--card)', stroke: 'var(--line)' }));
-      const placed: [number, number, number][] = [];
+      const placed: [number, number, number, number][] = [];
+      const labels = s('g', { 'aria-hidden': 'true' });
+      svg.append(labels);
       // words outside the chosen group: faint dots in the background
       ws.forEach((w, i) => {
         const k = LM.kind(w);
@@ -190,26 +211,48 @@ export default defineVisuals({
         const x = sx(xs[i]);
         const y = py(i);
         // move the label up until it sits on no other label and on no other dot
-        const half = w.length * 3.7 + 2;
-        const clash = (ly: number): boolean =>
-          placed.some((p) => Math.abs(p[0] - x) < p[2] + half && Math.abs(p[1] - ly) < 13) ||
-          ws.some((_, j) => j !== i && Math.abs(sx(xs[j]) - x) < half + 7 && py(j) > ly - 18 && py(j) < ly + 11);
-        let ly = y - 12;
-        for (let n = 0; n < 10 && clash(ly); n++) ly -= 6;
-        placed.push([x, ly, half]);
+        const wordLabel = s('text', { class: 'svgt', x, 'text-anchor': 'middle', style: 'cursor:pointer' }, w);
+        labels.append(wordLabel);
+        const box = wordLabel.getBBox();
+        const half = Math.max(box.width / 2, w.length * 3.7) + 4;
+        const tall = Math.max(box.height, 14) + 3;
+        let lx = x;
+        let ly = y - 13;
+        const fits = (cx: number, cy: number): boolean =>
+          cx - half >= 4 &&
+          cx + half <= W - 4 &&
+          cy >= tall + 4 &&
+          cy <= H - 8 &&
+          placed.every(([px, py, ph, pt]) => Math.abs(cx - px) >= ph + half || Math.abs(cy - py) >= Math.max(tall, pt)) &&
+          ws.every((_, j) => Math.abs(sx(xs[j]) - cx) >= half + 4 || py(j) > cy + 5 || py(j) < cy - tall);
+        // Search neighbouring positions from near to far so labels can escape a dense cluster horizontally.
+        const positions = [-4, -3, -2, -1, 0, 1, 2, 3, 4]
+          .flatMap((dx) => [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((dy) => [dx, dy] as const))
+          .sort(([ax, ay], [bx, by]) => ax * ax + ay * ay - bx * bx - by * by);
+        for (const [dx, dy] of positions) {
+          const cx = x + dx * 16;
+          const cy = y - 13 + dy * 11;
+          if (!fits(cx, cy)) continue;
+          lx = cx;
+          ly = cy;
+          break;
+        }
+        placed.push([lx, ly, half, tall]);
         const g = s('g', { style: 'cursor:pointer', tabindex: 0, role: 'button', 'aria-label': w });
         UI.add(g, [
           s('circle', { cx: x, cy: y, r: 16, fill: 'transparent' }),
           s('circle', { cx: x, cy: y, r: sel === i ? 8 : 6, fill: col[k], stroke: 'var(--ink)', 'stroke-width': sel === i ? 2.5 : 1 }),
-          s('text', { class: 'svgt', x, y: ly, 'text-anchor': 'middle' }, w),
+          s('line', { x1: x, y1: y - 5, x2: lx, y2: ly + 3, stroke: 'var(--line2)', 'pointer-events': 'none' }),
         ]);
         const go = (): void => {
           anim?.stop();
           sel = i;
+          const focused = document.activeElement === g;
           draw();
+          if (focused) svg.querySelector<SVGElement>(`[aria-label="${w}"]`)?.focus({ preventScroll: true });
           const n = near(i);
           // thin lines grow from the word to its three nearest neighbours, under the dots
-          const lines = n.map(() => s('line', { x1: x, y1: y, stroke: 'var(--ink2)', 'stroke-width': 1.2 }));
+          const lines = n.map(() => s('line', { x1: x, y1: y, stroke: 'var(--ink2)', 'stroke-width': 1.2, 'pointer-events': 'none' }));
           lines.forEach((l) => svg.insertBefore(l, svg.children[1]));
           anim = UI.tween(host, 400, (k) =>
             lines.forEach((l, m) => {
@@ -217,14 +260,21 @@ export default defineVisuals({
               l.setAttribute('y2', String(y + (sy(ys[n[m].j]) - y) * k));
             }),
           );
-          f.say(
-            'Closest to <b>' +
-              w +
-              '</b>: ' +
-              n.map((x) => x.w + ' (' + x.c.toFixed(2) + ')').join(', ') +
-              '. Measured on all 16 numbers; the flat map is only a rough sketch.',
-          );
+          measureDepth(f.body, [
+            `Nearest: ${n[0].w}`,
+            n.map((x, rank) => `${rank + 1}. ${x.w}`).join(' · '),
+            n.map((x) => `${x.w} ${x.c.toFixed(2)}`).join(' · '),
+          ]);
+          f.say({
+            idea: `${n[0].w} is closest to ${w} in 16 dimensions.`,
+            closer: n.map((x) => `${x.w} ≈ ${x.c.toFixed(3)}`).join(' · '),
+            full: `For ${n[0].w}, dot product ${LM.dot(M.emb(LM.id[w]), M.emb(LM.id[n[0].w])).toFixed(3)} ÷ product of lengths ≈ ${n[0].c.toFixed(3)}. The 2D map is a projection.`,
+          });
         };
+        wordLabel.setAttribute('x', String(lx));
+        wordLabel.setAttribute('y', String(ly));
+        wordLabel.setAttribute('pointer-events', 'bounding-box');
+        wordLabel.addEventListener('click', go);
         g.addEventListener('click', go);
         g.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -232,7 +282,19 @@ export default defineVisuals({
             go();
           }
         });
-        svg.appendChild(g);
+        svg.insertBefore(g, labels);
+      });
+    };
+    const explain = (): void => {
+      measureDepth(f.body, [
+        'Projected word map',
+        `${ws.filter((w) => LM.kind(w) === kind).length} labelled words`,
+        '2D projection of 16D rows',
+      ]);
+      f.say({
+        idea: 'Pick a word to trace its closest neighbours.',
+        closer: `${ws.filter((w) => LM.kind(w) === kind).length} words in this group. The background shows the rest of the map.`,
+        full: 'The map projects 16 learned coordinates onto two axes. Neighbours are ranked using the original 16 coordinates.',
       });
     };
     const pickGroup = (v: Group): void => {
@@ -240,15 +302,12 @@ export default defineVisuals({
       kind = v;
       sel = null;
       draw();
-      f.say('Words of one kind gather together, because the model uses them in the same way. Tap one to see its closest neighbours.');
+      explain();
     };
     f.body.appendChild(UI.chips<Group>(names, kind, pickGroup, { label: 'Word group' }));
     f.side.appendChild(h('div.sq', svg));
-    draw(0);
-    anim = UI.tween(host, 600, draw);
-    f.say(
-      '16 numbers squashed down to 2 so we can draw them. Words of one kind gather together. Tap a word to see its closest neighbours.',
-    );
+    draw();
+    explain();
   },
 
   'vec-pos': (host) => {
@@ -261,13 +320,14 @@ export default defineVisuals({
     const out = h('div.pad');
     /** The position stamp of place t, read straight from the model's numbers. */
     const posv = (t: number): number[] => Array.from(M.w.subarray(M.off.P + t * LM.D, M.off.P + (t + 1) * LM.D));
+    const scale = Math.max(embMax(), ...sent.flatMap((_, i) => [...posv(i + 1), ...fw.x0[i + 1]].map(Math.abs)));
     const draw = (): void => {
       const w = sent[sel];
       const t = sel + 1;
       const e = M.emb(LM.id[w]);
       const p = posv(t);
       const x = Array.from(fw.x0[t]);
-      const max = Math.max(...e.map(Math.abs), ...p.map(Math.abs), ...x.map(Math.abs));
+      const max = scale;
       const row = UI.toks(sent, {
         sub: sent.map((_, i) => i + 1),
         sel,
@@ -286,23 +346,18 @@ export default defineVisuals({
         h('div.op', '='),
         UI.vrow('input', UI.vec(x, 'ink', { max }), { small: 'what goes in' }),
       );
-      f.say(
-        w === 'the'
-          ? 'Both ' +
-              q('the') +
-              ' tokens start from the same green list. The amber stamp for place ' +
-              t +
-              ' is different from the other one, so the sum is different. Now the model can tell them apart.'
-          : 'The meaning of <b>' +
-              w +
-              '</b> plus the stamp for place ' +
-              t +
-              '. Without the stamp, ' +
-              q('cat sat on mat') +
-              ' and ' +
-              q('mat sat on cat') +
-              ' would look identical to the model.',
-      );
+      [e[0], p[0], x[0]].forEach((n, i) => {
+        const row = out.children.item(2 * i);
+        const first = row?.querySelector('.vec > :first-child');
+        first?.classList.add('compare-coordinate');
+        const label = row?.querySelector('.vl small');
+        if (label) labelDepth(label, [label.textContent ?? '', 'Cell 1', `Cell 1 ≈ ${n.toFixed(2)}`]);
+      });
+      f.say({
+        idea: `The position stamp adds place ${t} to the meaning of ${q(w)}.`,
+        closer: `Position ${t} changes the first component of ${w} from ${e[0].toFixed(2)} to ${x[0].toFixed(2)}.`,
+        full: `Component 1: meaning ${e[0].toFixed(3)} + position ${p[0].toFixed(3)} ≈ input ${x[0].toFixed(3)}.`,
+      });
     };
     f.body.appendChild(tk);
     f.side.appendChild(out);
@@ -325,13 +380,14 @@ export default defineVisuals({
       ox + r * Math.cos((deg * Math.PI) / 180),
       oy - r * Math.sin((deg * Math.PI) / 180),
     ];
-    const arrow = (deg: number, r: number): SVGElement =>
+    const arrow = (deg: number, r: number, second = false): SVGElement =>
       s('path', {
         d: `M ${ox} ${oy} h ${r} m -6 -4 l 6 4 l -6 4`,
         transform: `rotate(${-deg} ${ox} ${oy})`,
         fill: 'none',
         stroke: 'var(--x)',
-        'stroke-width': 3,
+        'stroke-width': second ? 2 : 4,
+        'stroke-dasharray': second ? '5 3' : null,
         'stroke-linecap': 'round',
         'stroke-linejoin': 'round',
       });
@@ -345,7 +401,7 @@ export default defineVisuals({
       set(
         svg,
         arrow(0, ra),
-        arrow(deg, rb),
+        arrow(deg, rb, true),
         s('path', { d: `M ${ox + 18} ${oy} A 18 18 0 0 0 ${ex} ${ey}`, fill: 'none', stroke: 'var(--deep)', 'stroke-width': 1.5 }),
         s('text', { class: 'svgt', x: nx, y: ny + 4, 'text-anchor': 'middle' }, Math.round(deg) + '°'),
         s('text', { class: 'svgm', x: ox + ra + 5, y: oy + 3 }, first),
@@ -371,16 +427,14 @@ export default defineVisuals({
       svg.setAttribute('aria-label', `${first} and ${second} as two arrows, ${deg}° apart`);
       const tile = (v: number, t: string): HTMLElement => h('div', h('b', fix(v)), h('span', t));
       set(stat, tile(LM.dot(a, b), 'a · b'), tile(la * lb, '|a| × |b|'), tile(c, 'cos θ'));
+      labelDepth(stat.children[2].firstElementChild!, [fix(c), `${angle.toFixed(1)}°`, fix(c)]);
+      labelDepth(stat.children[2].lastElementChild!, ['cos θ', 'angle between', 'signed projection']);
       const two = `<b>${first}</b> and <b>${second}</b>`;
-      f.say(
-        c > 0.9
-          ? `${two} point almost the same way, <b>${deg}°</b> apart. The dot product nearly equals the two lengths multiplied, so the cosine is <b>${fix(c)}</b>.`
-          : c > 0.2
-            ? `${two} lean the same way, <b>${deg}°</b> apart. The dot product is ${Math.round(c * 100)}% of what two lists this long could reach.`
-            : c >= -0.2
-              ? `${two} are <b>${deg}°</b> apart, close to a right angle. Their products cancel out, so the cosine is <b>${fix(c)}</b>: unrelated.`
-              : `${two} point apart, <b>${deg}°</b>. Where one list is positive the other is mostly negative, so the cosine is <b>${fix(c)}</b>.`,
-      );
+      f.say({
+        idea: c > 0.45 ? `${two} lean the same way.` : c < -0.45 ? `${two} lean apart.` : `${two} are closer to perpendicular.`,
+        closer: `Angle ≈ ${angle.toFixed(2)}°. Cosine ≈ ${c.toFixed(3)}.`,
+        full: `Dot product ${LM.dot(a, b).toFixed(3)} ÷ (${la.toFixed(3)} × ${lb.toFixed(3)}) ≈ ${c.toFixed(3)}. Taking inverse cosine gives ≈ ${angle.toFixed(2)}°.`,
+      });
     };
     f.body.appendChild(
       h(

@@ -5,28 +5,34 @@
 import { $, $$ } from '../ui/dom';
 
 const KEY = 'llm-depth';
-let level = 1;
-let first = false;
-try {
-  const saved = localStorage.getItem(KEY);
-  first = saved === null;
-  if (saved === '2' || saved === '3') level = Number(saved);
-} catch {
-  /* storage may be switched off; the choice then lasts for this visit only */
+function read(storage: 'localStorage' | 'sessionStorage'): string | null {
+  try {
+    const value = window[storage].getItem(KEY);
+    return value === '1' || value === '2' || value === '3' ? value : null;
+  } catch {
+    return null;
+  }
 }
+
+const saved = read('localStorage') ?? read('sessionStorage');
+let level = Number(saved ?? 1);
 
 export const depth = (): number => level;
 
 function save(): void {
-  try {
-    localStorage.setItem(KEY, String(level));
-  } catch {
-    /* fine */
+  for (const storage of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      window[storage].setItem(KEY, String(level));
+      return;
+    } catch {
+      // When persistent storage is blocked, keep the choice across pages in this tab.
+    }
   }
 }
 
 /** Wire the pager button and its popover, on pages that have them. `changed` gets the name of the new depth. */
 export function wireDepth(changed: (name: string) => void): void {
+  document.documentElement.dataset.depth = String(level);
   const btn = $('.pg-depth');
   const pop = $('#depth');
   if (!btn || !pop) return;
@@ -44,12 +50,29 @@ export function wireDepth(changed: (name: string) => void): void {
     return name;
   };
   paint();
-  if (first) {
-    // the hint plays on the first page with a pager this reader opens, and never again
-    btn.classList.add('fresh');
-    btn.addEventListener('click', () => btn.classList.remove('fresh'), { once: true });
+  const select = (next: number): void => {
+    level = next;
+    document.documentElement.dataset.depth = String(level);
     save();
+    changed(paint());
+    window.dispatchEvent(new Event('learn-depth'));
+  };
+
+  const welcome = $<HTMLDialogElement>('#depth-welcome');
+  if (saved === null && welcome) {
+    const enter = (next: number): void => {
+      select(next);
+      welcome.close();
+      $('.view.on .step.on')?.focus({ preventScroll: true });
+    };
+    $$('button[data-depth]', welcome).forEach((choice) => choice.addEventListener('click', () => enter(Number(choice.dataset.depth))));
+    welcome.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      enter(1);
+    });
+    welcome.showModal();
   }
+
   pop.addEventListener('toggle', (e) => {
     if ((e as ToggleEvent).newState === 'open') opts[level - 1].focus();
   });
@@ -62,10 +85,9 @@ export function wireDepth(changed: (name: string) => void): void {
   });
   opts.forEach((o, k) =>
     o.addEventListener('click', () => {
-      level = k + 1;
-      save();
+      select(k + 1);
       pop.hidePopover();
-      changed(paint());
+      btn.focus({ preventScroll: true });
     }),
   );
 }

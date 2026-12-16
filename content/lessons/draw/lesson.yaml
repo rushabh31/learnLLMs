@@ -12,7 +12,7 @@ focus: make pictures
 needs: [see]
 body:
   - text: "Think of a picture through heavy snow on an old television. Here is the cat from [Images](#see), 256 dots.
-      Add the snow, the **noise**, a little at a time. At what point could you no longer say what it was?"
+      Add the snow, the **noise**, a little at a time. At what point could you no longer recognise the cat? The slider blends both signals at every dot."
   - visual: draw-noise
   - heading: Ruining a picture is easy
   - text: "It needs no skill, and that is the trick: it makes endless practice. Take any picture, add a known amount of
@@ -20,15 +20,13 @@ body:
       This is called **diffusion**."
   - heading: Now run it backwards
   - text: "A model that can guess the clean picture can make one. Start from nothing but snow. Ask for its guess, clear
-      a little snow in that direction, and ask again. Our model here knows exactly two pictures, a cat and a boat, so
-      its guess can be worked out exactly. What will it draw?"
+      a little snow in that direction, and ask again. The exact two-picture model below blends stored cat and boat templates. It uses a formula for their weights. What will it draw?"
   - visual:
       name: draw-clean
       wide: true
   - heading: Where the words come in
   - text: "The words you type steer the guesses. In a real model the prompt is turned into vectors, as in
-      [Images](#see), and every guess is made with those vectors in view. Our model cannot read, so its prompt is
-      cruder: “a cat” only tells it that a cat is more likely before it starts."
+      [Images](#see), and every guess is made with those vectors in view. Here “a cat” sets a starting preference for the cat template. Change the prompt to replay the same noise with different prior weights."
 takeaway: A picture model learns to remove noise. To draw, it starts from pure noise and cleans it step by step, steered
   by your words.
 recap:
@@ -39,7 +37,7 @@ more:
     body:
       - text: "A noisy picture is a mix. Call a the share of picture and s the share of noise:"
       - formula: noisy = a × picture + s × noise
-      - text: "The two shares are tied together so the mix keeps the same overall strength: a² + s² = 1. At a = 1 it is
+      - text: "The mix uses two coefficients linked by a² + s² = 1. At a = 1 it is
           the clean picture. At a = 0 it is noise alone."
       - text: "The model is shown the noisy mix and the level of noise, and is trained to say what was mixed in. Guessing
           the picture and guessing the noise are the same skill. Know one and the formula gives you the other."
@@ -84,11 +82,14 @@ more:
           all the cleaning there, and expands the result at the end. The words of the prompt steer it through attention.
           [Stable Diffusion](https://github.com/CompVis/stable-diffusion) is a model of this kind."
 check:
-  question: A picture model draws two different pictures from the same prompt. Where does the difference come from?
+  question: "Replay the same prompt with a new noise seed. What can change?"
   options:
-    - The prompt is read differently each time
-    - Each drawing starts from different random noise
-    - The model is retrained between drawings
+    - "The two stored templates"
+    - "The starting square and possibly the final picture"
+    - "The prompt weights"
   answer: 2
-  why: The drawing starts from a square of random noise. Different noise leans the first guesses a different way, and
-    each step strengthens the lean.
+  why: "The seed changes the noise. Either template can still win again."
+  hints:
+    - "The cat and boat templates stay fixed across seeds."
+    - ""
+    - "The same prompt sets the same starting weights."

@@ -12,13 +12,11 @@ focus: think longer
 needs: [choose, reason]
 body:
   - text: "Think of asking a room. One person shouting an answer is often wrong. Ask thirty and take the most common
-      answer. Here is our model made careless, at temperature 1.5: it says mat only 37% of the time. Mat is still its
-      most common answer. How often do you think a vote of 33 answers lands on mat? Guess, then try it."
+      answer. Here is our model made careless, at temperature 1.5: it says mat only 37% of the time. Mat is the most common ending and the target for this exercise. Other endings can still make sense. How often do you think a vote of 33 answers lands on mat? Guess, then try it."
   - visual: search-votes
   - heading: Better than a vote, a checker
   - text: "A vote needs the right answer to be the most common one. If something can check an answer, one good try is
-      enough. Here the model writes whole sentences, wildly, and a checker keeps the first one that is a real sentence
-      from our library. A checker is also called a **verifier**."
+      enough. Here the model writes whole sentences, wildly, and a checker keeps the first one that matches a sentence in our library. A checker is also called a **verifier**."
   - visual: search-best
   - heading: Checking as you go
   - text: "A long answer is built in steps, and a wrong step early wastes everything after it. So score the steps, not
@@ -26,7 +24,7 @@ body:
       trained to say whether a step looks right."
   - visual: search-tree
 takeaway: A model can do better with no retraining, by trying many times and keeping what a vote or a checker prefers.
-  It costs as many times more compute.
+  More generated answers cost more compute. A checker can stop the run at the first match.
 recap:
   text: More tries at answer time buy better answers, at a price.
 more:
@@ -41,8 +39,7 @@ more:
       - heading: And a vote, and the price
       - text: "A vote is weaker, because it has no checker. It only works when the right answer is the single most common
           one. Then more voters make its lead surer."
-      - text: "The price is plain. n tries cost n times the compute, the work the computer does, and you wait for all of
-          them."
+      - text: "Generating all n answers costs n times the generation compute if each answer costs the same. Running them together can change elapsed time."
   - title: The maths, in full
     hint: what a try is worth
     advanced: true
@@ -81,11 +78,14 @@ more:
           found that, on problems a smaller model can already sometimes solve, spending compute at answer time let it beat a
           model 14 times larger at the same total compute."
 check:
-  question: A model answers the same question 33 times and the most common answer is kept. What did this cost?
+  question: "A vote generates all 33 answers. Each costs the same as one answer. How much generation compute does that use?"
   options:
-    - Nothing, because the model was not retrained
-    - About 33 times the compute of a single answer
-    - A larger dictionary
+    - "One answer’s compute because the model stays fixed"
+    - "33 times one answer’s compute"
+    - "Whatever the elapsed time is, expressed in seconds"
   answer: 2
-  why: No numbers changed, but every try is a full run of the model. Better answers were bought with compute at answer
-    time.
+  why: "Every generated answer consumes compute. Parallel execution can change how long you wait."
+  hints:
+    - "A fixed model still runs for every generated answer."
+    - ""
+    - "Elapsed time depends on whether the attempts can run together."

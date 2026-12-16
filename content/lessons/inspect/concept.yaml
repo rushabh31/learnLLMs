@@ -1,0 +1,21 @@
+kind: pipeline
+prediction: If you remove one clue about cats, does the next guess change?
+frames:
+  - label: Read the direction
+    tiles:
+      - cat reach 3
+    caption: Imagine following one measured direction through the model.
+  - label: Turn the signal off
+    tiles:
+      - midpoint 1
+      - rerun
+    caption: Move the reach to the dog–cat midpoint and continue the same prompt.
+  - label: Compare the score
+    tiles:
+      - mat 5 → 2
+    caption: The score drops after the intervention.
+trace:
+  words: Δ means new score minus old score
+  substitution: "Δ = "
+  changed: "2"
+  result: " − 5 = −3"

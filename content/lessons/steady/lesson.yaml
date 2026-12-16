@@ -16,12 +16,11 @@ body:
       with three shapes for the step over time. Which will be calmest? Decide, then try all three.
   - visual: { name: steady-shape, wide: true }
   - heading: A recipe for the step size
-  - text: At the start the model’s numbers are random, so its first slopes are steep and say little. Starting with a
+  - text: Early slope directions can be unreliable, even when the slopes are small. Starting with a
       tiny step and letting it grow is called **warm-up**. Shrinking the step toward the end, so the model settles and
       stops bouncing, is the **decay**. The whole shape over time is the **schedule**.
-  - heading: A limit on any single nudge
-  - text: Sometimes a slope comes out huge, and one huge nudge can undo everything learned so far. The cure is a cap. If
-      the slope’s size is over a limit, scale the slope down to the limit. This is **gradient clipping**. We use the
+  - heading: A cap on the slope
+  - text: Sometimes a slope comes out huge, and one huge nudge can undo everything learned so far. A cap can help. If the slope’s size exceeds it, scale down the slope before applying the update rule. This is **gradient clipping**. We use the
       plain rule from [Learning](#learn) for this one figure, because it shows the raw effect.
   - visual: steady-limit
   - heading: How many sentences in a nudge?
@@ -29,10 +28,9 @@ body:
       listens to a handful of sentences, the **batch**. A small batch is a noisy opinion about which way is downhill. A
       big one is steadier and needs more memory. One full trip through the library is a **pass**, or an **epoch**.
   - visual: steady-batch
-takeaway: A good run eases in, limits any single nudge and slows down at the end. Most of the dials in a training recipe
-  are there to keep it steady.
+takeaway: Warmup changes early step sizes. Slope clipping and decay give training two other ways to stay steady.
 recap:
-  text: Ease in, cap the nudges, slow down at the end.
+  text: Ease in, cap the slope, slow down at the end.
 more:
   - title: The maths, gently
     hint: three small rules
@@ -95,11 +93,14 @@ more:
           the newest slope with a running average and keeps only the sign. Every number gets a step of the same size,
           and there is one running average to store where Adam has two."
 check:
-  question: A run starts from random numbers, with a large step size. Why ease the step in?
+  question: "Start both runs from the same weights and batches. What does warmup change?"
   options:
-    - Early slopes are steep and unreliable, so large first nudges can throw the model off
-    - The first sentences in the library are harder to read
-    - Large steps use more memory at the start of a run
+    - "The step sizes taken by the first updates"
+    - "The sentences in the first batch"
+    - "The cap on the raw slope length"
   answer: 1
-  why: At the start every slope is a wild guess. Small first nudges let the model find a sensible region before it takes
-    full steps.
+  why: "Warmup starts with smaller steps, then raises the step size toward its peak."
+  hints:
+    - ""
+    - "The batches are held fixed so the run isolates the schedule."
+    - "The slope cap is a separate setting. Find the line that shows the step-size schedule."

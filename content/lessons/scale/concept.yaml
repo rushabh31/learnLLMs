@@ -1,0 +1,26 @@
+kind: plot
+prediction: If you give a model four times the numbers, will practice cost the same?
+frames:
+  - label: Small practice run
+    tiles:
+      - 1 unit
+    values:
+      - 1
+    caption: Use one unit of work as the starting point.
+  - label: Grow the model
+    tiles:
+      - 4× weights
+    values:
+      - 4
+    caption: With the same text, four times the weights need roughly four times the work.
+  - label: Grow the reading
+    tiles:
+      - 2× text
+    values:
+      - 8
+    caption: Twice the text doubles that estimate again.
+trace:
+  words: C means relative training work
+  substitution: "C ≈ 4 × "
+  changed: "2"
+  result: " = 8"

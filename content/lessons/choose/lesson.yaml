@@ -12,12 +12,10 @@ body:
   - text: The main dial is called **temperature**. It reshapes the chances before the dice are rolled.
   - visual: temp
   - heading: Trimming the tail
-  - text: A hot temperature makes writing lively, but now and then the dice land on something absurd. A second
-      dial, **top-p**, removes the least likely words from the draw altogether.
+  - text: A nonzero temperature can still sample an unlikely token. The **top-p** dial keeps the smallest leading set whose cumulative probability reaches the threshold, then renormalises it.
   - visual: topp
   - heading: Looking more than one word ahead
-  - text: Always taking the single most likely word is called **greedy** choosing. It is temperature 0. It feels safe,
-      but it only ever looks one word ahead. Here is a copy of our model that was then taught just ten sentences.
+  - text: Always taking the single most likely word is called **greedy** choosing. It is a deterministic selection rule. Here is a separate tuned copy of our model taught just ten sentences.
       After “the”, it gives cat 60% and dog 40%. Which would you write?
   - visual:
       name: beam
@@ -30,7 +28,7 @@ body:
   - text: Same model, three settings of the dial. Read what each one writes.
   - visual: stories
 takeaway: The model proposes, a sampling rule chooses. Low temperature is predictable, high temperature is
-  adventurous, and top-p trims the nonsense.
+  more varied, and top-p trims the low-probability tail.
 recap:
   title: Choosing
   text: Temperature and top-p decide how the dice are rolled.
@@ -98,10 +96,14 @@ more:
           translation system](https://arxiv.org/abs/1609.08144) used beam search. Its authors typically kept 8 to 12
           sentences alive, and found that keeping 4 or even 2 cost only a little quality."
 check:
-  question: You want the same dependable answer every time. Which setting helps?
+  question: "At temperature 0.5, mat has a 77% chance. What might happen on the next roll?"
   options:
-    - A high temperature
-    - A low temperature
-    - A bigger dictionary
+    - "Mat must come up"
+    - "Mat is the favourite, and another word could come up"
+    - "Each word has the same chance"
   answer: 2
-  why: A low temperature makes the favourite word win almost every roll, so the output barely varies.
+  why: "Cooling favours mat. The remaining probability still belongs to other words."
+  hints:
+    - "Check whether the favourite’s bar reaches 100%."
+    - ""
+    - "Compare the lengths of the candidate bars."

@@ -9,8 +9,8 @@ lead: A pretrained model is an autocomplete. Ask it a question and it may well r
   conversations.
 focus: learn to chat
 body:
-  - text: From here on we leave our 43-word model behind, since these stages need a model that already knows a
-      great deal. The figures are illustrations, but the ideas are the ones you have already used.
+  - text: The chat replies here are illustrations. Later in this lesson the 43-word model runs a real experiment
+      on which tokens receive loss.
   - visual: base-vs
   - heading: A chat is one long line of tokens
   - text: The trick is a format. Conversations are written down with special tokens that mark who is speaking and
@@ -33,9 +33,9 @@ more:
   - title: The maths, gently
     hint: only grade the answers
     body:
-      - text: "The loss is the one from [Learning](#learn), with a small twist: it is only added up over the tokens
+      - text: "The loss is the one from [Learning](#learn), with a choice about targets. Here we average it over only the tokens
           of the assistant’s reply."
-      - formula: L = − Σ<sub>t in the reply</sub> ln P( token<sub>t</sub> | everything before it )
+      - formula: L = − Σ<sub>t in the reply</sub> ln P( token<sub>t</sub> | previous tokens ) ÷ number of reply targets
       - text: The user’s words are still read, since the reply depends on them. They just are not graded, so the model
           learns to write answers and not questions.
   - title: The maths, in full
@@ -78,4 +78,8 @@ check:
     - One long line of tokens, with markers for who said what
     - Separate messages, each handled by a different model
   answer: 2
-  why: The whole conversation is flattened into a single token line, and the model continues it.
+  why: "The chat template puts the turns in one token line. Even tokens that receive no training loss can supply context."
+  hints:
+    - "Earlier turns can explain what the latest reply is about."
+    - ""
+    - "Track what the template puts into one sequence."

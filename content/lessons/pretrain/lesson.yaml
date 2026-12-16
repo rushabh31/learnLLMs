@@ -9,17 +9,15 @@ lead: "Now repeat that nudge thousands of times over a whole library of text. No
   **pretraining**."
 focus: repeat on a library
 body:
-  - text: "Every sentence is several free exercises: cover the rest, guess the next word, check, and move one word
-      along."
+  - text: "The sentence supplies several targets. The causal mask lets the model use the prefix while holding the target and later tokens out of that prediction."
   - visual: pairs
   - heading: Train one yourself
   - text: This is the real thing. Press the button and your device will build the model from random numbers,
-      reading our library of 344 little sentences about two dozen at a time. It takes well under a minute.
+      drawing 24 sentences per update from our 344-sentence library. Draws can repeat. Each prediction uses the model’s eight-token window.
   - visual: { name: lab, wide: true }
-  - text: Look at what happened. Nobody explained grammar, or what a cat is, or that the animal matters. Each of
-      those turned up because it helped guess the next word.
+  - text: Watch the next-word chances change as the model practises on the library sentences.
   - heading: What exactly did it learn?
-  - text: Here is the trained model next to a plain count of where each animal sits in the library.
+  - text: Compare the supplied pretrained model with library counts. This reference model is independent of the one you train in the lab.
   - visual: counts
 takeaway: Pretraining is next-word guessing over a huge library. Grammar, facts and style are absorbed along
   the way, because they all help the guessing.
@@ -35,9 +33,7 @@ more:
           model is torn between at each step. Giving all {{vocab}} words the same chance would score {{vocab}}.
           Untrained, ours usually does worse, around 60, because its random numbers make it sure of the wrong
           words. Trained, about 2."
-      - text: "Our loss settles near 0.70 and cannot go lower. After “the cat sat on the”, the library itself is
-          undecided: mat half the time, something else the other half. The best possible model matches those
-          odds exactly, and that is what ours does."
+      - text: "Our loss settles near 0.70 nats. A fixed prefix can have several targets in the library. The minimum average loss for that prefix comes from matching its empirical distribution."
   - title: The maths, in full
     hint: why the loss stops at 0.69
     advanced: true
@@ -48,7 +44,7 @@ more:
       - formula: loss here = − Σ<sub>w</sub> P(w) × ln Q(w)
       - text: "No choice of Q beats Q = P. The loss you still pay then is the **entropy** of P: the part of the
           text that cannot be predicted. Whatever the model pays above it is the **KL divergence**, a
-          distance from Q to P that is never negative. The loss is always the one plus the other."
+          nonnegative, asymmetric excess loss under P when the model predicts with Q. Cross-entropy is their sum."
       - formula: >-
           entropy = − Σ<sub>w</sub> P(w) × ln P(w)
 
@@ -59,8 +55,8 @@ more:
           model’s chances give a loss of 1.363 at this spot. The gap of 0.004 is all it could still gain."
       - text: "Do the same at every spot in the library and average. Spots like the one after “on” cost
           nothing, because “the” always follows. The average entropy comes to 0.694, and our trained model
-          scores 0.696. That is why the loss curve flattens where it does: what is left is the library’s own
-          indecision."
+          scores 0.696 nats per token. The measured model is close to the 0.694-nat lower bound for this library."
+      - text: "In this slider, changing mat’s share redistributes the remaining mass proportionally. The resulting distribution is separate from the pretrained model’s actual predictions."
       - visual: loss-floor
   - title: In real LLMs
     hint: a library of trillions
@@ -71,10 +67,14 @@ more:
       - text: Models read many snippets at once, in a **batch**, and are nudged on the average. Ours reads 24
           sentences per nudge.
 check:
-  question: Who writes the answer key for pretraining?
+  question: "What supplies the target after ‘the cat sat on’ in the training sentence?"
   options:
-    - Teams of people label every sentence
-    - Another AI grades each guess
-    - Nobody. The next word in the text is the answer
+    - "An answer that a person labels by hand"
+    - "The model’s current favourite"
+    - "The next token in the original sentence"
   answer: 3
-  why: "That is why pretraining can use almost any text ever written: the text supplies its own answers."
+  why: "In ‘the cat sat on the mat’, the prefix ends at ‘on’ and the next token ‘the’ gives the target."
+  hints:
+    - "The original sentence already contains everything needed for the example."
+    - "The model’s favourite is the guess that training measures."
+    - ""

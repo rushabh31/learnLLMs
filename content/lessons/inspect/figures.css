@@ -137,3 +137,140 @@
   align-items: center;
   gap: 5px;
 }
+
+[data-fig='ins-switch'] .cells i {
+  bottom: 2px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: calc(var(--activation) * 0.58);
+  border-radius: 3px;
+}
+[data-fig='ins-switch'] .cells button::after {
+  content: '';
+  position: absolute;
+  bottom: calc(2px + var(--previous) * 0.58);
+  left: calc(50% - 8px);
+  width: 16px;
+  border-bottom: 1px dashed var(--ink2);
+}
+[data-fig='ins-switch'] .cells b {
+  display: none;
+}
+[data-fig='ins-direction'] .track .original {
+  background: var(--card);
+  border-style: dashed;
+}
+[data-fig='ins-direction'] .ins-edit-arrow {
+  position: absolute;
+  top: -2px;
+  border-top: 2px solid var(--deep);
+}
+[data-fig='ins-direction'] .ins-edit-arrow::after {
+  content: '›';
+  position: absolute;
+  right: 8px;
+  top: -12px;
+  color: var(--deep);
+}
+[data-fig='ins-direction'] .ins-edit-arrow.reverse::after {
+  content: '‹';
+  right: auto;
+  left: 8px;
+}
+[data-fig='ins-direction'] .ins-edit-arrow[style$='width: 0%;']::after {
+  content: '';
+}
+.ins-feature-flow {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  font: 500 13px var(--mono);
+}
+.ins-feature-flow b {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding-inline: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-fig='ins-switch'] .cells i {
+    transition: height 300ms;
+  }
+}
+
+[data-fig='ins-switch'] .cells i {
+  z-index: 0;
+}
+[data-fig='ins-switch'] .cells small {
+  z-index: 1;
+  background: inherit;
+  position: relative;
+}
+[data-fig='ins-switch'] .cells button::after {
+  pointer-events: none;
+}
+[data-fig='ins-direction'] .ins-edit-arrow {
+  height: 2px;
+  overflow: visible;
+}
+[data-fig='ins-direction'] .ins-edit-arrow::after {
+  content: '';
+  border: solid var(--deep);
+  border-width: 2px 2px 0 0;
+  width: 6px;
+  height: 6px;
+  top: -4px;
+  transform: rotate(45deg);
+}
+[data-fig='ins-direction'] .ins-edit-arrow.reverse::after {
+  content: '';
+  transform: rotate(225deg);
+}
+
+[data-fig='ins-wide'] .ins-feature-rows {
+  display: grid;
+  gap: 4px;
+}
+[data-fig='ins-wide'] .ins-feature-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 0.75fr) 30px 1fr;
+  gap: 2px 4px;
+  align-items: center;
+  padding: 3px 5px;
+  background: var(--card);
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+[data-fig='ins-wide'] .ins-sparse-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 5px;
+}
+[data-fig='ins-wide'] .ins-sparse-names [data-active='true'] {
+  font-weight: 700;
+  color: var(--deep);
+}
+
+.scientist-value {
+  font: 500 12px/1.2 var(--mono);
+  color: var(--ink2);
+}
+:root[data-depth='1'] [data-fig='ins-switch'] .cells button::after {
+  content: none;
+}
+
+@media (max-width: 340px) and (max-height: 600px) {
+  .fig[data-fig='ins-direction'] .stack {
+    gap: 6px;
+  }
+  .fig[data-fig='ins-direction'] .bars {
+    gap: 1px;
+  }
+  .fig[data-fig='ins-direction'] .fig-main {
+    gap: 3px;
+  }
+  .fig[data-fig='ins-direction'] .fig-say {
+    padding-block: 4px;
+  }
+}

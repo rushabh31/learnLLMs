@@ -1,0 +1,26 @@
+kind: plot
+prediction: What if you choose sofa over mat after sampling both endings?
+frames:
+  - label: Before pairing
+    tiles:
+      - sofa–mat log odds
+    values:
+      - 0
+    caption: The starting model and its frozen reference both have a sofa–mat log odds of 1.
+  - label: Train with choice
+    tiles:
+      - sofa–mat log odds
+    values:
+      - 1
+    caption: The gap grows to 2 in the learner, one unit above the reference.
+  - label: Train again
+    tiles:
+      - reply gap
+    values:
+      - 2
+    caption: The learner’s gap grows to 3. The reference gap stays at 1.
+trace:
+  words: g is the learner’s sofa–mat log odds minus the frozen reference gap, in log units
+  substitution: "g = "
+  changed: "3"
+  result: " − 1 = 2"

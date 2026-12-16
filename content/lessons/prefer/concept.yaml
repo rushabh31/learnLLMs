@@ -1,0 +1,34 @@
+kind: rank
+prediction: Which answer would you pick if you just wanted to know where the cat sat?
+frames:
+  - label: Offer two replies
+    tiles:
+      - On the mat
+      - Maybe outside
+    values:
+      - 0
+      - 0
+    caption: Both replies enter without votes.
+  - label: People choose
+    tiles:
+      - On the mat
+      - Maybe outside
+    values:
+      - 3
+      - 1
+    caption: Three readers choose the direct answer.
+    unit: votes
+  - label: Fit a scorer
+    tiles:
+      - On the mat
+      - Maybe outside
+    values:
+      - 75
+      - 25
+    caption: The comparison gives the scorer evidence to rank the direct reply higher.
+    unit: percent
+trace:
+  words: r means share of votes for the direct reply
+  substitution: "r = "
+  changed: "3"
+  result: " ÷ (3 + 1) = 75%"

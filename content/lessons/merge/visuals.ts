@@ -1,15 +1,12 @@
 /**
  * Visuals for the lesson "merge" (Merging). All the numbers come from recipe.ts, which the unit test runs too.
  */
-import { UI, h, pct, type Fig, type Loop } from '@/ui';
+import { UI, h, pct, s, set, type Fig, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model } from '@/visuals/shared';
 import './figures.css';
-import { READ, SEEDS, angle, clashes, dare, job, mix, read, slerp, straight, ties } from './recipe';
+import { READ, RECIPE, SEEDS, angle, clashes, curve, dare, job, lists, mix, read, slerp, straight, ties } from './recipe';
 import type { Model } from '@/model/engine';
-
-/** A chance in bold, safe for innerHTML: pct can return "<1%". */
-const b = (x: string | number): string => '<b>' + String(x).replace('<', '&lt;') + '</b>';
 
 const NAMES = ['the sea cat', 'the garden dog'] as const;
 
@@ -75,19 +72,33 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Train the two specialists, then slide from average to sum', tag: 'real' });
     const barBox = h('div');
     const show = rows(barBox);
-    const note = h('p.note');
+    const a = h('progress', { max: RECIPE.steps, 'aria-label': 'Sea cat training', value: 0 });
+    const z = h('progress', { max: RECIPE.steps, 'aria-label': 'Garden dog training', value: 0 });
+    const route = h(
+      'div.merge-route',
+      h('strong', 'Base model'),
+      h('span', '↙         ↘'),
+      h('div', h('label', 'Sea cat', a), h('label', 'Garden dog', z)),
+      h('span', '↘         ↙'),
+      h('strong', 'Merged model'),
+    );
+    const progress = (): void => {
+      a.value = Math.min(job().nudges, RECIPE.steps);
+      z.value = Math.max(0, job().nudges - RECIPE.steps);
+    };
 
+    const benchmarks = h('div.scientist-value', { cls: 'depth-closer' });
+    const weights = h('div.scientist-value', { cls: 'depth-full' });
     const draw = (w: number): void => {
       const [deck, grass, roof] = show(mix(w));
-      const d = b(pct(deck)),
-        g = b(pct(grass));
-      f.say(
-        w === 0.5
-          ? `The plain average of the two models. Deck ${d}, grass ${g}. Half a change list is not enough to put the cat on the deck.`
-          : w === 1
-            ? `Both change lists in full. Deck ${d}, grass ${g}, and the bird is still on the roof (${b(pct(roof))}, was ${pct(read(model())[2])}). One model, two skills, no more training.`
-            : `Each list at ${b(Math.round(w * 100) + '%')} strength. Deck ${d}, grass ${g}. The cat’s new habit only shows near full strength.`,
-      );
+      const [A, B] = job().models;
+      benchmarks.textContent = `Specialists · deck ${pct(read(A)[0])} / grass ${pct(read(B)[1])}`;
+      weights.textContent = `Applied edits · ${w.toFixed(2)} each`;
+      f.say({
+        idea: `At ${pct(w)} strength, deck is ${pct(deck)} and grass is ${pct(grass)}.`,
+        closer: `Specialists alone: deck ${pct(read(A)[0])}, grass ${pct(read(B)[1])}. Roof control: ${pct(read(model())[2])} → ${pct(roof)}.`,
+        full: `Each merged weight is base + ${w.toFixed(2)} × ΔA + ${w.toFixed(2)} × ΔB.`,
+      });
     };
     const slide = UI.slider({
       label: 'How much of each change list',
@@ -106,15 +117,15 @@ export default defineVisuals({
       input.disabled = true;
       go.disabled = false;
       go.textContent = 'Train the two specialists';
-      note.textContent = 'These are the chances before any training.';
-      const [deck, grass] = show(model());
-      f.say(`The base model says deck ${b(pct(deck))} and grass ${b(pct(grass))}. Two copies are about to learn one thing each.`);
+      progress();
+      show(model());
+      f.say('Both specialists start from this base.');
     };
     const ready = (): void => {
       input.disabled = false;
       go.hidden = true;
-      const [A, B] = job().models;
-      note.textContent = `Specialists alone: deck ${pct(read(A)[0])}, grass ${pct(read(B)[1])}.`;
+      progress();
+      UI.trace(route.lastElementChild!);
       draw(slide.value);
     };
     const go = UI.btn(
@@ -123,6 +134,7 @@ export default defineVisuals({
         go.disabled = true;
         train(host, {
           each: () => {
+            progress();
             go.textContent = `Training ${NAMES[job().which]}…`;
           },
           done: ready,
@@ -132,8 +144,8 @@ export default defineVisuals({
       'go',
     );
 
-    UI.add(f.body, [h('div.stack', go, slide.el)]);
-    UI.add(f.side, [barBox, note]);
+    UI.add(f.body, [h('div.stack', route, go, slide.el)]);
+    UI.add(f.side, [barBox, benchmarks, weights]);
     untrained();
     if (job().done) ready();
   },
@@ -141,29 +153,49 @@ export default defineVisuals({
   /* Three ways to combine the same two lists. */
   'merge-clash': (host) => {
     const f = UI.fig(host, { do: 'Pick a way to combine the two lists', tag: 'real' });
-    const show = rows(f.side);
+    const barBox = h('div');
+    const show = rows(barBox);
     const M = model();
     const count = h('b', '…');
+    const arrows = h('div.merge-signed');
     type Way = 'add' | 'ties' | 'dare';
     let way: Way = 'add';
     let roll = 0;
 
     const draw = (): void => {
       again.hidden = way !== 'dare';
-      if (way === 'dare') {
-        const [deck, grass] = show(dare(SEEDS[roll]));
-        const all = SEEDS.map((s) => read(dare(s))[0]);
-        f.say(
-          `Half of each list thrown away, the rest doubled. Roll ${roll + 1} of ${SEEDS.length}: deck ${b(pct(deck))}, grass ${b(pct(grass))}. Over the rolls deck runs from ${b(pct(Math.min(...all)))} to ${b(pct(Math.max(...all)))}: luck decides.`,
-        );
-        return;
-      }
-      const [deck, grass] = show(way === 'add' ? mix(1) : ties());
-      f.say(
-        way === 'add'
-          ? `Every change applied, clashes and all. Deck ${b(pct(deck))}, grass ${b(pct(grass))}.`
-          : `Keep the largest half of each list. A clash goes to the bigger side. Where both agree, take their average. Deck ${b(pct(deck))}, grass ${b(pct(grass))}: worse. An average is half strength again.`,
+      const [a, z] = lists();
+      const i = a.reduce(
+        (best, v, j) =>
+          v * z[j] < 0 && (best < 0 || Math.min(Math.abs(v), Math.abs(z[j])) > Math.min(Math.abs(a[best]), Math.abs(z[best]))) ? j : best,
+        -1,
       );
+      const m = way === 'add' ? mix(1) : way === 'ties' ? ties() : dare(SEEDS[roll]);
+      const [deck, grass] = show(m);
+      if (i < 0) return;
+      const result = m.w[i] - M.w[i];
+      const max = Math.max(Math.abs(a[i]), Math.abs(z[i]), Math.abs(result)) * 1.1;
+      const signed = (v: number): string => (v > 0 ? '+' : '') + v.toFixed(3);
+      set(
+        arrows,
+        [a[i], z[i], result].map((v, j) => {
+          const arrow = h(v < 0 ? 'i.negative' : v > 0 ? 'i.positive' : 'i.zero', {
+            style: { left: 50 + (Math.min(0, v) / max) * 50 + '%', width: (Math.abs(v) / max) * 50 + '%' },
+          });
+          return h(
+            'div.merge-signed-row',
+            h('b', ['Sea cat', 'Garden dog', 'Result'][j]),
+            h('span', arrow),
+            h('b', { cls: 'depth-full' }, signed(v)),
+          );
+        }),
+      );
+      UI.trace(arrows.lastElementChild!);
+      f.say({
+        idea: `One opposing weight edit. Deck ${pct(deck)}, grass ${pct(grass)}.`,
+        closer: `At this weight, simple addition gives ${signed(a[i] + z[i])}; this choice gives ${signed(result)}.`,
+        full: `Before filtering, weight ${i + 1}: ${signed(a[i])} + (${signed(z[i])}) = ${signed(a[i] + z[i])}.`,
+      });
     };
     const again = UI.btn(
       'Roll again',
@@ -176,7 +208,7 @@ export default defineVisuals({
     again.hidden = true;
     const controls = h(
       'div.stack',
-      h('div.stat', h('div', count, h('span', `of ${UI.num(M.n)} numbers: the two lists pull opposite ways`))),
+      h('div.note', { cls: 'depth-closer' }, count, ` of ${UI.num(M.n)} opposing edits`),
       h(
         'div.row',
         UI.chips<Way>(
@@ -196,6 +228,7 @@ export default defineVisuals({
       ),
     );
     f.body.appendChild(controls);
+    UI.add(f.side, [arrows, barBox]);
     needs(host, f, controls, () => {
       count.textContent = UI.num(clashes());
       draw();
@@ -207,20 +240,38 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Slide between the two specialists along the curve', tag: 'real' });
     const barBox = h('div');
     const show = rows(barBox);
-    const note = h('p.note');
-    UI.add(f.side, [barBox, note]);
+    const chordDot = s('circle', { cy: 48, r: 4, fill: 'var(--card)', stroke: 'var(--ink)' });
+    const arcDot = s('circle', { r: 3, fill: 'var(--deep)' });
+    const diagram = s(
+      'svg',
+      { viewBox: '0 0 280 60', width: '100%', role: 'img', 'aria-label': 'Magnified curve above a dashed straight chord' },
+      s('path', { d: 'M12 48 Q140 -12 268 48', fill: 'none', stroke: 'var(--deep)', 'stroke-width': 2 }),
+      s('path', { d: 'M12 48 H268', stroke: 'var(--ink2)', 'stroke-dasharray': '4 4' }),
+      chordDot,
+      arcDot,
+    );
+    const straightKey = h('b.scientist-value', { cls: 'depth-closer' });
+    const sineKey = h('b.scientist-value', { cls: 'depth-full' });
+    UI.add(f.side, [diagram, barBox, straightKey, sineKey]);
     const deg = h('b', '…');
 
     const draw = (t: number): void => {
       const [deck, grass] = show(slerp(t));
       const [sd, sg] = read(straight(t));
-      note.textContent = `Straight line, same t: deck ${pct(sd)}, grass ${pct(sg)}.`;
       const [A, B] = job().models;
-      f.say(
-        t === 0 || t === 1
-          ? `At t = ${b(t)} this is ${NAMES[t]} itself: deck ${b(pct(deck))}, grass ${b(pct(grass))}.`
-          : `At t = ${b(t.toFixed(1))} along the curve: deck ${b(pct(deck))}, grass ${b(pct(grass))}. At ${b(((angle(A, B) * 180) / Math.PI).toFixed(1) + '°')} apart, the curve and the straight line are almost the same path.`,
-      );
+      const omega = angle(A, B);
+      const [a, z] = curve(t, omega);
+      straightKey.textContent = `Chord · deck ${pct(sd)} / grass ${pct(sg)}`;
+      sineKey.textContent = `Arc weights · ${a.toFixed(3)}, ${z.toFixed(3)}`;
+      const x = 12 + 256 * t;
+      chordDot.setAttribute('cx', String(x));
+      arcDot.setAttribute('cx', String(x));
+      arcDot.setAttribute('cy', String(48 - 120 * t * (1 - t)));
+      f.say({
+        idea: `Curved blend: deck ${pct(deck)}, grass ${pct(grass)}.`,
+        closer: `At the same t the straight blend gives deck ${pct(sd)} and grass ${pct(sg)}.`,
+        full: `At ${((omega * 180) / Math.PI).toFixed(1)}°, sine weights are ${a.toFixed(3)} and ${z.toFixed(3)}. Linear weights are ${(1 - t).toFixed(2)} and ${t.toFixed(2)}.`,
+      });
     };
     const slide = UI.slider({
       label: 't',
@@ -233,7 +284,7 @@ export default defineVisuals({
       hi: 'garden dog',
       on: draw,
     });
-    const controls = h('div.stack', slide.el, h('div.stat', h('div', deg, h('span', 'angle between the two specialists'))));
+    const controls = h('div.stack', slide.el, h('div.merge-angle-label', deg, ' angle · magnified arc'));
     f.body.appendChild(controls);
     needs(host, f, controls, () => {
       const [A, B] = job().models;

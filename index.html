@@ -43,6 +43,26 @@
     <main id="main">
       <!-- course:views -->
     </main>
+    <dialog id="depth-welcome" aria-labelledby="depth-welcome-title" aria-describedby="depth-welcome-note">
+      <h2 id="depth-welcome-title">How far would you like to go?</h2>
+      <div class="depth-welcome-choices">
+        <button type="button" data-depth="1" autofocus>
+          <span><b>Idea</b><span>See what changes, in plain words</span></span>
+          <span class="depth-preview" aria-hidden="true"><span class="preview-tile">mat</span></span>
+        </button>
+        <button type="button" data-depth="2">
+          <span><b>Closer</b><span>Follow the steps and work through numbers</span></span>
+          <span class="depth-preview preview-bars" aria-hidden="true"
+            ><span>mat<i></i></span><span>sofa<i></i></span
+          ></span>
+        </button>
+        <button type="button" data-depth="3">
+          <span><b>In full</b><span>Trace the maths and try a worked example</span></span>
+          <span class="depth-preview preview-sum" aria-hidden="true">6 ÷ 10 = 60%</span>
+        </button>
+      </div>
+      <p id="depth-welcome-note">You can change depth any time with the depth button.</p>
+    </dialog>
     <noscript
       ><p class="noscript">The interactive visuals need JavaScript. The lesson text is all here and readable without it.</p></noscript
     >

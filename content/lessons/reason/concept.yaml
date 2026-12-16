@@ -1,0 +1,21 @@
+kind: branch
+prediction: Can checking the steps help when two people count the cat’s treats differently?
+frames:
+  - label: Read the puzzle
+    tiles:
+      - 2 + 3 treats
+    caption: The answer must count both groups of treats.
+  - label: Try two paths
+    tiles:
+      - count all → 5
+      - drop one → 4
+    caption: Two attempts end with different totals.
+  - label: Reward success
+    tiles:
+      - pass 5
+    caption: Only the answer of five passes the check.
+trace:
+  words: r means reward of a passing attempt
+  substitution: "r(2 + "
+  changed: "3"
+  result: ) = r(5) = 1

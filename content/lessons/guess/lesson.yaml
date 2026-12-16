@@ -10,11 +10,10 @@ focus:
   - text
   - chances
 body:
-  - text: Here is the sentence we will follow through the whole course. Before the model has a go, try it yourself.
+  - text: After “the cat sat on the”, what could come next? Pick your word and compare it with the live model’s chances for 43 tokens.
   - visual: guess-you
   - heading: The guess depends on the text
-  - text: The model has no fixed answer stored anywhere. Its guess is worked out fresh from the words in front of
-      it. Change one word and watch.
+  - text: The model learned patterns from repeated stories. It assigns chances from the tokens in its current window. Choosing a token is a separate step.
   - visual: guess-swap
   - heading: From one word to a whole story
   - text: How do you get whole sentences out of a machine that only guesses one word? You let it guess, **add the
@@ -30,8 +29,7 @@ more:
       - text: "The model computes a **probability** for each word it knows: a number between 0 and 1, where all the
           numbers together add up to exactly 1 (that is, 100%)."
       - formula: P( next word | the text so far )
-      - text: Read the bar as “given”. Because every word is guessed given the words before it, the chance of a whole
-          sentence is just the chances of its steps multiplied together.
+      - text: Read the bar as “given”. The chance of mat given “the cat sat on the” is one factor. Multiply the factors to get the chance of a whole sentence.
       - visual: guess-chain
   - title: In real LLMs
     hint: the same loop, bigger
@@ -41,10 +39,14 @@ more:
       - text: Our model learned its chances from a tiny library of stories in which cats mostly sit on mats. A real
           model learned from a large slice of everything people have written.
 check:
-  question: When a chatbot writes a long answer, what is it actually doing?
+  question: "The model chose sofa. What goes into the next guess?"
   options:
-    - Looking up a stored answer and showing it slowly
-    - Guessing the next word piece, adding it to the text, and repeating
-    - Writing the whole answer at once, then revealing it
+    - "The same prefix it used before"
+    - "The prefix with sofa appended"
+    - "Only the word sofa"
   answer: 2
-  why: Each word is a fresh guess, based on everything written so far. There is no stored answer.
+  why: "The chosen token moves into the input. The next guess reads the updated prefix within the context window."
+  hints:
+    - "Watch the chosen token settle into the input before the next roll."
+    - ""
+    - "The next prediction can still use earlier tokens that fit in the context window."

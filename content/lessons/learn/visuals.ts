@@ -1,3 +1,6 @@
+import './figures.css';
+
+import { labelDepth, measureDepth } from '../figure-label';
 /**
  * Visuals for the lesson "learn" (how a model learns): blank, loss, nudge, lr.
  * The training here is real: the same gradient descent that trains large models, on a 3,643-number transformer.
@@ -6,7 +9,7 @@ import * as LM from '@/model/engine';
 import { UI, h, pct, s, set, type Loop, type Chart, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import * as MX from '@/visuals/maths';
-import { model, q } from '@/visuals/shared';
+import { model } from '@/visuals/shared';
 
 /** The running sentence up to the blank. */
 const CTX = ['the', 'cat', 'sat', 'on', 'the'];
@@ -55,18 +58,18 @@ export default defineVisuals({
       const m = which === 'new' ? fresh : M;
       const p = m.next(CTX);
       const top = LM.top(p, 1)[0];
-      bars.set(UI.topItems(p, 5, which === 'old' ? top.w : null));
+      bars.set(UI.topItems(p, 5, 'mat', ['mat']).map((it) => ({ ...it, mark: (which === 'new' ? M : fresh).next(CTX)[LM.id[it.t]] })));
       write();
-      f.say(
-        which === 'new'
-          ? 'Random numbers in, noise out. Its favourite here is <b>' +
-              top.w +
-              '</b> at ' +
-              pct(top.p) +
-              ', for no reason at all, and its writing is word salad.'
-          : 'Same wiring, same count of numbers. Only their values changed, and now it knows where cats sit. ' +
-              'The next two lessons are about how the values get from noise to this.',
-      );
+      measureDepth(f.side, [
+        'Matched prefix',
+        `Tick: ${which === 'new' ? 'trained' : 'untrained'} model`,
+        `Mat · −ln(${p[LM.id.mat].toPrecision(3)}) ≈ ${(-Math.log(p[LM.id.mat])).toFixed(2)} nats`,
+      ]);
+      f.say({
+        idea: `The same prefix goes into the ${which === 'new' ? 'untrained' : 'trained'} model. Its favourite is “${top.w}”.`,
+        closer: `Mat: ${pct(fresh.next(CTX)[LM.id.mat])} before training, ${pct(M.next(CTX)[LM.id.mat])} after.`,
+        full: `For target mat, −ln(p) ≈ ${(-Math.log(fresh.next(CTX)[LM.id.mat])).toFixed(3)} nats before and ${(-Math.log(M.next(CTX)[LM.id.mat])).toFixed(3)} after.`,
+      });
     };
 
     const pick = UI.seg<Which>(
@@ -111,7 +114,10 @@ export default defineVisuals({
       pts.push([i / 100, -Math.log(i / 100)]);
     }
     ch.line(pts);
-    const dot = ch.dot(0.49, -Math.log(0.49), 7);
+    const ref = s('line', { class: 'ax', x1: ch.sx(0.49), x2: ch.sx(0.49), y1: 10, y2: ch.sy(0), 'stroke-dasharray': '3 4' });
+    const guide = s('path', { fill: 'none', stroke: 'var(--deep)', 'stroke-width': 1 });
+    ch.g.append(ref, guide);
+    const dot = ch.dot(0.49, -Math.log(0.49), 6);
     const big = h('div.big');
 
     const draw = (v: number): void => {
@@ -119,20 +125,13 @@ export default defineVisuals({
       const L = -Math.log(p);
       dot.setAttribute('cx', String(ch.sx(p)));
       dot.setAttribute('cy', String(ch.sy(L)));
-      big.textContent = L.toFixed(2);
-      f.say(
-        p <= 0.05
-          ? 'The right word got almost no chance. The loss shoots up: being confidently wrong is punished hardest. ' +
-              'A fresh model starts around here.'
-          : p < 0.4
-            ? 'Some chance for the right word, but not much. There is plenty of loss left to remove.'
-            : p <= 0.6
-              ? 'About half. Our trained model gives <b>mat 49%</b>, a loss of 0.71. In this library that is as good as it gets, ' +
-                'because the cat really is on the mat only half the time.'
-              : p < 0.97
-                ? 'Most of the chance is on the right word, so the loss is small.'
-                : 'Nearly certain, and right. The loss is close to zero: nothing left to fix.',
-      );
+      guide.setAttribute('d', `M${ch.sx(0)} ${ch.sy(L)} H${ch.sx(p)} V${ch.sy(0)}`);
+      labelDepth(big, [L.toFixed(2), `${L.toFixed(2)} nats`, `−ln(${p.toFixed(2)})`]);
+      f.say({
+        idea: p === 1 ? 'Certainty on the right word gives zero loss here.' : 'Giving the right word less chance makes the miss cost more.',
+        closer: `The right word has ${v}% chance and loss ≈ ${L.toFixed(2)} nats.`,
+        full: `Loss = −ln(${v} ÷ 100) ≈ ${L.toFixed(3)} nats for this target.`,
+      });
     };
 
     const sl = UI.slider({
@@ -159,6 +158,7 @@ export default defineVisuals({
     let m: LM.Model;
     let tr: LM.Trainer;
     let hist: number[];
+    let before: [number, number] | undefined;
     const bx = h('div.mt.nudge-bars');
     const bars = UI.bars(bx, { lw: '6.4em' });
     const st = h('div.stat');
@@ -180,43 +180,49 @@ export default defineVisuals({
       const pd = m.next(['the', 'dog', 'sat', 'on', 'the'])[LM.id.mat];
       const L = hist[hist.length - 1];
       bars.set([
-        { t: 'cat → mat', p: pc, cls: 'hot' },
-        { t: 'dog → mat', p: pd, cls: 'c-bad' },
+        { t: 'cat → mat', p: pc, mark: before?.[0], cls: 'hot' },
+        { t: 'dog → mat', p: pd, mark: before?.[1] },
       ]);
       set(
         st,
-        h('div', h('b', tr.steps), h('span', tr.steps === 1 ? 'nudge' : 'nudges')),
+        h('div', h('b.nudge-value', tr.steps), h('span', tr.steps === 1 ? 'nudge' : 'nudges')),
         h('div', h('b', L.toFixed(2)), h('span', 'loss on this sentence')),
-        h('div', h('b', '3,643'), h('span', 'numbers moved each time')),
+        h('div', h('b', '3,643'), h('span', 'model weights')),
       );
       ch.clear();
       if (hist.length > 1) {
         ch.line(hist.map((v, i): Pt => [i, v]));
       }
       ch.dot(hist.length - 1, L, 5);
-      f.say(
-        tr.steps === 0
-          ? 'A fresh model reads ' + q('the cat sat on the mat.') + ' and gives <b>mat</b> just ' + pct(pc) + '. Press <b>Nudge once</b>.'
-          : tr.steps < 8
-            ? 'Every number moved a hair, each in the direction that makes this sentence more likely. Mat is now at <b>' +
-              pct(pc) +
-              '</b>. Small, but it adds up.'
-            : pc < 0.9
-              ? 'The nudges are adding up: mat is at <b>' + pct(pc) + '</b> and the loss is falling fast.'
-              : 'It now gives mat ' +
-                pct(pc) +
-                '. But look at the red bar: it says mat for a <b>dog</b> too, ' +
-                pct(pd) +
-                ' sure. It memorised its one sentence. To learn that animals differ, it needs a library.',
-      );
+      if (hist.length > 1) ch.dot(hist.length - 2, hist[hist.length - 2], 3).classList.add('depth-full');
+      const previousLoss = hist.at(-2);
+      const delta = previousLoss === undefined ? 0 : L - previousLoss;
+      const compactDelta = Math.abs(delta) < 0.001 ? delta.toExponential(2) : delta.toPrecision(3);
+      labelDepth(st.children[0].firstElementChild!, [
+        String(tr.steps),
+        `Step ${tr.steps}/40`,
+        previousLoss === undefined ? 'Step 0' : compactDelta,
+      ]);
+      const stepLabel = tr.steps === 1 ? 'nudge' : 'nudges';
+      labelDepth(st.children[0].lastElementChild!, [stepLabel, stepLabel, hist.length > 1 ? 'loss change' : stepLabel]);
+      once.disabled = ten.disabled = tr.steps >= 40;
+      f.say({
+        idea:
+          tr.steps === 0 ? 'Nudge the model using the cat sentence.' : 'Training on the cat sentence can affect the dog prediction too.',
+        closer: `After ${tr.steps} nudges, loss ≈ ${L.toFixed(2)} nats per token. Cat → mat: ${pct(pc)}. Dog → mat: ${pct(pd)}.`,
+        full:
+          hist.length > 1
+            ? `Change ≈ ${L.toPrecision(6)} − ${hist[hist.length - 2].toPrecision(6)} ≈ ${compactDelta} nats per token.`
+            : `Initial mean loss ≈ ${L.toFixed(3)} nats per token.`,
+      });
     };
 
-    /** A "+3%" that rises from the bar that just grew. */
+    /** A "+3 points" that rises from the bar that just grew. */
     const gained = (d: number): void => {
       rise?.stop();
       chip.remove();
       if (Math.round(d * 100) < 1) return;
-      chip.textContent = '+' + pct(d);
+      chip.textContent = '+' + Math.round(100 * d) + ' points';
       bx.appendChild(chip);
       rise = UI.tween(
         host,
@@ -230,33 +236,26 @@ export default defineVisuals({
     };
 
     const step = (n: number): void => {
-      const before = m.next(CTX)[LM.id.mat];
+      before = [m.next(CTX)[LM.id.mat], m.next(['the', 'dog', 'sat', 'on', 'the'])[LM.id.mat]];
       for (let i = 0; i < n && tr.steps < 40; i++) {
-        hist.push(tr.step());
+        tr.step();
+        hist.push(m.loss([sent]));
       }
-      // the last point shows the true loss after the nudge, not the loss measured during it
-      hist[hist.length - 1] = m.loss([sent]);
       draw();
-      gained(m.next(CTX)[LM.id.mat] - before);
+      gained(m.next(CTX)[LM.id.mat] - before[0]);
     };
 
     const reset = (): void => {
+      before = undefined;
       m = new LM.Model(23);
       tr = new LM.Trainer(m, [sent], { batch: 1, lr: 0.01, seed: 3 });
       hist = [m.loss([sent])];
       draw();
     };
 
-    UI.add(f.body, [
-      UI.toks(CTX, { blank: 'mat' }),
-      h(
-        'div.row.mt',
-        UI.btn('Nudge once', () => step(1), 'go'),
-        UI.btn('10 times', () => step(10), 'ghost sm'),
-        UI.btn('Start again', reset, 'ghost sm'),
-      ),
-      bx,
-    ]);
+    const once = UI.btn('Nudge once', () => step(1), 'go');
+    const ten = UI.btn('10 times', () => step(10), 'ghost sm');
+    UI.add(f.body, [UI.toks(CTX, { blank: 'mat' }), h('div.row.mt', once, ten, UI.btn('Start again', reset, 'ghost sm')), bx]);
     f.side.appendChild(h('div.stack', st, h('div.pad', ch.el)));
     reset();
   },
@@ -280,7 +279,7 @@ export default defineVisuals({
     const rates: Record<Rate, RateInfo> = {
       tiny: {
         lr: 0.03,
-        say: 'After 12 steps it has barely moved. Training would take forever.',
+        say: 'After 12 steps the loss fell, with room left to reach the minimum.',
       },
       good: {
         lr: 0.3,
@@ -319,8 +318,23 @@ export default defineVisuals({
         ch.dot(x, x * x, 6);
       }
       ch.text(-2, 6, 'start', 'svgm', 'middle');
-      ch.text(0, 16.5, 'loss', 'svgm', 'middle');
-      f.say(rates[cur].say);
+      ch.text(0, 2.4, 'minimum', 'svgm', 'middle');
+      const i = Math.floor(at);
+      const x = xs[i];
+      const previousX = xs[Math.max(0, i - 1)];
+      labelDepth(ch.text(4, 13, '', 'svgm', 'end'), [
+        `${i}/${N} steps`,
+        `loss 4 → ${(x * x).toPrecision(3)}`,
+        `x: ${previousX.toPrecision(3)} → ${x.toPrecision(3)}`,
+      ]);
+      ch.text(-4, 16.5, 'loss', 'svgm', 'start');
+      f.say({
+        idea: at < N ? `At step ${Math.floor(at)} of ${N}.` : rates[cur].say,
+        closer: `Rate ${rates[cur].lr}. Loss at step ${Math.floor(at)} is ≈ ${(xs[Math.floor(at)] ** 2).toFixed(3)}. It started at 4.`,
+        full: i
+          ? `${previousX.toPrecision(3)} − ${rates[cur].lr} × 2 × (${previousX.toPrecision(3)}) ≈ ${x.toPrecision(3)} at step ${i}.`
+          : 'Before step 1, x = −2 and loss = 4.',
+      });
     };
 
     const play = (from: number): void => {
@@ -409,6 +423,8 @@ export default defineVisuals({
       const g = MX.slope(c, ids, y, index);
       ch.clear();
       ch.line(curve);
+      ch.text(-1.95, top - 0.25, 'Loss curve', 'svgm', 'start');
+      ch.text(1.95, top - 0.25, 'Dashed tangent', 'svgm', 'end');
       // the straight line stops at the edges of the plot
       let a = Math.max(-2, d - 0.6);
       let b = Math.min(2, d + 0.6);
@@ -434,18 +450,16 @@ export default defineVisuals({
       const from = drawn;
       glide?.stop();
       glide = UI.tween(host, 300, (t) => plot(from + (d - from) * t));
-      f.say(
-        'Backprop says the slope here is <b>' +
-          signed(g, 3) +
-          '</b>. Measured by wiggling the number: <b>' +
-          signed((hi - lo) / 2e-4, 3) +
-          '</b>. ' +
-          (Math.abs(g) < 0.05
-            ? 'Nearly flat: this number hardly matters for this guess.'
-            : g < 0
-              ? 'Downhill to the right: making this number bigger lowers the loss.'
-              : 'Uphill to the right: making this number smaller lowers the loss.'),
-      );
+      measureDepth(f.side, [
+        'Tangent at the selected offset',
+        `Slope ${signed(g, 3)} · probe ${signed((hi - lo) / 2e-4, 3)}`,
+        `Probe Δ ${(hi - lo).toExponential(3)} ÷ 0.0002`,
+      ]);
+      f.say({
+        idea: g < 0 ? 'Increasing this weight locally lowers the loss.' : 'Decreasing this weight locally lowers the loss.',
+        closer: `Backprop slope ≈ ${signed(g, 3)}. Measured slope ≈ ${signed((hi - lo) / 2e-4, 3)}.`,
+        full: `(Loss above − loss below) ÷ 0.0002 ≈ ${(hi - lo).toExponential(5)} ÷ 0.0002 ≈ ${signed((hi - lo) / 2e-4, 3)}.`,
+      });
     };
 
     const sl = UI.slider({ label: 'Move this number by', min: -2, max: 2, step: 0.05, value: 0, fmt: (v) => signed(v, 2), on: draw });

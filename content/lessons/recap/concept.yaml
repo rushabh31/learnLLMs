@@ -1,0 +1,25 @@
+kind: pipeline
+prediction: Can you guess where the cat lands before the machine shows its choice?
+frames:
+  - label: Start with words
+    tiles:
+      - cat
+      - sat
+      - ___
+    caption: The incoming sentence sets the problem.
+  - label: Follow the clues
+    tiles:
+      - token IDs
+      - vectors
+      - attention
+    caption: Numbers carry the words through the model to the scores.
+  - label: Pick a result
+    tiles:
+      - mat 7
+      - chair 3
+    caption: In a sketch with only two choices, mat has 7 chances and chair has 3 out of 10.
+trace:
+  words: P means chance in a two-choice sketch
+  substitution: "P(mat) = "
+  changed: "7"
+  result: " ÷ (7 + 3) = 0.7"

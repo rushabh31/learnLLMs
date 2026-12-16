@@ -35,6 +35,14 @@ function fail(host: HTMLElement, name: string, err: unknown): void {
  */
 export async function mountVisuals(step: HTMLElement, done: (lessonId: string) => void): Promise<void> {
   const view = step.closest<HTMLElement>('.view');
+  const concept = step.querySelector<HTMLElement>('[data-concept-visual]:empty');
+  if (concept) {
+    try {
+      await import('../visuals/concept');
+    } catch (err) {
+      fail(concept, 'lesson introduction', err);
+    }
+  }
   const hosts = $$('[data-fig]', step).filter((host) => !host.dataset.on && host.offsetParent !== null);
   if (hosts.length) delete step.dataset.ready;
   await Promise.all(

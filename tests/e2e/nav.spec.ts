@@ -45,7 +45,7 @@ test('a figure marked wide gets the whole stage, also on a laptop', async ({ pag
 
 test('after a step change the new step has the focus and its number is announced', async ({ page }) => {
   await open(page, L);
-  await press(page, 'next');
+  await nextStep(page);
   await expect(page.locator(`#${L} .step.on`)).toBeFocused();
   await expect(page.locator(`#${L} .pg-n`)).toHaveText(/^Step 2 of \d+$/);
 });
@@ -227,32 +227,79 @@ test.describe('the three depths', () => {
     for (const s of await left.all()) await expect(s).toHaveAttribute('data-level', '1');
   });
 
-  test('the hint plays on the first visit only', async ({ page }) => {
-    await open(page, id);
-    await expect(page.locator(`#${id} .pg-depth`)).toHaveClass(/fresh/);
+  test('a first visit waits for a choice and keeps a direct link', async ({ page }) => {
+    await page.goto(url(`${id}/2`));
+    const welcome = page.getByRole('dialog', { name: 'How far would you like to go?' });
+    await expect(welcome).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('llm-depth'))).toBeNull();
+    await welcome.getByRole('button', { name: /Closer/ }).click();
+    await expect(welcome).toBeHidden();
+    await expect(page.locator(`#${id} .pg-depth`)).toHaveAccessibleName('Depth: Closer');
+    expect(await screenKey(page)).toBe(`#${id}/2 text`);
     await page.reload();
     await settle(page);
-    await expect(page.locator(`#${id} .pg-depth`)).not.toHaveClass(/fresh/);
+    await expect(welcome).toBeHidden();
   });
 
-  test('at In full the marks of the longest pages are one row on a narrow phone, also beside “Next: …” on the last step', async ({
-    page,
-  }) => {
-    for (const width of [390, 466]) {
-      await page.setViewportSize({ width, height: 664 });
-      for (const p of [L, ...course.papers.slice(0, 1).map((x) => x.id)]) {
-        await open(page, p);
-        await choose(page, 3);
-        for (const n of [2, await page.locator(`#${p} .step`).count()]) {
-          await open(page, `${p}/${n}`);
-          const res = await page.locator(`#${p} .pg-pos`).evaluate((pos) => ({
-            rows: new Set([...pos.children].map((i) => (i as HTMLElement).offsetTop)).size,
-            over: pos.scrollWidth - pos.clientWidth,
-          }));
-          expect(res, `${p}, step ${n}, ${width}px wide`).toEqual({ rows: 1, over: 0 });
-        }
-      }
+  test('Escape starts at Idea', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#depth-welcome')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#depth-welcome')).toBeHidden();
+    await expect(page.locator('#home .pg-depth')).toHaveAccessibleName('Depth: Idea');
+    await expect(page.locator('#home .step.on')).toBeFocused();
+    expect(await page.evaluate(() => localStorage.getItem('llm-depth'))).toBe('1');
+  });
+
+  test('the choice follows navigation when persistent storage is blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('Storage is blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto('/');
+    await page
+      .locator('#depth-welcome')
+      .getByRole('button', { name: /Closer/ })
+      .click();
+    await page.goto(url(id));
+    await settle(page);
+    await expect(page.locator('#depth-welcome')).toBeHidden();
+    await expect(page.locator('.pg-depth')).toHaveAccessibleName('Depth: Closer');
+  });
+
+  test('the start page keeps the edited sentence when depth changes', async ({ page }) => {
+    await open(page, 'home');
+    await page.locator('.demo').getByRole('button', { name: 'Change the word cat' }).click();
+    const input = page.locator('.demo').getByRole('button', { name: 'Change the word dog' });
+    const guess = await page.locator('.demo-summary strong').textContent();
+    await expect(input).toBeFocused();
+    await choose(page, 2);
+    await expect(input).toBeVisible();
+    await expect(page.locator('.demo .bar-row')).toHaveCount(2);
+    await expect(page.locator('.demo-summary strong')).toHaveText(guess!);
+    await choose(page, 3);
+    await expect(page.locator('.demo-calc')).toBeVisible();
+    await expect(input).toBeVisible();
+    await expect(page.locator('.demo-summary strong')).toHaveText(guess!);
+    if (course.papersPage) {
+      await open(page, 'papers');
+      await expect(page.locator('#papers .pg-depth')).toHaveAccessibleName('Depth: In full');
     }
+  });
+
+  test('at In full the compact counter fits next to Continue on a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await open(page, L);
+    await choose(page, 3);
+    await open(page, `${L}/2`);
+    const counter = page.locator(`#${L} .pg-count`);
+    await expect(counter).toBeVisible();
+    await expect(counter).toHaveText(/^2\/\d+$/);
+    const [count, next] = await Promise.all([counter.boundingBox(), page.locator(`#${L} .pg-next`).boundingBox()]);
+    expect(count!.x + count!.width).toBeLessThanOrEqual(next!.x);
   });
 });
 
@@ -432,6 +479,7 @@ test.describe('the top bar and the papers', () => {
 });
 
 test('a step number past the end shows the last step', async ({ page }) => {
+  await open(page, L);
   await page.goto(url(`${L}/999`));
   await settle(page);
   await expect(page.locator(`#${L} .step.on`)).toHaveAttribute('data-kind', 'check');
@@ -444,8 +492,13 @@ test('the keyboard moves between screens', async ({ page }) => {
     await expect.poll(() => screenKey(page)).toBe(to);
     await settle(page);
   };
+  const twoFaces = await page
+    .locator(`#${L} .step.on`)
+    .evaluate((step) => getComputedStyle(step).getPropertyValue('--faces').trim() === '2');
+  if (twoFaces) await moves('ArrowRight', `#${L}/1 fig`);
   await moves('ArrowRight', `#${L}/2 text`);
   await moves('ArrowLeft', `#${L}/1 text`);
+  if (twoFaces) await moves('PageDown', `#${L}/1 fig`);
   await moves('PageDown', `#${L}/2 text`);
   await moves('PageUp', `#${L}/1 text`);
 
@@ -531,6 +584,14 @@ test.describe('swipe', () => {
 
   test('left is Continue, right is Back, up and down are neither', async ({ page }) => {
     await open(page, L);
+    const twoFaces = await page
+      .locator(`#${L} .step.on`)
+      .evaluate((step) => getComputedStyle(step).getPropertyValue('--faces').trim() === '2');
+    if (twoFaces) {
+      await swipe(page, -200, 10);
+      await expect.poll(() => screenKey(page)).toBe(`#${L}/1 fig`);
+      await settle(page);
+    }
     await swipe(page, -200, 10);
     await expect.poll(() => screenKey(page)).toBe(`#${L}/2 text`);
     await settle(page);

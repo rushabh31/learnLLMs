@@ -9,6 +9,7 @@ import './figures.css';
 import {
   CAT,
   COPIES,
+  ODD,
   FILTERS,
   LINES,
   NOT_LANGUAGE,
@@ -39,43 +40,46 @@ export default defineVisuals({
     const barBox = h('div');
     const bars = UI.bars(barBox, { lw: '4.2em' });
     const note = h('div.note', 'Not trained yet');
-    const size = h('span.size');
     const line = h('i');
 
-    const sayOf = (p: number[] | undefined): string => {
+    const stack = h('div.copy-stack');
+    const benchmark = library('asIs').length;
+    const writeReading = (p: number[] | undefined): void => {
       const sents = library(which);
-      if (!p)
-        return which === 'copied'
-          ? `${b(sents.length)} sentences. ${b(COPIES)} of them are one sentence, copied. Guess what the model will say, then train it.`
-          : which === 'asIs'
-            ? `The library as it was written, ${b(sents.length)} sentences. Train a model on it.`
-            : which === 'copiesOut'
-              ? `The ${COPIES} copies are taken out again, and nothing else is touched. Train on what is left.`
-              : `Now every sentence is kept once, so only ${b(sents.length)} are left. What will mat get? Guess, then train.`;
-      const of = (w: string): string => b(pct(p[LM.id[w]]));
-      const top = LM.top(p, 5);
-      switch (which) {
-        case 'copied':
-          return `Roof, at ${of('roof')}. Mat, the honest favourite, has ${of('mat')}. One copied page outvoted every cat story in the library.`;
-        case 'asIs':
-          return `The library as written. Mat ${of('mat')}, sofa ${of('sofa')}. The course’s own recipe, run again from scratch.`;
-        case 'copiesOut':
-          return `The ${COPIES} copies are out and nothing else was touched. Mat is back at ${of('mat')}.`;
-        default:
-          return `The cat’s five places, ${top.map((t) => t.w).join(', ')}, all get close to ${b(pct(top[0].p))}. The repeats were how the model knew that cats prefer mats.`;
-      }
+      const copies = sents.filter((line) => line.includes('roof')).length;
+      const mat = p ? pct(p[LM.id.mat]) : null;
+      const roof = p ? pct(p[LM.id.roof]) : null;
+      const result = mat === null ? 'Train to measure the next-token chances.' : 'Mat ' + mat + ', roof ' + roof + '.';
+      const duplicates = sents.filter((line) => line === ODD).length;
+      const paper = h('span.copy-paper', { 'data-copies': Math.min(3, duplicates) }, '“the cat sat on the roof” × ' + duplicates);
+      set(
+        stack,
+        paper,
+        h('span', sents.length + ' sentences'),
+        h('span.depth-closer', 'Start ' + benchmark),
+        h('span.depth-full', 'Roof mentions ' + pct(copies / sents.length) + (p ? ' · predicted ' + roof : '')),
+      );
+      UI.trace(paper);
+      f.say({
+        idea: result,
+        closer: copies + ' of ' + sents.length + ' mention roof.' + (p ? ' ' + result : ''),
+        full: copies + '/' + sents.length + ' ≈ ' + pct(copies / sents.length) + ' mention roof.' + (p ? ' ' + result : ''),
+      });
     };
 
     const draw = (): void => {
       const p = done.get(which);
       note.hidden = !!p;
       barBox.hidden = !p;
-      if (p) bars.set(UI.topItems(p, 5, LM.top(p, 1)[0].w));
-      size.textContent = library(which).length + ' sentences';
+      if (p)
+        bars.set([
+          { t: 'mat', p: p[LM.id.mat] },
+          { t: 'roof', p: p[LM.id.roof] },
+        ]);
       line.style.width = p ? '100%' : '0%';
       go.disabled = !!p;
       go.textContent = p ? 'Trained' : 'Train on it';
-      f.say(sayOf(p));
+      writeReading(p);
     };
 
     const stop = (): void => {
@@ -126,7 +130,8 @@ export default defineVisuals({
           },
           { wrap: true, label: 'Library' },
         ),
-        h('div.row', go, size),
+        stack,
+        h('div.row', go),
         h('div.prog', { 'aria-hidden': 'true' }, line),
       ),
     ]);
@@ -140,48 +145,48 @@ export default defineVisuals({
     const choices: Record<number, readonly string[]> = { 1: ['cat', 'kitten', 'dog'], 2: ['sat', 'slept'], 5: ['mat', 'rug', 'sofa'] };
     const A = PAIR[0];
     const B = A.split(' ');
-    const row = h('div');
-    const cols = h('div.runs');
-    const sum = h('div.sum');
+    const row = UI.toks(B, {
+      swap: [1, 2, 5],
+      can: (i) => i in choices,
+      on: (i) => {
+        const c = choices[i];
+        B[i] = c[(c.indexOf(B[i]) + 1) % c.length];
+        draw();
+      },
+    });
+    const cols = h('div.match-runs');
+    const sum = h('div.sum.depth-full');
+    const aRuns = runsOf(A);
 
     const draw = (): void => {
       const text = B.join(' ');
       const o = overlap(A, text);
+      const bRuns = runsOf(text);
+      row.querySelectorAll('.tok').forEach((tile, i) => {
+        const word = tile.querySelector('.w');
+        if (word && word.textContent !== B[i]) {
+          word.textContent = B[i];
+          tile.setAttribute('aria-label', 'Change the word ' + B[i]);
+          UI.trace(tile);
+        }
+      });
       set(
-        row,
-        UI.toks(B, {
-          swap: [1, 2, 5],
-          can: (i) => i in choices,
-          on: (i) => {
-            const c = choices[i];
-            B[i] = c[(c.indexOf(B[i]) + 1) % c.length];
-            draw();
-          },
-        }),
+        cols,
+        aRuns.map((r, i) =>
+          h(
+            'div.match-run',
+            h('span', r),
+            h('b.depth-closer', { 'aria-label': r === bRuns[i] ? 'shared' : 'changed' }, r === bRuns[i] ? '—' : '×'),
+            h('span', { cls: r === bRuns[i] ? '' : 'changed' }, bRuns[i]),
+          ),
+        ),
       );
-      const col = (name: string, mine: string, other: string): HTMLElement => {
-        const theirs = runsOf(other);
-        return h(
-          'div',
-          h('b', name),
-          runsOf(mine).map((r) => {
-            const same = theirs.includes(r);
-            return h('span' + (same ? '.same' : ''), r, h('i', { 'aria-label': same ? 'shared' : 'not shared' }, same ? '✓' : ''));
-          }),
-        );
-      };
-      set(cols, col('A', A, text), col('B', text, A));
-      sum.innerHTML = `${b(o.shared)} shared of ${b(o.all)} runs. Overlap ${b(pct(o.value))}`;
-      const changed = A.split(' ').filter((w, i) => w !== B[i]).length;
-      f.say(
-        changed === 0
-          ? `Every run is shared. Overlap ${b('100%')}: an exact copy.`
-          : changed === 1
-            ? `One word changed, and ${b(2)} of the 6 runs changed with it. On a whole page one word hardly moves the overlap, so a cleaner can say: above ${b('70%')}, it is the same page.`
-            : changed === 2
-              ? `Two words changed. Overlap ${b(pct(o.value))}. Still the same shape, but much less of the same text.`
-              : `Overlap ${b(pct(o.value))}. These are different sentences that share only their glue.`,
-      );
+      sum.innerHTML = `A and B share ${b(o.shared)} of ${b(o.all)} distinct runs`;
+      f.say({
+        idea: o.shared === o.all ? 'Every two-token run matches.' : 'Changing one token can break the runs on either side.',
+        closer: o.shared + ' shared runs. ' + o.all + ' distinct runs across both sentences.',
+        full: 'Overlap = ' + o.shared + ' ÷ ' + o.all + ' ≈ ' + pct(o.value) + '.',
+      });
     };
 
     UI.add(f.body, [h('div.stack', h('div.a', h('b', 'A'), ' ' + A), row)]);
@@ -194,12 +199,15 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Switch the filters on, one at a time', tag: 'real', cols: '2fr 3fr' });
     const on = new Set<Filter>();
     const why: Record<Filter, string> = { short: 'short', language: 'junk', copy: 'copy', exam: 'exam' };
+    const tally = h('div.keep-tally');
     const rows = LINES.map((line) => h('li', h('span.t', line), h('span.v', lossOf(line).toFixed(1)), h('span.why')));
 
     const draw = (last: Filter | null): void => {
       const out = sift(on);
       out.forEach((by, i) => {
+        if (rows[i].classList.contains('out') !== !!by) UI.trace(rows[i]);
         rows[i].classList.toggle('out', !!by);
+        rows[i].lastElementChild!.classList.add('depth-closer');
         rows[i].lastElementChild!.textContent = by ? why[by] : '';
       });
       const kept = out.filter((x) => !x).length;
@@ -210,15 +218,22 @@ export default defineVisuals({
         copy: `The mat sentence is in twice. The first one stays and the second one goes.`,
         exam: `The parrot line is a question this model will be tested on later. Left in, the model could pass by remembering the answer.`,
       };
-      f.say(
-        on.size === FILTERS.length
-          ? `${b(kept)} of ${LINES.length} lines are left. Four cheap rules, and no person read anything.`
-          : last && on.has(last)
-            ? `${said[last]} Kept: ${b(kept)} of ${LINES.length}.`
-            : on.size
-              ? `Kept: ${b(kept)} of ${LINES.length}.`
-              : `Eight scraped lines. The number beside each is our model’s loss on it: how badly it would have guessed those words.`,
+      set(
+        tally,
+        kept + ' of ' + LINES.length + ' lines kept',
+        h(
+          'small.depth-full',
+          FILTERS.map(([key]) => [why[key], out.filter((value) => value === key).length] as const)
+            .filter(([, n]) => n)
+            .map(([label, n]) => label + ' ' + n)
+            .join(' · ') || '0 removals',
+        ),
       );
+      f.say({
+        idea: last && on.has(last) ? said[last] : kept + ' lines are kept.',
+        closer: kept + ' kept, ' + (LINES.length - kept) + ' removed. Each stamped line shows its first matched rule.',
+        full: LINES.length + ' − ' + (LINES.length - kept) + ' = ' + kept + ' kept. Overlapping rules remove each line once.',
+      });
     };
 
     const toggles = FILTERS.map(([id, label]) => {
@@ -239,7 +254,7 @@ export default defineVisuals({
       return el;
     });
 
-    UI.add(f.body, [h('div.filters', { role: 'group', 'aria-label': 'Filters' }, toggles)]);
+    UI.add(f.body, [h('div.filters', { role: 'group', 'aria-label': 'Filters' }, toggles), tally]);
     UI.add(f.side, [h('ul.lines', rows)]);
     draw(null);
   },
@@ -251,7 +266,11 @@ export default defineVisuals({
     let seed = 1;
     const J = overlap(PAIR[0], PAIR[1]).value;
     const barBox = h('div');
-    const bars = UI.bars(barBox, { lw: '5.2em' });
+    const pin = h('i.hash-true.depth-closer', { style: { left: pct(J) } });
+    const mark = h('i.hash-estimate');
+    barBox.append(h('div.hash-ruler', pin, mark));
+    const reading = h('p.note.hash-legend');
+    barBox.append(reading);
     const squares = h('div.sq-row', { role: 'img' });
 
     const draw = (): void => {
@@ -260,18 +279,31 @@ export default defineVisuals({
       const fb = fingerprint(PAIR[1], k, seed);
       const e = estimate(fa, fb);
       const n = Math.round(e * k);
-      bars.set([
-        { t: 'true', p: J },
-        { t: 'estimate', p: e, cls: 'hot' },
-      ]);
+      mark.style.left = 100 * e + '%';
+      set(
+        reading,
+        'Estimate ' + pct(e),
+        h('span.depth-closer', ' · exact ' + pct(J)),
+        h('span.depth-full', ' · ' + n + '/' + k + ' matched'),
+      );
       set(
         squares,
         fa.map((v, i) => h('i' + (v === fb[i] ? '.on' : ''))),
       );
       squares.setAttribute('aria-label', `${n} of ${k} places agree`);
-      f.say(
-        `True overlap ${b(pct(J))}. With ${b(k)} numbers each, the two fingerprints agree in ${b(n)} of ${b(k)} places: an estimate of ${b(pct(e))}.`,
-      );
+      f.say({
+        idea: 'Matches between fingerprints estimate overlap. Compare with the dashed exact mark.',
+        closer: n + ' of ' + k + ' positions match. A new draw may land farther away.',
+        full:
+          n +
+          ' ÷ ' +
+          k +
+          ' ≈ ' +
+          pct(e) +
+          '. Expected SE: √(J(1 − J) ÷ k) ≈ ' +
+          (100 * Math.sqrt((J * (1 - J)) / k)).toFixed(1) +
+          ' points.',
+      });
     };
 
     const sl = UI.slider({

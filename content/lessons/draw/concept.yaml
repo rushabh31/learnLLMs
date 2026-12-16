@@ -1,0 +1,22 @@
+kind: lookup
+prediction: "Which template will the clean guess lean toward?"
+frames:
+  - label: Start with noise
+    tiles:
+      - "random square"
+    caption: "Use the same square to check both possible templates."
+  - label: Compare the fits
+    tiles:
+      - "cat d = 2"
+      - "boat d = 3"
+    caption: "In this example the cat leaves the smaller leftover."
+  - label: Blend the templates
+    tiles:
+      - "cat 73%"
+      - "boat 27%"
+    caption: "With equal priors, the lower distance gives the cat more weight."
+trace:
+  words: "g means the gap between the two distances"
+  substitution: "g = "
+  changed: "3"
+  result: " − 2 = 1"

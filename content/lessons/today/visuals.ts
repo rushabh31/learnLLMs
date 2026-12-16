@@ -2,7 +2,8 @@
  * Visuals for the lesson "today": how the toy model compares with the models people use now.
  * The copy and the published figures live in the tables at the top of this file.
  */
-import { UI, h, s, set, type Loop } from '@/ui';
+import { UI, h, s, set } from '@/ui';
+import './figures.css';
 import { defineVisuals } from '@/visuals/define';
 
 /* ---------- recipe: the whole journey, stage by stage ---------- */
@@ -83,7 +84,6 @@ interface CompareRow {
 
 const VERSUS = {
   theirName: 'Llama 3.1 405B',
-  say: 'Same idea, different size: about <b>111 million times</b> more numbers, not a different kind of machine. Nothing on the right is new to you.',
 };
 
 const COMPARE: CompareRow[] = [
@@ -93,7 +93,7 @@ const COMPARE: CompareRow[] = [
   { label: 'Numbers per vector', ours: '16', theirs: '16,384' },
   { label: 'Reads at once', ours: '8 tokens', theirs: '128,000 tokens' },
   { label: 'Training text', ours: '2,287 tokens', theirs: '15 trillion+' },
-  { label: 'Training took', ours: 'seconds, on your device', theirs: '16,000+ GPUs' },
+  { label: 'Training hardware', ours: 'Your device', theirs: 'Up to 16K GPUs' },
 ];
 
 /* ---------- window: how the work grows with the length of the text ---------- */
@@ -168,69 +168,113 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Tap each stage of the recipe', tag: 'The whole journey', cols: '1.45fr 1fr' });
     /** index of the open stage */
     let k = 2;
-    const tl = h('div.tl');
-    const dot = h('i.tl-dot', { 'aria-hidden': 'true' });
-    let travel: Loop | null = null;
-    /** how far down the list stage i's dot sits */
-    const dotAt = (i: number): number => (tl.children[i] as HTMLElement).offsetTop;
-
+    const witness = h('div.pad.recipe-witness');
+    const moves = [
+      ['Raw text', 'Token IDs'],
+      ['Architecture', 'Initial weights'],
+      ['Token examples', 'Pretrained weights'],
+      ['Chat turns', 'Chat-tuned weights'],
+      ['Ranked replies', 'Preference-tuned weights'],
+      ['Attempts and rewards', 'Updated policy'],
+      ['Pixels and requests', 'Vectors and tool results'],
+    ];
     const draw = (): void => {
-      set(
-        tl,
-        RECIPE.map((r, i) =>
-          h(
-            'button' + (i === k ? '.on' : ''),
-            {
-              type: 'button',
-              'aria-pressed': i === k ? 'true' : 'false',
-              onclick: () => {
-                const from = dot.isConnected ? dot.offsetTop - 15 : dotAt(k);
-                k = i;
-                draw();
-                // the yellow dot travels down (or up) the line to the tapped stage
-                travel?.stop();
-                tl.appendChild(dot);
-                const to = dotAt(k);
-                travel = UI.tween(
-                  host,
-                  400,
-                  (t) => {
-                    dot.style.top = from + (to - from) * t + 15 + 'px';
-                  },
-                  () => dot.remove(),
-                );
-              },
-            },
-            h('span.tn', i + 1),
-            h('b', r.title),
-            i === k ? h('small', r.what) : null,
-          ),
-        ),
+      const r = RECIPE[k];
+      const [input, output] = moves[k];
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(k === i)));
+      set(witness, h('b', r.title), h('div.stage-example', h('span', input), '→', h('span', output)), h('p', r.what));
+      UI.trace(witness);
+      const root = document.documentElement.dataset.root ?? '../../';
+      const link = ' <a href="' + root + 'lessons/' + r.lesson + '/">Lesson ' + r.lessonNo + '</a>';
+      witness.append(
+        h('p.note.depth-closer', { html: link }),
+        h('p.note.depth-full', k === 0 ? 'Training input' : k === 6 ? 'Runtime context' : 'Model weights'),
       );
-      f.say(RECIPE[k].you + ' <a href="#' + RECIPE[k].lesson + '">Revisit lesson ' + RECIPE[k].lessonNo + '</a>');
+      f.say({
+        idea: r.you,
+        closer: input + ' → ' + output + '.',
+        full:
+          k === 0
+            ? 'Prepares inputs for training.'
+            : k === 1
+              ? 'Initialises weights.'
+              : k === 6
+                ? 'At use time, this updates the context.'
+                : 'Training changes weights.',
+      });
     };
-
-    UI.add(f.body, [tl]);
+    const buttons = RECIPE.map((r, i) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          onclick: () => {
+            k = i;
+            draw();
+          },
+        },
+        r.title,
+      ),
+    );
+    f.body.append(h('div.recipe-stops', buttons));
+    f.side.append(witness);
     draw();
   },
 
   versus: (host) => {
     const f = UI.fig(host, { do: 'The same parts, at two sizes', tag: 'Published sizes', cols: '2.2fr 1fr' });
-    const t = h(
-      'table.cmp',
-      h('thead', h('tr', h('th', ''), h('th', 'Ours'), h('th', VERSUS.theirName))),
-      h(
-        'tbody',
-        COMPARE.map((r) => h('tr', h('td', r.label), h('td.me', r.ours), h('td', r.theirs))),
-      ),
-    );
-    f.body.appendChild(t);
-    f.say(VERSUS.say);
+    const pairs = [
+      [3643, 405e9],
+      [43, 128000],
+      [1, 126],
+      [16, 16384],
+      [8, 128000],
+      [2287, 15e12],
+    ];
+    const witness = h('div.pad.versus-witness');
+    const track = h('div.versus-track.depth-closer', h('i'), h('i'));
+    const caption = h('b');
+    const metric = h('span.note.depth-full');
+    witness.append(caption, track, metric);
+    const rows = COMPARE.map((r, i) => {
+      const b = h('button', { type: 'button', onclick: () => draw(i) }, r.label);
+      return h('tr', h('td', b), h('td.me', r.ours), h('td', r.theirs));
+    });
+    const draw = (i: number): void => {
+      const r = COMPARE[i];
+      const pair = pairs[i];
+      rows.forEach((row, j) => (row.querySelector('button') as HTMLButtonElement).setAttribute('aria-pressed', String(i === j)));
+      if (pair) witness.insertBefore(track, metric);
+      else track.remove();
+      caption.textContent = r.label;
+      metric.textContent = pair ? '≈' + UI.big(pair[1] / pair[0]) + '× ours' : 'Up to 16K GPUs';
+      if (pair) {
+        const [a, b] = pair;
+        [...track.children].forEach((el, j) => ((el as HTMLElement).style.left = 5 + (90 * Math.log10(pair[j])) / 14 + '%'));
+        f.say({
+          idea: r.label + ' grew in Llama 3.1 405B.',
+          closer: UI.big(b / a) + '× on a shared log ruler.',
+          full: r.theirs + ' ÷ ' + r.ours + ' ≈ ' + UI.big(b / a) + '×.',
+        });
+      } else {
+        f.say({
+          idea: 'Our model runs on your device.',
+          closer: r.ours + ' compared with ' + r.theirs + '.',
+          full: 'Llama training used up to 16K H100 GPUs.',
+        });
+      }
+      if (pair) UI.trace(track);
+    };
+    f.body.append(h('table.cmp', h('thead', h('tr', h('th', ''), h('th', 'Ours'), h('th', VERSUS.theirName))), h('tbody', rows)));
+    f.side.append(witness);
+    draw(0);
   },
 
   window: (host) => {
     const f = UI.fig(host, { do: 'Slide: how much text is the model reading?', tag: 'Real maths', say: 'right' });
-    let filling: Loop | null = null;
+    const group = h('p.window-group.depth-closer');
+    const bracket = s('path', { class: 'depth-closer window-bracket', d: 'M110 132v4h118v-4' });
+    const totalPairs = s('text', { class: 'svgm depth-full', x: 337, y: 120, 'text-anchor': 'end' });
     const W = 340;
     const H = 150;
     const svg = s('svg', {
@@ -252,7 +296,7 @@ export default defineVisuals({
             width: 13,
             height: 13,
             rx: 3,
-            fill: 'var(--mark)',
+            fill: r === 7 ? 'var(--mark)' : 'var(--fill)',
             stroke: 'var(--ink)',
             'stroke-width': 1,
           }),
@@ -262,6 +306,8 @@ export default defineVisuals({
     set(
       svg,
       tri,
+      bracket,
+      totalPairs,
       s('text', { class: 'svgm', x: 106, y: 76, 'text-anchor': 'end' }, 'each token ↓'),
       s('text', { class: 'svgm', x: 110, y: 146 }, 'looks back at these →'),
     );
@@ -273,19 +319,17 @@ export default defineVisuals({
         st,
         h('div', h('b', n < 1e6 ? UI.num(n) : '1 million'), h('span', 'tokens: ' + WINDOW_STOPS[i].label)),
         h('div', h('b', looks < 1e6 ? UI.num(looks) : UI.big(looks)), h('span', 'look-backs per attention head')),
-        h('div', h('b', i ? UI.big(looks / 36) + '×' : '1×'), h('span', 'the work of our 8 tokens')),
+        h('div', h('b', i ? UI.big(looks / 36) + '×' : '1×'), h('span', 'the pairs at 8 tokens')),
       );
-      f.say(
-        i === 0
-          ? 'Our 8 tokens: the last one looks back at 8, the one before at 7, and so on. That is the triangle: 36 look-backs in all.'
-          : 'The triangle keeps its shape as it grows. <b>Twice the text is about four times the work</b>, in every head of every block. ' +
-              'So long chats are slower and cost more, and every model has a reading limit.',
-      );
-      // the triangle fills in again, cell by cell
-      filling?.stop();
-      filling = UI.tween(host, 300, (t) =>
-        tri.forEach((c, j) => c.setAttribute('fill', j < t * tri.length ? 'var(--mark)' : 'var(--card)')),
-      );
+      totalPairs.textContent = UI.big(looks) + ' pairs';
+      group.textContent = i ? 'Grouped view of ' + UI.num(n) + ' positions' : 'Last row: 7 earlier positions + itself';
+      svg.setAttribute('aria-label', group.textContent);
+      UI.trace(svg);
+      f.say({
+        idea: 'The last position attends to ' + UI.num(n) + ' positions including itself.',
+        closer: UI.big(looks) + ' allowed pairs per head across all positions.',
+        full: UI.num(n) + ' × ' + UI.num(n + 1) + ' ÷ 2 = ' + UI.num(looks) + ' pairs. Eight positions give 36.',
+      });
     };
 
     const sl = UI.slider({
@@ -298,7 +342,7 @@ export default defineVisuals({
       on: (v) => draw(Math.round(v)),
     });
     UI.add(f.body, [sl.el, st]);
-    f.side.appendChild(h('div.pad', svg));
+    f.side.appendChild(h('div.pad', svg, group));
     draw(0);
   },
 
@@ -306,32 +350,44 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Follow one tool call, step by step', tag: 'sketch', cols: '2fr 1fr' });
     /** index of the step being shown */
     let k = 0;
-    /** how many steps were on screen last time, so only a newly added one slides in */
-    let had = 1;
+
     const flow = h('div.flow');
     const pips = h('div.pips');
 
     const draw = (): void => {
+      const step = TOOL_STEPS[k];
+      const modelLane = k === 1 || k === 3 || k === 4;
+      const payload = h('p.mono', step.text);
+      const artifact = h(
+        'div.tool-packet',
+        h('b', step.title),
+        payload,
+        h('small.depth-full', ['User input', 'Generated call', 'External output', 'Inserted context', 'Generated reply'][k]),
+      );
+      if (k > 0 && k < 4) artifact.append(h('small.depth-closer', k === 1 ? '→ Calculator' : '← Tool result'));
       set(
         flow,
-        TOOL_STEPS.slice(0, k + 1).map((st, i) => [
-          i ? h('div.jn') : null,
-          h(
-            'div.st' + (i === k ? '.on' : '') + (i === k && k >= had ? '.in' : ''),
-            { style: { '--from': st.from * 16 + 'px' } },
-            h('span.n', i + 1),
-            h('span', h('b', st.title), h('small.mono', { style: { 'word-break': 'break-word' } }, st.text)),
-          ),
-        ]),
+        h('div.tool-lane', h('b', 'Conversation'), modelLane || k === 0 ? artifact : null),
+        h('div.tool-lane', h('b', 'Calculator'), k === 2 ? artifact : null),
       );
+      UI.trace(payload);
       set(
         pips,
         TOOL_STEPS.map((_, i) => h('i' + (i === k ? '.on' : ''))),
       );
-      had = k + 1;
       back.disabled = k === 0;
       next.textContent = k === TOOL_STEPS.length - 1 ? 'Start over' : 'Next step';
-      f.say(TOOL_STEPS[k].say);
+      f.say({
+        idea: step.title + '.',
+        closer: [
+          'You provide 3,643 and 111.',
+          'The request carries 3643 × 111.',
+          'The calculator returns 404373.',
+          'The number 404373 becomes input context.',
+          'The response gives 404,373.',
+        ][k],
+        full: step.say,
+      });
     };
 
     const back = UI.btn(

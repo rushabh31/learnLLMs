@@ -128,3 +128,115 @@
   border: 1.5px solid var(--deep);
   background: var(--fill);
 }
+.copy-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+  background: var(--card);
+  border-radius: 8px;
+}
+.match-runs {
+  display: grid;
+  gap: 3px;
+}
+.match-run {
+  display: grid;
+  grid-template-columns: 1fr 20px 1fr;
+  gap: 4px;
+  align-items: center;
+  font: 500 12px var(--mono);
+  text-align: center;
+}
+.match-run span {
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  padding: 3px;
+  overflow-wrap: anywhere;
+}
+.match-run .changed {
+  border-style: dashed;
+}
+.keep-tally {
+  font: 600 13px var(--mono);
+  margin-top: 8px;
+}
+.hash-ruler {
+  position: relative;
+  border-bottom: 2px solid var(--line2);
+  margin: 8px 6px;
+  height: 12px;
+}
+.hash-ruler i {
+  position: absolute;
+}
+.hash-true {
+  border-left: 2px dashed var(--ink);
+  height: 15px;
+  top: -2px;
+}
+.hash-estimate {
+  border-radius: 50%;
+  background: var(--mark);
+  border: 1px solid var(--ink);
+  width: 9px;
+  height: 9px;
+  bottom: -5px;
+  transition: left 300ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hash-estimate {
+    transition: none;
+  }
+}
+.hash-ruler {
+  height: 16px;
+  padding-bottom: 5px;
+  margin-bottom: 10px;
+}
+.hash-estimate {
+  bottom: 0;
+}
+
+.copy-stack {
+  gap: 2px 7px;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+.copy-paper {
+  display: block;
+  flex-basis: 100%;
+  width: fit-content;
+  border-bottom: 1px solid var(--line2);
+}
+.copy-paper[data-copies='3'] {
+  box-shadow:
+    2px 2px 0 var(--lav),
+    4px 4px 0 var(--fill);
+  margin: 0 4px 4px 0;
+}
+:root[data-depth='1'] .match-run .changed {
+  border-color: var(--line2);
+  border-style: solid;
+}
+.keep-tally small {
+  display: block;
+  font-size: 11px;
+}
+.hash-legend {
+  text-align: center;
+}
+.match-run {
+  grid-template-areas: 'first join second';
+}
+.match-run span:last-child {
+  grid-area: second;
+}
+.copy-stack {
+  padding: 3px 6px;
+  line-height: 1.16;
+}
+[data-fig='clean-copies'] .stack {
+  gap: 3px;
+}

@@ -1,0 +1,34 @@
+kind: rank
+prediction: What sounds like a reply when someone asks where the cat sat?
+frames:
+  - label: Plain continuation
+    tiles:
+      - and
+      - Mat
+    values:
+      - 75
+      - 25
+    caption: The base model can keep writing the prompt.
+    unit: percent
+  - label: Show chat turns
+    tiles:
+      - User
+      - Assistant
+    values:
+      - 0
+      - 0
+    caption: Two role markers separate the request from the reply.
+  - label: Answer the user
+    tiles:
+      - Mat
+      - and
+    values:
+      - 85
+      - 15
+    caption: After chat practice, the reply is the stronger guess in this sketch.
+    unit: percent
+trace:
+  words: ΔP means change in reply chance
+  substitution: "ΔP = "
+  changed: 85%
+  result: " − 25% = 60 percentage points"

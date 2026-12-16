@@ -1,0 +1,142 @@
+.recipe-stops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.recipe-stops button,
+.cmp td button {
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  min-height: 32px;
+  font-size: 13px;
+  padding-inline: 5px;
+}
+.recipe-stops button[aria-pressed='true'],
+.cmp td button[aria-pressed='true'] {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+.stage-example,
+.tool-lane {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-block: 6px;
+}
+.stage-example span,
+.tool-packet {
+  background: var(--lav);
+  border-radius: 6px;
+  padding: 4px 7px;
+  overflow-wrap: anywhere;
+}
+.versus-track {
+  position: relative;
+  height: 12px;
+  border-bottom: 1px dashed var(--deep);
+}
+.versus-track i {
+  position: absolute;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fill);
+  transition: left 320ms var(--ease);
+}
+.versus-track i:last-child {
+  background: var(--deep);
+}
+.window-group {
+  font: 500 12px var(--mono);
+  text-align: center;
+}
+.tool-lane {
+  align-items: start;
+  min-height: 68px;
+  border-bottom: 1px dashed var(--line2);
+  font-size: 13px;
+}
+.tool-lane > b {
+  flex: 0 0 90px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .versus-track i {
+    transition: none;
+  }
+}
+[data-fig='versus'] .cmp :is(th, td) {
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+[data-fig='versus'] .cmp td button {
+  min-height: 28px;
+}
+[data-fig='versus'] .versus-track {
+  height: 14px;
+  margin: 0 0 7px;
+}
+
+.window-bracket {
+  stroke: var(--deep);
+  fill: none;
+}
+.versus-witness .note {
+  display: block;
+  margin-top: 3px;
+}
+.tool-packet small {
+  display: block;
+  font-size: 11px;
+}
+
+.recipe-witness a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+[data-fig='versus'] .versus-witness {
+  padding-block: 5px;
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  .recipe-stops {
+    gap: 3px;
+  }
+  .recipe-stops button {
+    min-height: 28px;
+    padding: 1px 4px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .recipe-witness {
+    line-height: 1.25;
+    font-size: 13px;
+  }
+  .stage-example {
+    gap: 4px;
+    padding-block: 2px;
+  }
+  .stage-example span {
+    padding: 3px 5px;
+  }
+  [data-fig='versus'] .cmp :is(th, td) {
+    padding: 1px 3px;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  [data-fig='versus'] .cmp td button {
+    font-size: 12px;
+    line-height: 1.12;
+  }
+  [data-fig='versus'] .versus-track {
+    margin-bottom: 2px;
+  }
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  [data-fig='versus'] .cmp td.me {
+    padding-inline: 5px;
+    background: transparent;
+  }
+}

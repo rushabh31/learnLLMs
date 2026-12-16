@@ -1,63 +1,70 @@
-/** The check question at the end of each lesson, and the multi-question quiz. */
+/** The lesson check and the first-try quiz. */
 import { $, $$, h, s, set } from '../ui/dom';
+import './questions.css';
 
-/** Mark an option as the right one, with a tick that draws itself. */
 function right(b: HTMLButtonElement): void {
   b.classList.add('ok');
-  b.appendChild(
+  b.append(
     s('svg', { class: 'tick', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: 'M3 8.5l3.5 3.5L13 4.5', pathLength: 1 })),
   );
 }
 
-/** Count an element's text up to its final number. */
-function countUp(el: HTMLElement, to: number, text: (n: number) => string): void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.textContent = text(to);
-    return;
-  }
-  const t0 = performance.now();
-  const tick = (now: number): void => {
-    const x = Math.min(1, Math.max(0, (now - t0) / 600));
-    el.textContent = text(Math.round(to * (1 - (1 - x) ** 3)));
-    if (x < 1) requestAnimationFrame(tick);
-  };
-  el.textContent = text(0);
-  requestAnimationFrame(tick);
-}
-
-/** Wire up a check question that the build already wrote into the page. */
-export function wireCheck(host: HTMLElement, onRight: (lessonId: string) => void): void {
-  const answer = Number(host.dataset.answer);
-  const why = $('.cw', host);
-  const buttons = $$<HTMLButtonElement>('.co button', host);
-  buttons.forEach((b, i) => {
-    b.addEventListener('click', () => {
-      if (!why) return;
+function bindOptions(
+  buttons: HTMLButtonElement[],
+  answer: number,
+  feedback: HTMLElement,
+  why: string,
+  hints: string[],
+  onRight: (first: boolean) => void,
+): void {
+  let first = true;
+  buttons.forEach((button, i) => {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
       if (i === answer) {
-        buttons.forEach((x) => (x.disabled = true));
-        right(b);
-        why.innerHTML = '<b>Yes.</b> ' + (why.dataset.why ?? '');
-        host.closest('.view')?.querySelector('.pg-next')?.classList.add('nudge');
-        onRight(host.dataset.check ?? '');
-      } else {
-        b.classList.add('no');
-        b.disabled = true;
-        why.textContent = 'Not quite. Have another go.';
+        right(button);
+        button.setAttribute('aria-label', button.textContent + ' (correct)');
+        buttons.forEach((option) => option.setAttribute('aria-disabled', 'true'));
+        feedback.innerHTML = '<b>Yes.</b> ' + why;
+        onRight(first);
+        return;
       }
+      first = false;
+      button.classList.add('no');
+      button.setAttribute('aria-disabled', 'true');
+      button.setAttribute('aria-label', button.textContent + ' (incorrect, tried)');
+      button.append(h('span.option-cross', { 'aria-hidden': 'true' }, '×'));
+      feedback.innerHTML = '<b>Try again.</b> ' + (hints[i] || 'Choose another answer.');
     });
   });
 }
 
+/** Wire up a check question from the built page. */
+export function wireCheck(host: HTMLElement, onRight: (lessonId: string) => void): void {
+  const feedback = $('.cw', host);
+  if (!feedback) return;
+  bindOptions(
+    $$<HTMLButtonElement>('.co button', host),
+    Number(host.dataset.answer),
+    feedback,
+    feedback.dataset.why ?? '',
+    JSON.parse(host.dataset.hints ?? '[]') as string[],
+    () => {
+      host.closest('.view')?.querySelector('.pg-next')?.classList.add('nudge');
+      onRight(host.dataset.check ?? '');
+    },
+  );
+}
+
 interface QuizData {
-  /** lesson marked done at the end */
   completes: string;
   goodFrom: number;
   results: { perfect: string; good: string; start: string };
-  /** all strings are HTML made at build time from the YAML */
-  questions: { q: string; o: string[]; a: number; why: string }[];
+  questions: { q: string; o: string[]; a: number; why: string; hints?: string[] }[];
+  topics?: ({ title: string; href: string } | null)[];
 }
 
-/** Build a quiz: one question at a time, then a score. A question counts when answered right on the first try. */
+/** Build the quiz and track which questions took a retry. */
 export function buildQuiz(host: HTMLElement, onFinish: (lessonId: string) => void): void {
   let data: QuizData;
   try {
@@ -65,71 +72,90 @@ export function buildQuiz(host: HTMLElement, onFinish: (lessonId: string) => voi
   } catch {
     return;
   }
-  const Q = data.questions;
-  let k = 0;
-  let score = 0;
 
-  const start = (): void => {
-    k = 0;
-    score = 0;
-    draw();
-  };
+  const questions = data.questions;
+  const attempts: boolean[] = [];
 
-  const draw = (): void => {
-    // while questions are running the quiz's own button drives, and the pager's Continue steps aside
-    host.classList.toggle('running', k < Q.length);
-    if (k >= Q.length) {
-      onFinish(data.completes);
-      const line = score === Q.length ? data.results.perfect : score >= data.goodFrom ? data.results.good : data.results.start;
-      const total = h('p.score');
-      countUp(total, score, (n) => n + ' of ' + Q.length);
-      set(
-        host,
-        h('p.ck', 'Your result'),
-        total,
-        h('p.cw', { html: line }),
-        h('div.quiz-next', h('button.btn', { type: 'button', onclick: start }, 'Take it again')),
-      );
-      return;
-    }
-    const q = Q[k];
-    const why = h('p.cw', { 'aria-live': 'polite' });
-    let first = true;
-    const next = h(
-      'button.btn.go',
-      {
-        type: 'button',
-        onclick: () => {
-          k++;
-          draw();
-        },
-      },
-      k === Q.length - 1 ? 'See my result' : 'Next question',
-    );
-    const nextRow = h('div.quiz-next', { hidden: true }, next);
-    const buttons: HTMLButtonElement[] = q.o.map((t, i) =>
-      h('button', {
-        type: 'button',
-        html: t,
-        onclick: () => {
-          if (i === q.a) {
-            buttons.forEach((b) => (b.disabled = true));
-            right(buttons[i]);
-            if (first) score++;
-            why.innerHTML = '<b>Yes.</b> ' + q.why;
-            nextRow.hidden = false;
-            next.focus();
-          } else {
-            first = false;
-            buttons[i].classList.add('no');
-            buttons[i].disabled = true;
-            why.textContent = 'Not quite. Have another go.';
-          }
-        },
+  const draw = (focus: boolean): void => {
+    const k = attempts.length;
+    const running = k < questions.length;
+    host.classList.toggle('running', running);
+    const marks = h(
+      'ol.quiz-progress',
+      { 'aria-label': 'Question progress' },
+      questions.map((_, i) => {
+        const state = i < k ? (attempts[i] ? 'First try' : 'Retried') : i === k ? 'Current' : 'Upcoming';
+        const mark = state === 'First try' ? '✓' : state === 'Retried' ? '↺' : String(i + 1);
+        return h(
+          'li',
+          { 'data-state': state, 'aria-current': state === 'Current' ? 'step' : null, 'aria-label': 'Question ' + (i + 1) + ', ' + state },
+          h('span', { 'aria-hidden': 'true' }, mark),
+        );
       }),
     );
-    set(host, h('p.ck', 'Question ' + (k + 1) + ' of ' + Q.length), h('p.cq', { html: q.q }), h('div.co', buttons), why, nextRow);
+    const header = h(
+      'div.ck.quiz-header',
+      h('p', { tabindex: -1 }, running ? 'Question ' + (k + 1) + ' of ' + questions.length : 'Your result'),
+      marks,
+    );
+    if (!running) {
+      onFinish(data.completes);
+      const score = attempts.filter(Boolean).length;
+      const line = score === questions.length ? data.results.perfect : score >= data.goodFrom ? data.results.good : data.results.start;
+      const topics = attempts.flatMap((first, i) => {
+        const topic = data.topics?.[i];
+        return first || !topic ? [] : [h('a', { href: topic.href }, topic.title)];
+      });
+      set(
+        host,
+        header,
+        h('p.score', score + ' of ' + questions.length),
+        h('p.cw', { html: line }),
+        topics.length ? h('div.quiz-topics', h('b', 'Revisit'), ...topics) : null,
+        h(
+          'div.quiz-next',
+          h(
+            'button.btn',
+            {
+              type: 'button',
+              onclick: () => {
+                attempts.length = 0;
+                draw(true);
+              },
+            },
+            'Take it again',
+          ),
+        ),
+      );
+    } else {
+      const q = questions[k];
+      const feedback = h('p.cw', { 'aria-live': 'polite' });
+      const next = h(
+        'button.btn.go',
+        {
+          type: 'button',
+          'aria-disabled': 'true',
+          onclick: () => {
+            if (attempts.length > k) draw(true);
+          },
+        },
+        k === questions.length - 1 ? 'See my result' : 'Next question',
+      );
+      const buttons = q.o.map((html) => h('button', { type: 'button', html }));
+      bindOptions(buttons, q.a, feedback, q.why, q.hints ?? [], (first) => {
+        attempts.push(first);
+        const item = marks.children[k] as HTMLElement;
+        item.removeAttribute('aria-current');
+        item.dataset.state = first ? 'First try' : 'Retried';
+        item.setAttribute('aria-label', 'Question ' + (k + 1) + ', ' + item.dataset.state);
+        item.children[0].textContent = first ? '✓' : '↺';
+        next.removeAttribute('aria-disabled');
+        next.focus();
+      });
+      set(host, header, h('p.cq', { html: q.q }), h('div.co', buttons), feedback, h('div.quiz-next', next));
+    }
+    if (focus) $('p', header)?.focus();
   };
 
-  start();
+  draw(false);
 }

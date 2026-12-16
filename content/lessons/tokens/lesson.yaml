@@ -8,8 +8,7 @@ lead: A model cannot read letters. It can only do arithmetic. So step one is to 
   **tokens** and swap each piece for a number.
 focus: tokens
 body:
-  - text: "Our tiny model keeps things simple: one word is one token, and it knows 43 of them. Each has a fixed
-      number, like a seat number."
+  - text: "How can both copies of “the” have one number? The 43-token dictionary gives each word a fixed address. In this tiny model, the same ID, 0, serves as both the start marker and the full stop."
   - visual: tok-ids
   - text: So to the model, our sentence is not words at all. It is the list `1, 2, 9, 15, 1, 16, 0`.
   - heading: Real models use pieces of words
@@ -17,8 +16,7 @@ body:
       dictionary out of **word pieces**. The recipe is surprisingly simple: start with single letters, then
       keep gluing together the two pieces that sit side by side most often."
   - visual: tok-bpe
-  - text: "With a few tens of thousands of such pieces, a model can spell anything: common words get one token of
-      their own, rare words are spelled from several."
+  - text: "This three-sentence demonstration starts from the characters present in its sample. The 344-sentence library below starts from its own characters and can choose a different first pair."
   - heading: Three ways to cut
   - text: "Why pieces? Because the other two choices each fail. Cut by letter and the dictionary is tiny, but every
       sentence becomes a long list for the model to read. Cut by word and the list is short, but a word outside
@@ -31,8 +29,7 @@ more:
   - title: The maths, gently
     hint: a lookup, nothing more
     body:
-      - text: A tokenizer is a fixed table. Text goes in, a list of whole numbers comes out, and the same text always
-          gives the same list.
+      - text: A tokenizer uses a fixed recipe and inventory. The same text and settings yield the same list of IDs.
       - formula: “the cat sat” → [ 1, 2, 9 ]
       - text: The size of the dictionary is usually called **V**. Here V = 43. It matters because the model’s answer
           is always a list of exactly V chances, one for each token.
@@ -76,11 +73,14 @@ more:
           spelling, or a sum with a long number cut in odd places, asks it about something it was never shown
           directly. That is reasoning from how the cut works, not a measurement.
 check:
-  question: Why do real models use word pieces instead of whole words?
+  question: "The piece dictionary has bird. How can it write seabird if it has no seabird entry?"
   options:
-    - Pieces are easier for people to read
-    - A small fixed dictionary of pieces can spell any word, even brand-new ones
-    - Whole words would make the model too accurate
+    - "Add a new entry before it can write the word"
+    - "Join available pieces to spell the word"
+    - "Drop the unfamiliar part of the word"
   answer: 2
-  why: New words appear all the time. Pieces can always be combined to spell them, so the dictionary never needs
-    to grow.
+  why: "The library recipe can encode seabird by combining smaller known pieces."
+  hints:
+    - "Try the Pieces cut with the same dictionary."
+    - ""
+    - "Look at the Pieces cut. Every character still appears in the result."

@@ -7,6 +7,7 @@ import { join, relative } from 'node:path';
 import { parse as parseYaml, YAMLParseError } from 'yaml';
 import type { z } from 'zod';
 import * as LM from '../model/engine';
+import { conceptSchema, type Concept } from '../visuals/concept-data';
 import { toPaperSteps, toSteps } from './steps';
 import {
   courseSchema,
@@ -32,6 +33,7 @@ export interface Issue {
 
 export interface Lesson extends Omit<LessonFile, 'focus'> {
   id: string;
+  concept?: Concept;
   /** position in the course, counted from 1 */
   n: number;
   /** index into course.parts */
@@ -338,7 +340,9 @@ export function loadCourse(root: string): LoadResult {
           warn(file, 'no check question and no quiz: this lesson can never be marked done');
         if (!data.takeaway && !all.some((b) => b.type === 'recap'))
           warn(file, 'no takeaway: the lesson has no "In one line" summary and no recap text');
-        lessons.push({ ...data, focus, id, n: lessons.length + 1, part: pi, dir: rel(dir) });
+        const conceptFile = join(dir, 'concept.yaml');
+        const concept = existsSync(conceptFile) ? (read(conceptFile, conceptSchema) ?? undefined) : undefined;
+        lessons.push({ ...data, concept, focus, id, n: lessons.length + 1, part: pi, dir: rel(dir) });
       }
     });
     for (const d of folders) {

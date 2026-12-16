@@ -1,0 +1,25 @@
+kind: lookup
+prediction: If every word gets a library number, what happens when cat appears twice?
+frames:
+  - label: Read the line
+    tiles:
+      - the
+      - cat
+      - cat
+    caption: The repeated word appears twice.
+  - label: Look up IDs
+    tiles:
+      - the → 1
+      - cat → 2
+    caption: In our model’s vocabulary, cat has ID 2.
+  - label: Copy the IDs
+    tiles:
+      - "1"
+      - "2"
+      - "2"
+    caption: Both copies of cat have the same ID.
+trace:
+  words: T means vocabulary lookup
+  substitution: "T(the, cat, cat) = [1, "
+  changed: 2, 2
+  result: "]"

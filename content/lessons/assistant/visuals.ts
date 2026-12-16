@@ -2,14 +2,11 @@
  * Visuals for the lesson "assistant": from autocomplete to assistant.
  * The first two are illustrations: this stage needs a model that already knows a lot.
  */
-import { UI, h, set, type Child, type Loop } from '@/ui';
+import { UI, h, set, type Child } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model } from '@/visuals/shared';
 import './figures.css';
 import { ALL, REPLY, WORDS, graded } from './recipe';
-
-/** Text the model added, shown with the yellow marker. */
-const mark = (t: string): HTMLElement => h('span.nw-w', t);
 
 /* ---------- base-vs: the same question before and after chat training ---------- */
 
@@ -109,27 +106,29 @@ export default defineVisuals({
   'base-vs': (host) => {
     const f = UI.fig(host, { do: 'Same question, before and after chat training', tag: 'sketch' });
     let which: Stage = 'base';
-    let typing: Loop | null = null;
-    const out = h('div.pad', { style: { 'min-height': '9.5em' } });
+    const branches = [
+      h(
+        'div.reply-branch',
+        h('b', 'Article continues'),
+        h('p', h('span.depth-closer.reply-boundary', 'New text → '), h('span.reply-first', 'What'), BASE_VS.continuation.slice(4)),
+      ),
+      h(
+        'div.reply-branch',
+        h('b', 'Assistant replies'),
+        h('p', h('span.depth-closer.reply-boundary', 'New text → '), h('span.reply-first', 'Mostly'), BASE_VS.answer.slice(6)),
+      ),
+    ];
+    const out = h('div.reply-map', h('p.bubble.u', BASE_VS.question), h('div.reply-fork', branches));
 
     const draw = (): void => {
       const base = which === 'base';
-      const full = base ? BASE_VS.continuation : BASE_VS.answer;
-      const added = base ? mark('') : h('div.bubble.a');
-      set(
-        out,
-        h('div.pad-h', base ? 'The model continues the text' : 'The model answers'),
-        base
-          ? h('div.story', { style: { 'font-size': '15px' } }, BASE_VS.question + ' ', added)
-          : h('div.chat', h('div.bubble.u', BASE_VS.question), added),
-      );
-      // the model's text arrives one token at a time, at a steady 30 ms each (the cube root undoes the tween's easing)
-      const words = full.split(' ');
-      typing?.stop();
-      typing = UI.tween(host, words.length * 30, (t) => {
-        added.textContent = words.slice(0, Math.max(1, Math.round((1 - Math.cbrt(1 - t)) * words.length))).join(' ');
+      branches.forEach((branch, i) => branch.classList.toggle('active', i === (base ? 0 : 1)));
+      UI.trace(branches[base ? 0 : 1]);
+      f.say({
+        idea: base ? 'The added text asks another question.' : 'The added text answers the question.',
+        closer: 'The fixed prompt ends at “eat?” The next words are “' + (base ? 'What do dogs' : 'Mostly meat') + '”.',
+        full: 'Illustration. The same input prefix can be followed by article text or a reply. No probabilities were measured.',
       });
-      f.say(which === 'base' ? BASE_VS.sayBase : BASE_VS.sayChat);
     };
 
     const choose = UI.seg<Stage>(
@@ -157,7 +156,8 @@ export default defineVisuals({
     const raw = h('div.raw');
 
     /** One turn as raw tokens: speaker marker, words, end marker. */
-    const rawTurn = (t: Turn): Child[] => [
+    const rawTurn = (t: Turn, i: number): Child[] => [
+      h('span.depth-full.turn-index', String(i + 1)),
       h('span.sp.' + t.who, t.who === 'u' ? '<|user|>' : '<|assistant|>'),
       ' ',
       t.text.split(' ').map((w) => [h('span.g.' + t.who, w), ' ']),
@@ -172,7 +172,14 @@ export default defineVisuals({
           out,
           h(
             'div.chat',
-            TURNS.map((t) => h('div.bubble.' + t.who, t.text.replace(/ ([?.,])/g, '$1'))),
+            TURNS.map((t, i) =>
+              h(
+                'div.bubble.' + t.who,
+                h('small.depth-closer', t.who === 'u' ? 'User · ' : 'Assistant · '),
+                h('small.depth-full', i + 1 + ' · '),
+                t.text.replace(/ ([?.,])/g, '$1'),
+              ),
+            ),
           ),
         );
       } else {
@@ -186,7 +193,15 @@ export default defineVisuals({
         });
         if (!raw.isConnected) set(out, raw);
       }
-      f.say(TEMPLATE_SAY[view]);
+      if (view === 'graded') raw.querySelectorAll('.cnt').forEach(UI.trace);
+      f.say({
+        idea: view === 'graded' ? 'The two assistant replies get graded.' : 'Two speakers take turns. The assistant speaks after the user.',
+        closer: 'Four turns: two user turns and two assistant turns.',
+        full:
+          view === 'you'
+            ? TEMPLATE_SAY.you
+            : 'The speaker markers and user words supply context. In the graded view the assistant words and end markers receive loss.',
+      });
     };
 
     const choose = UI.seg<View>(
@@ -210,22 +225,38 @@ export default defineVisuals({
   'chat-format': (host) => {
     const f = UI.fig(host, { do: 'Switch how it is stored and how it is fed', tag: 'Real formats' });
     const disk = h('pre.disk');
+    const separator = h('p.note.depth-full');
     const fed = h('div.fed');
     const views = UI.panels([
-      ['On disk', h('div.pad', disk)],
-      ['What the model reads', h('div.pad', fed)],
+      ['Stored', h('div.pad', disk, separator)],
+      ['Fed', h('div.pad', fed)],
     ]);
     const show = (k: number): void => views.querySelectorAll<HTMLButtonElement>(':scope > .seg button')[k]?.click();
     let store: Store = 'role';
     let feed: Feed = 'chatml';
     const draw = (): void => {
-      disk.textContent = stored(store);
+      const fields = STORES[store];
+      separator.textContent = 'One record per turn: { … }';
+      set(
+        disk,
+        stored(store)
+          .split(/("(?:role|content|from|value|system|human|assistant|gpt|user)")/)
+          .map((t, i) => (i % 2 ? h('span.format-field', t) : t)),
+      );
       set(
         fed,
-        FEEDS[feed].map(([mark, t]) => h(mark ? 'span.mk' : 'span.tx', t)),
+        FEEDS[feed].map(([marker, t]) => h(marker ? 'span.mk' : 'span.tx', t)),
       );
+      f.say({
+        idea: 'The three utterances stay the same.',
+        closer: 'Storage uses “' + fields.who + '” to name the speaker and “' + fields.said + '” for their words.',
+        full:
+          feed === 'alpaca'
+            ? 'Alpaca puts the final answer after “### Response:”.'
+            : 'ChatML wraps each turn with &lt;|im_start|&gt; and &lt;|im_end|&gt;.',
+      });
     };
-    UI.add(f.body, [
+    f.body.append(
       h(
         'div.stack',
         UI.seg<Store>(
@@ -238,11 +269,7 @@ export default defineVisuals({
             store = v;
             draw();
             show(0);
-            f.say(
-              v === 'from'
-                ? 'Only the labels changed: “<b>role</b>” became “<b>from</b>”, “<b>user</b>” became “<b>human</b>”. The words are the same.'
-                : 'Back to “<b>role</b>” and “<b>content</b>”. Only the labels changed. The words are the same.',
-            );
+            UI.trace(disk);
           },
           { label: 'Stored as' },
         ),
@@ -256,19 +283,14 @@ export default defineVisuals({
             feed = v;
             draw();
             show(1);
-            f.say(
-              v === 'alpaca'
-                ? 'Same words, <b>Alpaca</b>’s markers. The system line becomes the instruction, and the question its input.'
-                : 'Same words, <b>ChatML</b>’s markers. A model trained with one set and fed another reads noise where its cues should be.',
-            );
+            UI.trace(fed);
           },
           { label: 'Fed as' },
         ),
       ),
-    ]);
-    f.side.appendChild(views);
+    );
+    f.side.append(views);
     draw();
-    f.say('Switch both, and look for what stays the same.');
   },
 
   'chat-mask': (host) => {
@@ -277,7 +299,7 @@ export default defineVisuals({
     const mask = [...REPLY];
     const per = graded(ALL).per;
     const tiles = UI.toks(WORDS, {
-      sub: per.map((x) => x.toFixed(2)),
+      sub: per.map(() => '—'),
       on: (i) => {
         mask[i] = 1 - mask[i];
         draw();
@@ -285,32 +307,42 @@ export default defineVisuals({
     });
     const st = h('div.stat');
     const barBox = h('div');
+    const calculation = h('p.note.mask-equation.depth-full');
     const bars = UI.bars(barBox, { lw: '4.2em' });
-    const note = h('div.note');
-    const b = (x: string | number): string => '<b>' + x + '</b>';
+    const note = h('div.note.depth-closer');
+
     const draw = (): void => {
       tiles.querySelectorAll('button').forEach((e, i) => {
         e.classList.toggle('sel', !!mask[i]);
         e.setAttribute('aria-pressed', String(!!mask[i]));
+        const cell = e.lastElementChild;
+        const label = mask[i] ? per[i].toFixed(2) : '—';
+        if (cell && cell.textContent !== label) {
+          cell.textContent = label;
+          UI.trace(cell);
+        }
       });
       const r = graded(mask);
-      const loss = r.loss == null ? 'none' : r.loss.toFixed(3);
+      const loss = r.loss == null ? 'No targets' : r.loss.toFixed(3);
       set(st, h('div', h('b', r.count), h('span', 'tokens graded')), h('div', h('b', loss), h('span', 'loss')));
       bars.set([{ t: 'slopes', p: r.moved / M.n }]);
       note.textContent = `${UI.num(r.moved)} of the ${UI.num(M.n)} numbers get a slope that is not zero`;
-      const key = mask.join('');
-      f.say(
-        !r.count
-          ? 'Nothing is graded. There is no loss, no number gets a slope, and the model would learn nothing.'
-          : key === ALL.join('')
-            ? `Every token graded, as in pretraining. Loss ${b(loss)}. Most of it comes from “cat” (${b(per[1].toFixed(2))}) and “sat” (${b(per[2].toFixed(2))}): the model is being taught to guess the question.`
-            : key === REPLY.join('')
-              ? `Only the reply is graded. Loss ${b(loss)}. The words before it are still read, since the guess depends on them, but nothing pushes the model to predict them.`
-              : `${b(r.count)} ${r.count === 1 ? 'token is' : 'tokens are'} graded. Loss ${b(loss)}: the average of the numbers under the yellow tiles.`,
-      );
+      const sum = mask.reduce((total, use, i) => total + use * per[i], 0);
+      calculation.textContent = r.count ? sum.toFixed(3) + ' ÷ ' + r.count + ' ≈ ' + loss : '0 targets · no mean';
+      f.say({
+        idea: r.count
+          ? 'Selected tokens get graded. Every token still supplies context.'
+          : 'No targets. The model still reads the sequence.',
+        closer: r.count
+          ? 'Average over ' + r.count + ' selected losses. Dashed cells contribute nothing.'
+          : 'Nothing is graded, so there is no loss.',
+        full: r.count
+          ? sum.toFixed(3) + ' ÷ ' + r.count + ' ≈ ' + loss + ' mean loss. Inputs stay fixed.'
+          : 'Zero selected targets means no average and no gradient.',
+      });
     };
     f.body.appendChild(tiles);
-    UI.add(f.side, [st, barBox, note]);
+    UI.add(f.side, [st, barBox, note, calculation]);
     draw();
   },
 });

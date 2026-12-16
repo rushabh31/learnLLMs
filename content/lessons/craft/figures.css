@@ -69,3 +69,82 @@
 [data-fig='craft-yield'] .bar-row .v {
   white-space: nowrap;
 }
+.proof-cells {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+.proof-cells :is(button, span) {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  background: var(--card);
+  border: 1px solid var(--line2);
+  border-radius: 7px;
+  font: 500 12px var(--mono);
+}
+.proof-cells button[aria-pressed='true'] {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+.proof-cells small {
+  font-size: 11px;
+}
+.proof-sample {
+  font-size: 13px;
+  margin-top: 4px;
+  min-height: 1lh;
+}
+.yield-strip {
+  position: relative;
+  height: 24px;
+  margin-bottom: 7px;
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--card);
+}
+.yield-strip i {
+  position: absolute;
+  height: 100%;
+  transition:
+    left 300ms var(--ease),
+    width 300ms var(--ease);
+}
+.yield-good {
+  background: var(--fill);
+}
+.yield-next {
+  border: 1px dashed var(--deep);
+}
+@media (prefers-reduced-motion: reduce) {
+  .yield-strip i {
+    transition: none;
+  }
+}
+.yield-strip i {
+  box-sizing: border-box;
+}
+.yield-next {
+  min-width: 0;
+  border: 0;
+  outline: 1px dashed var(--deep);
+  outline-offset: -1px;
+}
+
+[data-fig='craft-write'] .proof-cells button {
+  min-height: 32px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+:root[data-depth='1'] [data-fig='craft-grow'] .qa p:nth-of-type(3) mark {
+  background: none;
+  color: inherit;
+}
+:root:not([data-depth='1']) [data-fig='craft-grow'] .qa p:nth-of-type(3) mark {
+  text-decoration: underline;
+}
+[data-fig='craft-write'] .stat b {
+  line-height: 1.25;
+}

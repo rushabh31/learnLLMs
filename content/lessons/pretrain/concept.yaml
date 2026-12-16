@@ -1,0 +1,26 @@
+kind: plot
+prediction: What happens to your guesses after reading more stories with cats?
+frames:
+  - label: Before practice
+    tiles:
+      - held-out loss
+    values:
+      - 3
+    caption: Before training, the loss on our test stories is 3.
+  - label: Practise on stories
+    tiles:
+      - held-out loss
+    values:
+      - 2
+    caption: After one batch of practice, loss on the same test stories falls to 2.
+  - label: Test again
+    tiles:
+      - held-out loss
+    values:
+      - 1
+    caption: On those same test stories, the loss drops to 1 after more practice.
+trace:
+  words: ΔL means change in loss on those test stories
+  substitution: "ΔL = "
+  changed: "1"
+  result: " − 3 = −2"

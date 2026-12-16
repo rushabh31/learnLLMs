@@ -28,6 +28,8 @@ export interface Round {
   /** each try's reward minus the group's average */
   adv: number[];
   mean: number;
+  /** whether each attempt hit the limit during at least one pass */
+  clipped: boolean[];
   /** sofa's chance before and after the round */
   before: number;
   after: number;
@@ -47,17 +49,21 @@ export function round({ pol, rng }: Run, limit: number): Round {
   const tries = Array.from({ length: G }, () => LM.sample(old, rng));
   const rewards = tries.map((a): number => (a === WANT ? 1 : 0));
   const adv = advantages(rewards);
+  const clipped = tries.map(() => false);
   for (let pass = 0; pass < PASSES; pass++) {
     const p = pol.next(CTX);
     const g = new Float64Array(pol.n);
     tries.forEach((a, i) => {
       const ratio = p[a] / old[a];
-      if (limit > 0 && ((adv[i] > 0 && ratio > 1 + limit) || (adv[i] < 0 && ratio < 1 - limit))) return;
+      if (limit > 0 && ((adv[i] > 0 && ratio > 1 + limit) || (adv[i] < 0 && ratio < 1 - limit))) {
+        clipped[i] = true;
+        return;
+      }
       if (adv[i] !== 0) pushWord(pol, CTX, a, (adv[i] * ratio) / G, g);
     });
     for (let i = 0; i < pol.n; i++) pol.w[i] -= STEP * g[i];
   }
-  return { tries, adv, mean: rewards.reduce((a, b) => a + b, 0) / G, before: old[WANT], after: pol.next(CTX)[WANT] };
+  return { tries, adv, clipped, mean: rewards.reduce((a, b) => a + b, 0) / G, before: old[WANT], after: pol.next(CTX)[WANT] };
 }
 
 /** The first n rounds from a fresh start. */

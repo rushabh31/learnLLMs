@@ -4,7 +4,7 @@
 title: The whole map
 subtitle: Recap and final check
 heading: You can now read the whole machine
-lead: One sentence took us from a single guess to a modern assistant. Here is the whole story on one page, and
+lead: One sentence took us from a single guess to a modern assistant. Here is the whole story on one map, and
   a final check to see how much has stuck.
 focus: your map
 body:
@@ -12,6 +12,7 @@ body:
   - heading: The final check
   - text: Eight questions, one from each big idea. No tricks.
   - quiz:
+      topics: [guess, vectors, context, choose, learn, pretrain, finetune, see]
       questions:
         - question: What does a language model actually produce?
           options:
@@ -19,62 +20,92 @@ body:
             - A chance for every possible next token
             - A search of its stored documents
           answer: 2
-          why: One list of chances. Everything it writes comes from rolling dice on that list, one token at a time.
+          why: The model outputs chances. A decoder can sample from them or pick the most likely token.
+          hints:
+            - "The text is assembled one token at a time."
+            - ""
+            - "Think about what an unconnected model calculates."
         - question: Why are tokens turned into vectors?
           options:
-            - So that related words get related numbers the model can calculate with
+            - To encode patterns of use as numbers
             - To make the text take up less space
             - To hide the words from the model
           answer: 1
-          why: Meaning becomes position. Cat lands near kitten, and maths can work on that.
-        - question: In “the cat sat on the ___”, what does attention do for the blank?
+          why: Vectors let the model learn and compare patterns of use.
+          hints:
+            - ""
+            - "Look at what numbers let the model compare."
+            - "The vectors are the representation the model uses."
+        - question: In “the cat sat on the ___”, what can the last “the” attend to?
           options:
             - It deletes the words that do not matter
-            - It lets the blank look back and gather that the sitter is a cat
+            - It can look back to earlier tokens such as cat
             - It counts the words so far
           answer: 2
-          why: That one look is why the answer is mat for a cat and rug for a dog.
+          why: The last input position can gather context to help predict the following token.
+          hints:
+            - "Earlier words stay in the input."
+            - ""
+            - "Look at what earlier tokens can tell the final position."
         - question: You turn the temperature up. What happens?
           options:
             - The model becomes more accurate
             - The model reads faster
-            - Unlikely words get picked more often, so the text is more surprising
+            - Less likely tokens gain probability
           answer: 3
-          why: Temperature flattens the chances before the dice are rolled.
+          why: Higher temperature flattens unequal chances before sampling.
+          hints:
+            - "Temperature changes the distribution used for sampling."
+            - "The same tokens still go through the model."
+            - ""
         - question: What happens in one step of training?
           options:
-            - Every number is nudged slightly so the right next token becomes more likely
+            - An update based on gradients aims to lower loss
             - A person corrects the wrong answers by hand
             - The model memorises one more sentence
           answer: 1
-          why: Measure the miss, find the downhill direction for every number, take a small step.
+          why: Gradients guide the update. Some weights can stay fixed.
+          hints:
+            - ""
+            - "What tells the optimiser which direction to update?"
+            - "Think about the measured loss on next-token guesses."
         - question: Where do the right answers for pretraining come from?
           options:
             - People label every example
             - "The text itself: the next token is the answer"
             - A bigger model supplies them
           answer: 2
-          why: That is why it scales to trillions of tokens. The library is its own answer key.
+          why: The next token in each training sequence supplies the target.
+          hints:
+            - "Look for a target already present in the training sequence."
+            - ""
+            - "Read the token immediately following each prefix."
         - question: What is fine-tuning?
           options:
             - Building a new model from scratch
             - Typing a better prompt
-            - More training on a small, focused set, starting from a pretrained model
+            - Train a pretrained model on focused examples
           answer: 3
-          why: It is quick because the model already knows so much. The risk is forgetting.
-        - question: How can a transformer read a photo?
+          why: The existing weights are the starting point. Focused training can change earlier behaviour as well.
+          hints:
+            - "The starting weights are already available."
+            - "A prompt changes the input. Think about changing weights."
+            - ""
+        - question: How can a patch-based transformer read a photo?
           options:
             - The photo is cut into patches that become vectors, like tokens
             - It cannot, it only pretends
             - It reads the file name
           answer: 1
-          why: Anything that can be cut into pieces and turned into vectors can join the line.
+          why: A projection maps patch pixels to vectors.
+          hints:
+            - ""
+            - "Follow the pixels into the input vectors."
+            - "The pixels carry the information used here."
       results:
-        perfect: A clean sheet, first try every time. You understand how these machines work better than most people
-          who use them daily.
-        good: Strong. You have the whole picture. The lessons behind the ones you missed are worth one more visit.
-        start: A good start. The ideas build on each other, so a second pass through the early lessons will make the
-          later ones click.
+        perfect: All eight on your first try.
+        good: You got most questions on the first try. Revisit the topics below.
+        start: Revisit the topics below, then take the quiz again.
       good_from: 6
   - heading: Where to go next
   - text: If the drawings of attention were your favourite part, read Jay Alammar’s [The Illustrated
@@ -82,7 +113,7 @@ body:
       same visual spirit. After that you will be ready for the original paper, “Attention Is All You Need”,
       and for building a small model in code yourself.
   - text: "And the next time an assistant answers you, picture what is happening underneath: a line of tokens, a
-      tower of blocks looking back and thinking, a list of chances, and one roll of the dice. Then again, for
+      tower of blocks looking back and thinking, a list of chances, and a decoder choosing one token. Then again, for
       the next word."
   - text: "This course goes on. The next {{more_lessons}} lessons follow the path of someone who builds models:
       cleaning the library, keeping training steady, testing, shrinking, merging and looking inside. They use

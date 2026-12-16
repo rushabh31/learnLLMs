@@ -19,7 +19,7 @@ body:
       call that a leak. A model that reads much of the internet can meet a published exam without anybody cheating. The
       formal name is **contamination**.
   - text: There is a wider form of the same trap. Once everyone tunes their model to do well on one exam, a high score
-      mostly tells you that they tuned for that exam.
+      can reflect practice on that exam. Test on fresh questions after iterative fixes.
   - heading: Read the wrong answers
   - text: A score is one number. The useful part of an exam is which questions were missed. Sort the misses, and they
       often point at something specific that you can fix.
@@ -32,8 +32,8 @@ more:
   - title: The maths, gently
     hint: how sure is a score?
     body:
-      - text: A score from a few questions is shaky. Get 4 of 5 right and your true skill could easily be anywhere from
-          about 60% to nearly 100%. The more questions, the steadier the score.
+      - text: A score from a few questions is shaky. With five questions, each answer changes the score by 20 percentage points. A larger set of
+          independent questions gives a steadier estimate of the model’s chance of getting a question right.
       - text: The usual size of that shake is called the wobble here. The score is a share between 0 and 1.
       - formula: |-
           spread = score × ( 1 − score )
@@ -84,4 +84,8 @@ check:
     - Whether the model has more numbers than the last one
     - Whether 95% is higher than last year’s best score
   answer: 1
-  why: If the model has seen the questions, the score can come from remembering the paper instead of knowing the subject.
+  why: "A score on seen questions can reward recall. After tuning against a paper, use fresh questions to check generalisation."
+  hints:
+    - ""
+    - "Model size cannot tell you whether the questions were seen."
+    - "Two scores can share the same contamination."

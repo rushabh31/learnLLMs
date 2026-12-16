@@ -1,0 +1,26 @@
+kind: lookup
+prediction: What happens to the two closest weights when you use whole marks?
+frames:
+  - label: Keep decimals
+    tiles:
+      - "1.8"
+      - "2.2"
+      - "2.9"
+    caption: Each cell starts with a decimal number.
+  - label: Use whole marks
+    tiles:
+      - "1"
+      - "2"
+      - "3"
+    caption: The nearest allowed marks are one unit apart.
+  - label: Store the marks
+    tiles:
+      - "2"
+      - "2"
+      - "3"
+    caption: The first two cells now share a mark.
+trace:
+  words: Q means nearest whole mark
+  substitution: Q(
+  changed: "1.8"
+  result: ) = 2

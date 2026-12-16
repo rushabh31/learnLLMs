@@ -11,8 +11,7 @@ focus: use fewer bits
 needs: [inside, finetune]
 body:
   - text: "A computer stores a number in **bits**, little on-off switches. The bits decide how fine a ruler you have.
-      8 bits give 255 marks, 127 each side of zero. 4 bits give only 15, and every number has to move to the
-      nearest one. Before you touch anything, guess. How few bits can the model live with and still say that the
+      Our symmetric scheme uses 255 marks at 8 bits and 15 at 4 bits. At 2 bits it uses zero and a mark each side, leaving one code spare. Before you touch anything, guess. How few bits can the model live with and still say that the
       cat sat on the mat?"
   - visual: shrink-bits
   - heading: How a number is rounded
@@ -30,7 +29,7 @@ body:
       frozen. Only the plug-in’s numbers train, and those are not rounded.
   - visual: shrink-plug
 takeaway: Rounding every number to a few marks shrinks a model many times over. At 4 bits ours barely notices, at 3 it
-  still says mat, and at 2 it is gone.
+  still says mat, and at 2 bits its predictions spread out under this rounding scheme.
 recap:
   text: "Fewer bits per number: a far smaller file, a slightly different model."
 more:
@@ -55,8 +54,8 @@ more:
       - formula: |-
           L = 2<sup>b − 1</sup> − 1
           q = round( w / s ),  −L ≤ q ≤ L
-      - heading: No number moves more than half a gap
-      - text: Rounding picks the nearest mark, so the error is at most s / 2. In the token table E the largest size is
+      - heading: Mark spacing sets the rounding bound
+      - text: With a full ruler, rounding picks the nearest mark, so the error is at most s / 2. In the token table E the largest size is
           **1.47**. At 4 bits s = 1.47 / 7 = **0.21**, so no number in E is off by more than **0.105**.
       - heading: What the loss says
       - text: "The loss on the library is the honest measure of the damage. Unrounded it is **0.696**. At 8, 6, 5, 4,
@@ -93,11 +92,14 @@ more:
           laptop’s ordinary processor if need be. [Its own notes](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md) warn that
           rounding may cost some accuracy."
 check:
-  question: A model is stored with 4 bits for each number, where it used to have 32. What changes most?
+  question: "Packing weights at 4 bits instead of 32 bits changes which quantity by a factor of eight?"
   options:
-    - It knows fewer words
-    - The file is about eight times smaller, and its answers shift a little
-    - It can only read shorter texts
+    - "Dictionary size"
+    - "Raw bits per weight"
+    - "Maximum input length"
   answer: 2
-  why: The dictionary and the design stay the same. Only the precision of each number drops, so the file shrinks and
-    the chances move slightly.
+  why: "The raw weight payload uses one eighth as many bits. File settings and dictionary bytes still count toward the total."
+  hints:
+    - "The same words remain in the dictionary."
+    - ""
+    - "The settings still give the same maximum input length."

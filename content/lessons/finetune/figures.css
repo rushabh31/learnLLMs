@@ -9,3 +9,23 @@
 [data-fig='ft-dials'] .stat {
   margin-top: 6px;
 }
+.lora-grid {
+  stroke: var(--deep);
+  stroke-width: 0.4;
+  opacity: 0.65;
+}
+.ft-start {
+  fill: var(--card);
+  stroke: var(--deep);
+  stroke-dasharray: 2 1;
+}
+
+:root[data-depth='1'] [data-fig='ft'] .bar-row u {
+  opacity: 0.35;
+}
+.ft-delta {
+  font: 500 11px var(--mono);
+}
+.ft-delta {
+  display: block;
+}

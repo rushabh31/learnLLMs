@@ -1,0 +1,22 @@
+kind: branch
+prediction: If you swap two replies on the page, should a fair judge change its pick?
+frames:
+  - label: Compare two replies
+    tiles:
+      - A first
+      - B second
+    caption: The judge picks A in the first order.
+  - label: Swap them
+    tiles:
+      - B first
+      - A second
+    caption: The judge picks B when B comes first.
+  - label: Compare decisions
+    tiles:
+      - A → B
+    caption: The winner follows the position in this example.
+trace:
+  words: c means fraction of consistent repeat choices
+  substitution: "c = "
+  changed: "0"
+  result: " ÷ 1 = 0%"

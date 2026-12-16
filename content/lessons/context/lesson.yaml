@@ -9,12 +9,11 @@ lead: To fill the blank after “the cat sat on the”, the model has to remembe
   words.
 focus: attention
 body:
-  - text: First, see why it is needed. Here is our model with its attention switched off, and then on.
+  - text: The last “the” supplies the prediction for the blank. Switch attention off, change the animal, then switch it on again.
   - visual: att-ablate
   - heading: The model reads with a highlighter
   - text: You can picture attention as a highlighter with a fixed amount of ink. For each word it reads, the model
-      spreads 100% of that ink over the words so far, marking the ones that matter for the next guess. Our
-      model has two of these highlighters, called **heads**.
+      spreads 100% of its ink across itself and earlier tokens. Our model has two **heads**, each with its own ink budget. Attention shares mix vectors. The final prediction uses a separate distribution.
   - visual: att-high
   - heading: How does it decide where to look?
   - text: Not with a rule that somebody wrote. It is arithmetic on the vectors, and it happens in four small
@@ -95,7 +94,7 @@ more:
       - text: This idea is the heart of the 2017 paper “Attention Is All You Need”. [Read the paper,
           explained](#papers/attention-is-all-you-need) when you have finished this lesson. The paper built a
           whole model on this look-back, with nothing that reads in order. That model is the **transformer**, the
-          design every large language model uses today.
+          design used by many transformer language models.
       - text: "GPT-2 small has 12 heads in each of its 12 blocks: 144 highlighters, each free to learn its own job.
           Researchers have found heads that track the subject of a sentence, heads that match brackets and
           quotes, and heads that simply look at the previous word."
@@ -111,10 +110,14 @@ more:
           of stamp. It turns each question and label by an angle instead, so that a score depends on how far apart
           two tokens stand. Our model has none of these. It is small enough not to need any."
 check:
-  question: In “the cat sat on the ___”, what does attention do for the model?
+  question: "Keep the last word the same and swap cat for dog. What lets the change reach the guess?"
   options:
-    - It lets the last word pull in “cat” from earlier in the sentence
-    - It makes the model run faster
-    - It checks the spelling of each word
+    - "The last token can read the animal through attention"
+    - "The ID of the last “the” changes"
+    - "The last token reads the unwritten answer"
   answer: 1
-  why: Without looking back, the blank only knows a place is coming. With attention, it knows whose place.
+  why: "With attention enabled, the last token can carry information from the earlier animal token."
+  hints:
+    - ""
+    - "Both occurrences of “the” keep the same dictionary ID."
+    - "The next token is outside the visible prefix."

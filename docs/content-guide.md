@@ -212,6 +212,16 @@ check: # the question that marks the paper done
 
 Everything is required except `paper.venue`, `needs` and `more`. All six parts must have something in them, and `idea` or `works` must hold at least one visual. Blocks are the ones listed under "Blocks", without `recap` and `quiz`.
 
+Paper readers have the same three depths as lesson readers. Continue follows the six main sections at Idea. Closer includes ordinary `more:` sections, and In full also includes the section marked `advanced: true`. The summary links open any optional section at any depth, including its figures. Changing depth there preserves the current screen and figure settings.
+
+The Transformer explainer uses a sample translation to distinguish reading a complete input, training with known target words and generating one new word at a time. The closing check applies that distinction to a fresh example. Its `hints` array contains a retry clue for each wrong answer and an empty string for the correct one.
+
+Its figures keep three sources of evidence distinct.
+
+- The relay counts links, with a replay that follows the chosen route. The stack shows how the encoder feeds the decoder and how their layers change from base to big. The position-stamp waves compute the paper's sine and cosine formula at the tiny model's width.
+- The direct-attention view, position shuffle and Equation 1 use the running tiny model. Compare the same “mat” probability across shuffles and the same attention row as Equation 1 scores, scales, normalises and blends.
+- The translation results compare Table 2 scores and estimated training cost. The head-count experiment shows Table 3 development scores at the five measured head counts. The abstract labels the quotation and plain reading, and keeps the selected phrase as you switch between them.
+
 ### Sources and markers
 
 - A source has a `where` and a `quote` (320 characters at most). `where` is a place in the paper: `Abstract`, `Title page`, `Conclusion`, `Appendix`, `Appendix B`, or one of `Section`, `Table`, `Figure`, `Equation`, `Footnote`, `Algorithm` with its number (`Section 3.2`), optionally with a row (`Table 3, row (E)`).
@@ -270,3 +280,25 @@ These are what make it one course rather than a pile of pages.
 5. **Check every fact about real models** (sizes, dates, token counts) against the published source before writing it.
 6. **Phone first.** Read your change at phone width before you call it done.
 7. **Every lesson ends the same way**: a one-line takeaway, then one question with a short reason why.
+
+### How it works illustrations
+
+A lesson can add a `concept.yaml` beside `lesson.yaml`. The illustration appears in
+the opening screen and leaves the lesson’s screen numbers and figure links intact.
+It is labelled Illustration because its numbers can be small, worked examples.
+When the example looks up actual data from the course model, verify the numbers
+against that model.
+
+Author three `frames` in order. Each has a `label`, one to four `tiles`, and a short
+`caption`. Start with a familiar `prediction` question before revealing the answer.
+Idea shows the first and last frame. Closer includes the middle frame and diagram
+quantities. In full names the terms with `trace.words` and shows the complete equation on the
+final frame. The substitution, changed term, and result
+are joined directly, so preserve any leading or trailing spaces in their strings.
+
+The diagram `kind` can be `rank` (one numeric value per tile and a `unit` of `percent`,
+`odds`, or `votes` for ranked frames), `lookup` (cells),
+`pipeline` (linked tiles), `plot` (one numeric value per frame), `branch` (choices),
+or `patch` (nine pixel values from 0 to 100, in row order). Use the same worked
+example throughout, with short tiles that fit when the diagram shows one frame
+on a phone. Run `npm run content:check` to validate the YAML.

@@ -1,0 +1,22 @@
+kind: branch
+prediction: "Which ending wins if you take three samples?"
+frames:
+  - label: Ask once
+    tiles:
+      - "sofa"
+    caption: "One ending is drawn for the cat sentence."
+  - label: Ask two more times
+    tiles:
+      - "sofa"
+      - "mat"
+      - "mat"
+    caption: "The same model samples three endings in all."
+  - label: Count the votes
+    tiles:
+      - "mat wins"
+    caption: "Mat has the largest stack, with two votes."
+trace:
+  words: "v means share of votes for mat"
+  substitution: "v = "
+  changed: "2"
+  result: " ÷ 3 ≈ 66.7%"

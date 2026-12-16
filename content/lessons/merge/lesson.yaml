@@ -19,18 +19,16 @@ body:
       wide: true
   - text: The cat’s new habit only shows when its change list is applied at close to full strength. The average applies
       each list at half. Adding both applies each in full.
-  - text: That works here because the two lists hardly get in each other’s way. With both added, each habit is still
-      there, and nobody taught the merged model anything.
+  - text: The shared start aligns the numbers in both lists. This experiment preserves both new habits when it adds both changes in full.
   - heading: When the lists disagree
-  - text: Hardly, not never. For many numbers one list says up and the other says down. That is a clash, or **sign
+  - text: For many numbers one list says up and the other says down. That is a clash, or **sign
       conflict**, and added together those changes partly cancel. Two published ideas thin the lists out first, and
       their authors report that it works well on large models. Try both on ours.
   - visual: merge-clash
   - text: On our model, neither beats plain adding. Its change lists are spread over much of a very small model, so
       there is little to throw away. A model with billions of numbers has far more to spare. That is the likely
       reason the two ideas help there, though we have not tested a large one.
-takeaway: A fine-tuned model is its base plus a change list. Lists from the same base can be added, and each needs to
-  go in at close to full strength.
+takeaway: Specialists from one base have aligned change lists. The merge strength and conflicts determine which skills survive.
 recap:
   text: Specialists from one base can be added, change list by change list.
 more:
@@ -63,7 +61,7 @@ more:
           a = sin( ( 1 − t ) ω ) / sin ω
           b = sin( t ω ) / sin ω
       - text: Our specialists are **13.6°** apart. Halfway, at t = 0.5, a and b are both **0.504**, against 0.5 for the
-          straight line. That is why the two blends will agree to a point or two.
+          straight line. Use the arc and chord to compare the two paths. They meet at the endpoints.
       - heading: Trim, then vote
       - text: Keep the largest share of each list and set the rest to 0. For each number, the sign of the sum wins the
           vote. Then take the mean of the changes that have that sign.
@@ -100,11 +98,14 @@ more:
       - text: "An open tool called [mergekit](https://github.com/arcee-ai/mergekit) has SLERP, task arithmetic and TIES
           built in."
 check:
-  question: Two specialists were fine-tuned from the same base. Why can their changes simply be added?
+  question: "Why does averaging two specialists differ from adding both change lists in full?"
   options:
-    - Because both started from the same numbers, so each change means the same thing in both
-    - Because adding always improves a model
-    - Because the dictionary is the same
+    - "Averaging applies each change at half strength"
+    - "Averaging discards weights with opposite signs"
+    - "Averaging trains the base again"
   answer: 1
-  why: A change list is measured from the shared base. Number for number, the two lists talk about the same places, so
-    they can be laid on top of each other.
+  why: "An average uses base + ½ × ΔA + ½ × ΔB. Adding both uses both changes at full strength."
+  hints:
+    - ""
+    - "Opposing changes can cancel under either setting. Check the strength slider."
+    - "Both specialists are already trained before the slider activates."

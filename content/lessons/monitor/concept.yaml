@@ -1,0 +1,29 @@
+kind: plot
+prediction: If you only practise the same cat story, will you improve on unfamiliar stories?
+frames:
+  - label: Start the run
+    tiles:
+      - held-out loss
+      - training 4
+    values:
+      - 4
+    caption: The model starts with a loss of 4 on new stories.
+  - label: Check mid-run
+    tiles:
+      - held-out loss
+      - training 1.5
+    values:
+      - 2
+    caption: The loss on unseen stories improves to 2.
+  - label: Notice the turn
+    tiles:
+      - held-out loss
+      - training 0.5
+    values:
+      - 3
+    caption: The held-out loss rises again, even if training loss keeps falling.
+trace:
+  words: ΔL means change since the best held-out loss
+  substitution: "ΔL = "
+  changed: "3"
+  result: " − 2 = 1"

@@ -6,9 +6,7 @@ import { UI, h, pct, set, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model, words } from '@/visuals/shared';
 import './figures.css';
-import { N, PUPIL, TEACH_SEED, WILD, atLeastOne, diet, distinct, pupil, teach, valid, type Diet } from './recipe';
-
-const b = (x: string | number): string => '<b>' + x + '</b>';
+import { N, PUPIL, TEACH_SEED, atLeastOne, diet, distinct, pupil, teach, valid, type Diet } from './recipe';
 
 type Grow = 'harder' | 'voice' | 'working';
 
@@ -35,7 +33,12 @@ export default defineVisuals({
     let temp = 1;
     let seed = TEACH_SEED;
     const st = h('div.stat');
-    const list = h('ol.said');
+    const list = h('div.proof-sheet');
+    const inspect = h('p.proof-sample');
+    const proof = h('div.proof-cells', { role: 'group', 'aria-label': 'Generated sentences' });
+    list.append(proof, inspect);
+    const sample = h('p.note', 'Write 20 to fill the proof sheet.');
+    list.append(sample);
     const views = UI.panels([
       [
         'Teacher',
@@ -70,34 +73,65 @@ export default defineVisuals({
       ['Sentences', list],
     ]);
     const tiles = (ok: string | number, kinds: string | number): void => {
-      set(st, h('div', h('b', ok), h('span', 'true to the library')), h('div', h('b', kinds), h('span', 'different')));
+      set(
+        st,
+        h('div', h('b', ok), h('span', 'in library'), h('span.depth-full', 'Exact match')),
+        h('div', h('b', kinds), h('span', 'different'), h('span.depth-closer', 'Counted once')),
+      );
     };
 
     function write(): void {
-      const said = teach(temp, COUNT, seed++);
-      set(
-        list,
-        said.map((s, i) => {
-          const ok = valid(s);
-          const tag = !ok ? 'made up' : said.indexOf(s) < i ? 'again' : null;
-          return h(ok ? 'li' : 'li.no', h('span', s.replace(' .', '.')), tag ? h('small', tag) : null);
-        }),
-      );
+      const usedSeed = seed++;
+      const usedTemp = temp;
+      const said = teach(usedTemp, COUNT, usedSeed);
+      const entries = said.map((s, i) => {
+        const inLibrary = valid(s);
+        const repeat = said.indexOf(s) < i;
+        const labels = [inLibrary ? 'in library' : 'outside library', repeat ? 'repeat' : 'first instance'];
+        return h(
+          'button',
+          {
+            type: 'button',
+            'aria-label': 'Sentence ' + (i + 1) + ', ' + labels.join(', '),
+            'aria-pressed': 'false',
+            onclick: () => {
+              entries.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+              inspect.textContent = i + 1 + '. “' + s.replace(' .', '.') + '” · ' + labels.join(' · ');
+              UI.trace(inspect);
+            },
+          },
+          String(i + 1),
+          repeat ? h('small.depth-closer', { 'aria-hidden': 'true' }, '↺' + (said.indexOf(s) + 1)) : null,
+          h('small.depth-full', { 'aria-hidden': 'true' }, inLibrary ? '✓' : '×'),
+        );
+      });
+      set(proof, entries);
+      entries[0].click();
       const ok = said.filter(valid).length;
       const kinds = distinct(said);
       tiles(ok, kinds);
-      views.querySelectorAll<HTMLButtonElement>(':scope > .seg button')[1]?.click();
-      const bad = said.filter((s) => !valid(s)).sort((x, y) => x.length - y.length)[0];
-      f.say(
-        bad
-          ? `${b(kinds)} different sentences, ${b(ok)} of ${COUNT} true. Made up: “${b(bad.replace(' .', '.'))}”. ${temp >= 1.5 ? 'A wild teacher has range and makes mistakes.' : ''}`
-          : `${b(ok)} of ${COUNT} are true to the library, and ${b(kinds)} are different. ${temp < 1 ? 'A careful teacher repeats itself.' : ''}`,
+      set(
+        sample,
+        'Temperature ' + usedTemp.toFixed(1),
+        h('span.depth-closer', ' · ↺ earlier sentence'),
+        h('span.depth-full', ' · ✓ exact match'),
       );
+      views.querySelectorAll<HTMLButtonElement>(':scope > .seg button')[1]?.click();
+      f.say({
+        idea: kinds === COUNT ? 'Every sentence is distinct.' : COUNT - kinds + ' of 20 repeat an earlier sentence.',
+        closer: kinds + ' distinct sentences. ' + ok + ' of 20 were in the library.',
+        full: 'Seed ' + usedSeed + ', temperature ' + usedTemp.toFixed(1) + '. ' + ok + ' exact library matches in 20 draws.',
+      });
     }
 
     f.body.appendChild(views);
-    tiles('?', '?');
-    f.say('Guess first. How many of the 20 will be true to the library, and how many different?');
+    tiles('—', '—');
+    for (let i = 1; i <= COUNT; i++) proof.append(h('span', i));
+    f.say({
+      idea: 'Set the temperature and write 20 sentences.',
+      closer: 'Compare distinct sentences with exact library matches.',
+      full: 'The checker tests exact library membership. Each run uses a fresh seed.',
+    });
   },
 
   /* Three brand-new models, each trained only on what one teacher wrote. */
@@ -117,35 +151,47 @@ export default defineVisuals({
     const bars = UI.bars(barBox, { lw: '4.2em' });
     const loss = h('b');
 
-    const say = (m: LM.Model): string => {
-      if (running) return `Training the pupil: ${steps} of ${PUPIL.steps} nudges.`;
-      if (!trained.has(kind))
-        return `A wild teacher, temperature ${WILD}, wrote these. A new pupil will read them and never see the library. Will it learn where the cat sits?`;
-      const d = diet(kind);
-      const ok = d.filter(valid).length;
-      const L = b(m.loss(lib).toFixed(2));
-      return kind === 'all'
-        ? `The teacher wrote ${b(d.length)} sentences, ${b(d.length - ok)} of them made up. Without ever seeing the library, the pupil gets a loss of ${L} on it. It learned, mistakes included.`
-        : kind === 'checked'
-          ? `The ${b(d.length)} sentences that are true to the library. The loss falls to ${L}. A simple rule threw out the nonsense, and the pupil is better for it.`
-          : `Almost all are correct (${b(ok)}), but only ${b(distinct(d))} are different, against ${distinct(diet('all'))}. The loss is ${L}, worse than not checking at all. The favourites crowded out the variety.`;
-    };
-
     const draw = (): void => {
       const d = diet(kind);
       const m = running ?? trained.get(kind) ?? fresh;
+      const generated = kind === 'best' ? 4 * N : N;
+      const trainable = d.filter((s) => s.endsWith('.') && s.split(' ').length <= LM.T).length;
       set(
         st,
-        h('div', h('b', d.length), h('span', 'sentences')),
-        h('div', h('b', d.filter(valid).length), h('span', 'true')),
-        h('div', h('b', distinct(d)), h('span', 'different')),
+        h('div.depth-full', h('b', generated), h('span', 'generated')),
+        h('div', h('b', d.length), h('span', 'kept')),
+        h('div.depth-closer', h('b', trainable), h('span', 'trainable')),
       );
       const p = m.next(CAT);
       bars.set(UI.topItems(p, 4, trained.has(kind) && !running ? LM.top(p, 1)[0].w : null));
       loss.textContent = running ? '…' : m.loss(lib).toFixed(2);
       go.disabled = !!running || trained.has(kind);
       go.textContent = running ? 'Training…' : trained.has(kind) ? 'Trained' : 'Train the pupil';
-      f.say(say(m));
+      const top = LM.top(p, 1)[0];
+      const result = trained.has(kind)
+        ? 'The pupil leads with “' + top.w + '” at ' + pct(top.p) + '.'
+        : 'Train the pupil to compare next-token chances.';
+      const gap = m.loss(lib) - Number(own);
+      f.say({
+        idea: running ? steps + ' of ' + PUPIL.steps + ' nudges.' : result,
+        closer:
+          distinct(d) +
+          ' distinct kept rows. Pupil library loss ' +
+          m.loss(lib).toFixed(2) +
+          ', teacher ' +
+          own +
+          ' (gap ' +
+          gap.toFixed(2) +
+          ').',
+        full:
+          generated +
+          ' generated → ' +
+          d.length +
+          ' kept → ' +
+          trainable +
+          ' complete, fitting rows.' +
+          (kind === 'best' ? ' Four tries per kept example.' : ''),
+      });
     };
 
     const go = UI.btn(
@@ -204,7 +250,7 @@ export default defineVisuals({
     ]);
     UI.add(f.side, [
       h('div.pad', h('div.pad-h', 'The pupil, after “the cat sat on the”'), barBox),
-      h('div.loss', h('span', loss, ' pupil’s loss'), h('span.note', `the teacher’s own: ${own}`)),
+      h('div.loss', h('span', loss, ' pupil’s loss'), h('span.note.depth-full', `teacher: ${own}`)),
     ]);
     draw();
   },
@@ -215,16 +261,34 @@ export default defineVisuals({
     const on = new Set<Grow>();
     const q = h('p');
     const a = h('p');
-    const SAY: Record<Grow, string> = {
-      harder: 'Same skill, more steps. Easy examples teach little, so a model is asked to rewrite them harder.',
-      voice: 'The same question from a particular person. Many voices make an assistant that copes with many kinds of asker.',
-      working:
-        'The answer now shows its working. Trained on answers like this, a model learns to reason before it replies, as in the lesson Reasoning.',
-    };
+    const rule = h('p.note.depth-full');
+    const anchor = h('p.note', 'Plain: Where will the cat sit? → On the mat.');
     const draw = (): void => {
       const [ask, answer] = grown(on);
-      q.textContent = ask;
-      a.textContent = answer;
+      const put = (el: HTMLElement, line: string, terms: RegExp): void => {
+        set(
+          el,
+          line.split(terms).map((part, i) => (i % 2 ? h('mark', part) : part)),
+        );
+      };
+      put(q, ask, /(The dog took the mat\. The sofa is wet\.|I am five and I just got a kitten\.)/);
+      put(a, answer, /(the chair|The mat is taken\.|The sofa is wet\.|Cats like a soft place\.|your kitten)/i);
+      const changed = a.querySelector('mark');
+      if (changed) UI.trace(changed);
+      rule.textContent = on.has('harder') ? 'Rule: exclude mat and sofa.' : 'Rule: answer names a place.';
+      f.say({
+        idea: on.size ? 'The marked words show changes in the example.' : 'The plain example asks for one place.',
+        closer: on.has('harder')
+          ? 'The mat and sofa are ruled out.'
+          : on.has('voice')
+            ? 'The asker describes a kitten.'
+            : on.has('working')
+              ? 'The answer now includes steps.'
+              : 'Choose a change to alter the question and answer.',
+        full: on.has('harder')
+          ? 'A rule can check that the answer avoids mat and sofa. It cannot verify a real cat’s choice.'
+          : 'A checker can test required answer fragments or formatting.',
+      });
     };
     const chip = (k: Grow, label: string): HTMLButtonElement => {
       const e = h(
@@ -238,13 +302,6 @@ export default defineVisuals({
             e.classList.toggle('on', add);
             e.setAttribute('aria-pressed', String(add));
             draw();
-            f.say(
-              add
-                ? SAY[k]
-                : on.size
-                  ? 'That change is undone. The others stay.'
-                  : 'Back to the plain example. It is correct, and it teaches very little.',
-            );
           },
         },
         label,
@@ -254,9 +311,8 @@ export default defineVisuals({
     UI.add(f.body, [
       h('div.stack', chip('harder', 'Make it harder'), chip('voice', 'Give the asker a voice'), chip('working', 'Show the working')),
     ]);
-    f.side.appendChild(h('div.pad.qa', h('div.pad-h', 'Question'), q, h('div.pad-h', 'Answer'), a));
+    f.side.appendChild(h('div.pad.qa', anchor, h('div.pad-h', 'Question'), q, h('div.pad-h', 'Answer'), a, rule));
     draw();
-    f.say('A plain example. It is correct, and it teaches very little.');
   },
 
   /* The chance that at least one of n tries passes the checker. */
@@ -265,18 +321,26 @@ export default defineVisuals({
     let n = 2;
     let p = Math.round((diet('checked').length / N) * 100);
     const bx = h('div');
-    const bars = UI.bars(bx, { lw: '7.6em' });
+    const goodBand = h('i.yield-good');
+    const nextBand = h('i.yield-next.depth-closer');
+    const labels = h('p.note');
+    bx.append(h('div.yield-strip', goodBand, nextBand), labels);
     const draw = (): void => {
       const good = atLeastOne(p / 100, n);
-      bars.set([
-        { t: 'one is good', p: good },
-        { t: 'written', p: n / 8, v: String(n) },
-      ]);
-      const more = Math.round((atLeastOne(p / 100, n + 1) - good) * 100);
-      f.say(
-        `If ${b(p + '%')} of sentences are good, writing ${b(n)} gives at least one good one ${b(pct(good))} of the time. ` +
-          (more < 2 ? 'One more would add almost nothing.' : `One more would add about ${b(more)} points.`),
+      const more = atLeastOne(p / 100, n + 1) - good;
+      goodBand.style.width = 100 * good + '%';
+      nextBand.style.left = 100 * good + '%';
+      nextBand.style.width = 100 * more + '%';
+      set(
+        labels,
+        'Pass ' + pct(good) + ' · all fail ' + pct(1 - good),
+        h('span.depth-full', ' · next +' + (100 * more).toFixed(1) + ' pp'),
       );
+      f.say({
+        idea: 'With ' + n + ' draws, at least one passes ' + pct(good) + ' of the time.',
+        closer: 'One more draw adds ' + (100 * more).toFixed(1) + ' percentage points.',
+        full: '1 − (1 − ' + (p / 100).toFixed(2) + ')^' + n + ' ≈ ' + pct(good) + ', for independent draws at the same chance.',
+      });
     };
     UI.add(f.body, [
       UI.slider({

@@ -1,0 +1,44 @@
+@media (max-width: 340px) and (max-height: 580px) {
+  [data-fig='nudge'] .stat div {
+    padding: 4px;
+  }
+  [data-fig='nudge'] .chart {
+    width: 90%;
+    margin-inline: auto;
+  }
+  [data-fig='blank'] .bars {
+    gap: 2px;
+  }
+  [data-fig='blank'] .fig-body .mt {
+    margin-top: 4px;
+  }
+  [data-fig='nudge'] .row {
+    margin-top: 3px;
+  }
+  [data-fig='blank'] .story {
+    min-height: 2.2em !important;
+  }
+}
+
+@media (max-width: 340px) and (max-height: 580px) {
+  [data-fig='blank'] .bar-row {
+    min-height: 18px;
+  }
+}
+
+@media (max-width: 340px) and (max-height: 580px) {
+  [data-fig='nudge'] .compact-panels .pad {
+    padding-inline: 2px;
+  }
+  [data-fig='nudge'] .compact-panels .chart {
+    width: 83%;
+  }
+  [data-fig='nudge'] .toks {
+    gap: 2px;
+  }
+}
+
+[data-fig='nudge'] .stat .nudge-value {
+  font-size: clamp(14px, 5.1cqi, 20px);
+  overflow-wrap: anywhere;
+}

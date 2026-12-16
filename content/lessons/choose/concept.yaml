@@ -1,0 +1,35 @@
+kind: rank
+prediction: Will a more cautious guesser repeat the same word more often?
+frames:
+  - label: Original chances
+    tiles:
+      - mat
+      - chair
+    values:
+      - 75
+      - 25
+    caption: Mat already leads chair.
+    unit: percent
+  - label: Square the odds
+    tiles:
+      - mat
+      - chair
+    values:
+      - 9
+      - 1
+    caption: At temperature one half, odds of 3 to 1 become 9 to 1.
+    unit: odds
+  - label: Draw again
+    tiles:
+      - mat
+      - chair
+    values:
+      - 90
+      - 10
+    caption: Mat now wins nine draws out of ten on average.
+    unit: percent
+trace:
+  words: P means chance of drawing mat
+  substitution: "P = "
+  changed: "9"
+  result: " ÷ (9 + 1) = 0.90"

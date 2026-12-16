@@ -1,0 +1,121 @@
+.scale-ruler,
+.scale-key {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--ink2);
+  font: 500 11px var(--mono);
+}
+.scale-ruler {
+  position: relative;
+  height: 15px;
+  margin: 0 0 5px;
+}
+.scale-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  margin-bottom: 9px;
+  font-size: 14px;
+}
+.scale-row b {
+  font-family: var(--mono);
+}
+.scale-track,
+.scale-loss {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 16px;
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  background: repeating-linear-gradient(90deg, var(--line2) 0 1px, transparent 1px calc(100% / 14)), var(--card);
+}
+.scale-ruler span {
+  position: absolute;
+  translate: -50% 0;
+}
+.scale-ruler span:first-child {
+  translate: 0 0;
+}
+.scale-ruler span:last-child {
+  translate: -100% 0;
+}
+.scale-now,
+.scale-before {
+  position: absolute;
+  height: 100%;
+}
+.scale-now {
+  background: var(--fill);
+  border-radius: 5px;
+  transition: width 320ms var(--ease);
+}
+.scale-before {
+  left: var(--pos);
+  border-left: 2px dashed var(--ink);
+}
+.scale-loss {
+  display: flex;
+  height: 24px;
+  overflow: hidden;
+  background: var(--card);
+}
+.scale-loss i {
+  display: block;
+  transition: width 320ms var(--ease);
+  background: var(--fill);
+  border-inline-end: 1px solid var(--card);
+}
+.scale-loss i:first-child {
+  background: var(--lav);
+}
+.scale-loss i:last-child {
+  background: var(--deep);
+}
+.scale-key {
+  margin-top: 6px;
+}
+.scale-key b {
+  display: block;
+  color: var(--ink);
+}
+.scale-guide {
+  stroke: var(--deep);
+  stroke-dasharray: 3 3;
+  opacity: 0.65;
+}
+.scale-best {
+  fill: var(--card);
+  stroke: var(--deep);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scale-loss i,
+  .scale-now {
+    transition: none;
+  }
+}
+
+.scale-count {
+  text-align: end;
+}
+.scale-ratio,
+.scale-cost {
+  font: 500 11px var(--mono);
+  color: var(--ink2);
+}
+.scale-key {
+  flex-wrap: wrap;
+}
+.scale-row {
+  margin-bottom: 5px;
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  .scale-row {
+    font-size: 12px;
+    gap: 2px 5px;
+    margin-bottom: 4px;
+  }
+  .scale-track {
+    height: 12px;
+  }
+}

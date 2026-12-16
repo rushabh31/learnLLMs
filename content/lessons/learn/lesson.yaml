@@ -5,7 +5,7 @@ title: Learning
 subtitle: Guess, measure, nudge
 heading: How a model learns from a mistake
 lead: "So far our model has been well trained. Now rewind. A brand-new model is 3,643 random numbers and its
-  guesses are noise. Learning is a loop: guess, measure how wrong, nudge every number a little."
+  guesses are noise. Learning is a loop: predict, measure the miss, adjust the weights."
 focus:
   - guess
   - nudge the numbers
@@ -19,16 +19,14 @@ body:
   - visual: loss
   - heading: "Step two: nudge the numbers"
   - text: "Now the clever part. For every one of the 3,643 numbers, a bit of calculus works out: if this number
-      were slightly bigger, would the loss go up or down? Then every number is moved a tiny step in its
-      helpful direction. Start with a fresh, random model and one sentence."
+      were slightly bigger, would the loss go up or down? The optimiser uses those slopes to update the weights. Some slopes can be zero. Start with a fresh, random model and one sentence."
   - visual: nudge
   - heading: How big should a nudge be?
-  - text: Picture the loss as a valley and the model as a ball that wants to reach the bottom. The size of each
-      step is called the **learning rate**, and it is a delicate choice.
+  - text: Picture the loss as a valley and the model as a ball that wants to reach the bottom. The **learning rate** scales each update. In this valley the actual step also depends on the current slope.
   - visual: lr
-takeaway: Learning is guess, measure the miss, and nudge every number slightly downhill. Then do it again.
+takeaway: Learning is guess, measure the miss, and adjust the weights using the slopes. Then do it again.
 recap:
-  text: Measure the miss with a loss, and nudge every number slightly downhill.
+  text: Measure the miss with a loss, and adjust the weights using the slopes.
 more:
   - title: The maths, gently
     hint: slopes and small steps
@@ -89,11 +87,14 @@ more:
           refined nudging rule called **Adam**, which keeps a separate, self-adjusting step size for each
           number. Our tiny model uses Adam too."
 check:
-  question: The model gave the correct next word a chance of only 1%. What happens next?
+  question: "Mat was correct and got just 1%. What would lower this guess’s loss?"
   options:
-    - Nothing, 1% still counts as right
-    - The loss is high, so the numbers get a strong nudge toward that word
-    - That word is removed from the dictionary
+    - "Give mat even less chance"
+    - "Give mat more chance"
+    - "Remove mat from the dictionary"
   answer: 2
-  why: A confident miss gives a big loss, and a big loss gives big nudges. That is how mistakes turn into
-    learning.
+  why: "The loss is −ln(p) for the right token. At 1% it is about 4.61 nats, and it falls as that probability rises."
+  hints:
+    - "Try moving the chance upward on the loss curve."
+    - ""
+    - "The sentence still supplies mat as the target."

@@ -2,12 +2,11 @@
  * Visuals for the lesson "judges" (Judges). All the numbers come from recipe.ts, which the unit test runs too.
  */
 import * as LM from '@/model/engine';
-import { UI, h, s } from '@/ui';
+import { UI, h, s, set } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import './figures.css';
 import { START, VOTES, WRITERS, crowd, expected, fresh, judges, marks, pair, record, se, type Table, seat } from './recipe';
 
-const b = (x: string | number): string => '<b>' + x + '</b>';
 const CROWD = 30;
 const REVEAL_AFTER = 12;
 
@@ -19,21 +18,21 @@ export default defineVisuals({
     let letters: string[] = [];
     let table: Table = fresh();
     let now = pair(r);
+    let before = [...table.ratings];
+    let receipt = '';
+    let identity = '';
+    let math = '';
 
     const cards = [0, 1].map((side) => h('button.card', { type: 'button', onclick: () => choose(side) }, h('b'), h('span')));
     const count = h('div.count');
-    const rows = WRITERS.map(() => h('div.rank', h('b'), h('span.track', h('i')), h('span.pts'), h('span.wl')));
+    const rows = WRITERS.map(() =>
+      h('div.rank', h('b'), h('span.track', h('i'), h('b.rating-before.depth-closer')), h('span.pts'), h('span.wl')),
+    );
     const reveal = UI.btn(
       'Show who they are',
       () => {
-        const at = (i: number): string => b(letters[i]);
-        const inOrder = table.ratings[0] > table.ratings[1] && table.ratings[1] > table.ratings[2];
-        f.say(
-          `${at(0)} is ${WRITERS[0].is}, ${at(1)} is ${WRITERS[1].is}, ${at(2)} is ${WRITERS[2].is}. ` +
-            (inOrder
-              ? 'The votes found that order without being told.'
-              : `This table has another order. With ${table.votes} votes, that can happen.`),
-        );
+        identity = WRITERS.map((writer, i) => letters[i] + ': ' + writer.is).join(' · ');
+        draw();
       },
       'ghost sm',
     );
@@ -51,27 +50,33 @@ export default defineVisuals({
         row.children[0].textContent = letters[i];
         (row.children[1].firstElementChild as HTMLElement).style.width =
           UI.clamp(((table.ratings[i] - lo) / (hi - lo)) * 100, 3, 100) + '%';
+        (row.children[1].lastElementChild as HTMLElement).style.left = UI.clamp(((before[i] - lo) / (hi - lo)) * 100, 3, 99) + '%';
         row.children[2].textContent = UI.num(table.ratings[i]);
         row.children[3].textContent = `${table.wins[i]} won, ${table.losses[i]} lost`;
       });
-      count.textContent = `${table.votes} ${table.votes === 1 ? 'vote' : 'votes'}`;
+      set(
+        count,
+        table.votes + (table.votes === 1 ? ' vote' : ' votes'),
+        receipt ? h('span.depth-full', ' · ' + receipt) : h('span.depth-full', ' · initial ' + START),
+      );
+      const best = order[0];
+      const tied = table.ratings[best] === table.ratings[order[1]];
+      const status = tied ? 'Tied for the lead.' : letters[best] + ' leads on ' + UI.num(table.ratings[best]) + '.';
+      f.say({
+        idea: identity || status,
+        closer: identity || status + ' ' + count.textContent + '.',
+        full: identity || math || 'All three writers start at ' + START + ' points. A higher rating predicts more wins.',
+      });
       reveal.disabled = table.votes < REVEAL_AFTER;
     };
 
     const choose = (side: number): void => {
       const [w, l] = [now.who[side], now.who[1 - side]];
-      const gap = table.ratings[w] - table.ratings[l];
-      const moved = Math.round(record(table, w, l));
-      const lead = [0, 1, 2].reduce((x, y) => (table.ratings[y] > table.ratings[x] ? y : x));
-      f.say(
-        table.votes === REVEAL_AFTER
-          ? `After ${b(REVEAL_AFTER)} votes: ${b(letters[lead])} leads on ${b(UI.num(table.ratings[lead]))}. Want to know who they are?`
-          : Math.abs(gap) < 1
-            ? `${b(letters[w])} beat ${b(letters[l])}. They were rated equal, so it was no surprise either way: ${b(moved)} points change hands.`
-            : gap < 0
-              ? `${b(letters[w])} was rated lower and won. An upset moves more: ${b(moved)} points.`
-              : `${b(letters[w])} was expected to win and did. Only ${b(moved)} points move.`,
-      );
+      before = [...table.ratings];
+      const e = expected(before[w], before[l]);
+      const moved = record(table, w, l);
+      receipt = letters[w] + ' +' + moved.toFixed(1) + ', ' + letters[l] + ' −' + moved.toFixed(1);
+      math = letters[w] + ' expected ' + e.toFixed(3) + ', actual 1. ' + receipt + ' rating points.';
       now = pair(r);
       draw();
     };
@@ -83,7 +88,8 @@ export default defineVisuals({
         [letters[i], letters[j]] = [letters[j], letters[i]];
       }
       table = fresh();
-      f.say(`Three writers, all rated ${b(UI.num(START))}. Which sentence is better?`);
+      before = [...table.ratings];
+      receipt = math = identity = '';
       draw();
     };
 
@@ -94,15 +100,12 @@ export default defineVisuals({
         h(
           'div.row',
           UI.btn(
-            `Let ${CROWD} people vote`,
+            `Simulate ${CROWD} votes`,
             () => {
               table = crowd(CROWD);
-              const order = [0, 1, 2].sort((x, y) => table.ratings[y] - table.ratings[x]);
-              f.say(
-                `A rule stood in for ${CROWD} people: it prefers a sentence from the library. Ratings now ` +
-                  order.map((i) => `${letters[i]} ${b(UI.num(table.ratings[i]))}`).join(', ') +
-                  '.',
-              );
+              before = fresh().ratings;
+              receipt = 'simulated';
+              math = CROWD + ' simulated votes: the rule picks library matches, then uses a fair coin for ties.';
               draw();
             },
             'ghost sm',
@@ -138,20 +141,35 @@ export default defineVisuals({
           ),
           h('small', `and ${wrote[i].length - 3} more`),
         );
-      const bars = UI.bars(f.side, { lw: '5.4em' });
+      const bars = UI.bars(f.side, { lw: '4.4em' });
+      const scores = marks();
+      const difference = h('p.note.depth-full');
+      f.side.append(difference);
+      let prior = [...scores[0]];
 
       const draw = (judge: number): void => {
-        const row = marks()[judge];
+        const row = scores[judge];
         bars.set(
-          row.map((p, i) => ({ t: i === judge ? 'its own' : names[i].toLowerCase(), p, v: p.toFixed(2), cls: i === judge ? 'hot' : '' })),
+          row.map((p, i) => ({
+            t: i === judge ? 'Own' : 'Other',
+            p,
+            v: p.toFixed(2),
+            mark: prior[i],
+            cls: i === judge ? 'hot' : '',
+          })),
           { max: 1 },
         );
-        const [own, other] = [b(row[judge].toFixed(2)), b(row[1 - judge].toFixed(2))];
-        f.say(
-          judge === 0
-            ? `Model 1 gives its own sentences ${own} and model 2’s ${other}. To it, talk of decks and sailors is simply unlikely, so it marks it down.`
-            : `Model 2 does the reverse: ${own} for its own, ${other} for model 1’s. Neither judge is measuring quality. Each is measuring how much the writing sounds like itself.`,
-        );
+        const gap = row[judge] - row[1 - judge];
+        difference.textContent = 'Own − other: ' + gap.toFixed(3);
+        prior = [...row];
+        f.say({
+          idea:
+            Math.abs(gap) < 0.005
+              ? 'The judge marks the two samples similarly.'
+              : names[judge] + ' gives ' + (gap > 0 ? 'its own' : 'the other') + ' sample a higher mark.',
+          closer: 'Own ' + row[judge].toFixed(2) + ', other ' + row[1 - judge].toFixed(2) + '. Gap ' + gap.toFixed(2) + '.',
+          full: 'Per-word likelihood = exp(−mean next-token loss), calculated on sentences that ended with a full stop.',
+        });
       };
 
       UI.add(f.body, [
@@ -163,13 +181,13 @@ export default defineVisuals({
               [0, 'Model 1'],
               [1, 'Model 2, read sea stories'],
             ],
-            null,
+            0,
             draw,
             { wrap: true, label: 'Judge' },
           ),
         ),
       ]);
-      f.say(`Each model wrote ${b(wrote[0].length)} sentences. A judge’s mark is the chance per word it gives a set of them.`);
+      draw(0);
     });
   },
 
@@ -181,6 +199,11 @@ export default defineVisuals({
     const W = 320;
     const x = (p: number): number => 16 + p * (W - 32);
     const band = s('rect', { y: 20, height: 26, rx: 8, fill: 'var(--fill)', opacity: 0.45 });
+    const edges = [
+      s('line', { y1: 18, y2: 49, class: 'judge-edge depth-closer' }),
+      s('line', { y1: 18, y2: 49, class: 'judge-edge depth-closer' }),
+    ];
+    const reading = h('p.note.judge-range.depth-full');
     const at = s('line', { y1: 12, y2: 54, stroke: 'var(--deep)', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
     const svg = s(
       'svg',
@@ -192,6 +215,7 @@ export default defineVisuals({
       },
       s('rect', { x: 16, y: 20, width: W - 32, height: 26, rx: 8, fill: 'var(--card)', stroke: 'var(--line)' }),
       band,
+      edges,
       s('line', { x1: x(0.5), x2: x(0.5), y1: 10, y2: 56, stroke: 'var(--ink)', 'stroke-width': 1.25, 'stroke-dasharray': '3 3' }),
       at,
       [0, 0.5, 1].map((p) =>
@@ -203,16 +227,21 @@ export default defineVisuals({
       const p = expected(START + gap, START);
       const e = 2 * se(p, n);
       const [lo, hi] = [Math.max(0, p - e), Math.min(1, p + e)];
+      [lo, hi].forEach((v, i) => {
+        edges[i].setAttribute('x1', String(x(v)));
+        edges[i].setAttribute('x2', String(x(v)));
+      });
       band.setAttribute('x', x(lo).toFixed(1));
       band.setAttribute('width', (x(hi) - x(lo)).toFixed(1));
       at.setAttribute('x1', x(p).toFixed(1));
       at.setAttribute('x2', x(p).toFixed(1));
-      const head = `A gap of ${b(gap)} points means winning ${b(UI.pct(p))} of the time. With ${b(UI.num(n))} votes the band is ${b('± ' + (e * 100).toFixed(0))} points`;
-      f.say(
-        lo > 0.5
-          ? `${head}, clear of 50%: the table can tell these two apart.`
-          : `${head} and still reaches 50%. More votes are needed before this order means anything.`,
-      );
+      reading.textContent = (lo * 100).toFixed(1) + '% to ' + (hi * 100).toFixed(1) + '%';
+      UI.trace(band);
+      f.say({
+        idea: 'The illustrative band ' + (lo > 0.5 ? 'clears' : 'includes') + ' the 50% tie line.',
+        closer: UI.pct(p) + ' expected win share, ±' + (e * 100).toFixed(1) + ' points at ' + UI.num(n) + ' votes.',
+        full: 'Expected share ' + p.toFixed(3) + ' ± 2√(p(1 − p) ÷ ' + UI.num(n) + '). Planning estimate.',
+      });
     };
 
     const g = UI.slider({
@@ -238,7 +267,7 @@ export default defineVisuals({
       },
     });
     UI.add(f.body, [h('div.stack', g.el, votes.el)]);
-    f.side.appendChild(svg);
+    f.side.append(svg, reading);
     draw();
   },
 });

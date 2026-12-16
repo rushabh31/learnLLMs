@@ -5,11 +5,12 @@
 import * as LM from '@/model/engine';
 import { UI, h, s, set, pct, type Attrs, type Child, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import './figures.css';
 import * as MX from '@/visuals/maths';
 
 /* ---------- the picture every visual here uses ---------- */
 
-/** A 16 × 16 pixel cat: '#' is a black pixel, '.' is a yellow one. */
+/** A 16 × 16 pixel cat: '#' is a black pixel, '.' is a pale one. */
 export const CAT = [
   '................',
   '..#..........#..',
@@ -29,10 +30,10 @@ export const CAT = [
   '................',
 ];
 
-/** The pixel at row r, column c: 1 for black, 0 for yellow. */
+/** The pixel at row r, column c: 1 for black, 0 for pale. */
 export const pix = (r: number, c: number): number => (CAT[r][c] === '#' ? 1 : 0);
 
-/** One patch drawn as a small picture: a yellow square with the black pixels on top. */
+/** One patch drawn as a small picture: a pale square with the black pixels on top. */
 export function patchEl(r0: number, c0: number, n: number, tag: 'span' | 'button' = 'span', attrs: Attrs | null = null): HTMLElement {
   let d = '';
   for (let r = 0; r < n; r++) {
@@ -118,9 +119,12 @@ export default defineVisuals({
               type: 'button',
               cls: i === sel && per > 1 ? 'sel' : '',
               'aria-label': 'Patch ' + (i + 1),
+              'aria-pressed': String(i === sel && per > 1),
               onclick: () => {
                 sel = i;
                 draw();
+                (grid.children[i] as HTMLElement)?.focus();
+                UI.trace(detail);
               },
             }),
           );
@@ -131,9 +135,13 @@ export default defineVisuals({
       if (per === 1) {
         set(
           detail,
-          h('p.note', 'One picture: 16 × 16 = 256 pixels. To the computer each pixel is just a number, here 0 for yellow and 1 for black.'),
+          h('p.note', 'One picture: 16 × 16 = 256 pixels. To the computer each pixel is just a number, here 0 for pale and 1 for black.'),
         );
-        f.say('A transformer wants a line of vectors, not a square of pixels. So first, cut the picture into patches.');
+        f.say({
+          idea: 'Start with the fixed 16 × 16 picture.',
+          closer: '256 pixels before making patches.',
+          full: 'Each input pixel is a single value: 0 for pale, 1 for black.',
+        });
         return;
       }
 
@@ -143,7 +151,7 @@ export default defineVisuals({
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) list.push(pix(r0 + r, c0 + c));
       }
-      const pixelRows = Array.from({ length: n }, (_, r) => list.slice(r * n, (r + 1) * n).join(' ')).join('\n');
+      const pixelRows = Array.from({ length: n }, (_, r) => h('span', list.slice(r * n, (r + 1) * n).join(' ')));
       set(
         detail,
         h('div.pad-h', h('span', 'Patch ' + (sel + 1) + ' of ' + per * per), h('span', 'its vector: 16 numbers')),
@@ -163,21 +171,30 @@ export default defineVisuals({
           }),
           h('span.op', '→'),
           h(
-            'span.mono',
-            { style: { 'font-size': n > 4 ? '11px' : '12.5px', 'white-space': 'pre', 'line-height': n > 4 ? '1.05' : '1.35' } },
+            'span.mono.depth-closer.pixel-rows',
+            {
+              style: {
+                '--columns': n > 4 ? 2 : 1,
+                'font-size': n > 4 ? '11px' : '12.5px',
+                'white-space': 'pre',
+                'line-height': n > 4 ? '1.05' : '1.35',
+              },
+            },
             pixelRows,
           ),
         ),
-        h('div.mt', UI.vec(patchVec(r0, c0, n), 'x', { cw: 12 })),
+        h(
+          'div.patch-projection',
+          h('span', '↓ Project'),
+          UI.vec(patchVec(r0, c0, n), 'x', { cw: 12 }),
+          h('span.depth-full.patch-component', 'v₁ = ' + patchVec(r0, c0, n)[0].toFixed(2)),
+        ),
       );
-      f.say(
-        'A table turns each patch’s ' +
-          n * n +
-          ' pixel numbers into a vector, like a word’s. The picture is now <b>' +
-          per * per +
-          ' tokens</b>.' +
-          (per === 4 ? ' Real patches are 16 × 16 pixels, on much larger photos.' : ''),
-      );
+      f.say({
+        idea: 'Follow the highlighted patch from pixels to a vector.',
+        closer: n + ' × ' + n + ' patch at row ' + (Math.floor(sel / per) + 1) + ', column ' + ((sel % per) + 1) + '.',
+        full: n + ' × ' + n + ' = ' + n * n + ' pixels → 16 numbers per patch.',
+      });
     };
 
     const choose = UI.seg<number>(
@@ -220,6 +237,7 @@ export default defineVisuals({
     });
     const grid = h('div.grid', { style: { 'grid-template-columns': 'auto repeat(4, minmax(0, 1fr))' } });
     const go = UI.btn('Train', () => run(), 'go');
+    const lossReadout = h('span.note.depth-full');
 
     // closeness on the map is the score: the nearer a caption, the better the match
     const sims = (p: number[]): number[][] =>
@@ -313,7 +331,8 @@ export default defineVisuals({
         );
       });
       at.forEach((q, i) => {
-        const label = '“' + CLIP_NAMES[i] + '”';
+        kids.push(s('text', { class: 'pic-letter depth-closer', 'text-anchor': 'middle', x: q.x, y: q.y + 4 }, 'ABCD'[i]));
+        const label = 'ABCD'[i] + ' “' + CLIP_NAMES[i] + '”';
         const w = label.length * 7.4;
         // above or below, a label near the edge slides sideways to stay on the map
         const cx = UI.clamp(q.tx, w / 2 + 3, W - w / 2 - 3);
@@ -340,31 +359,29 @@ export default defineVisuals({
         const p = LM.softmax(S[i], 1);
         if (p[i] === Math.max(...p)) ok++;
         return [
-          h('span.gh.l', 'pic ' + n),
+          h('span.gh.l', 'ABCD'[i] + ' pic ' + n),
           p.map((v, j) =>
-            h('span.gc' + (i === j ? '.sel' : '') + (v > 0.45 ? '.lit' : ''), { style: { '--a': v.toFixed(3) } }, Math.round(v * 100)),
+            h(
+              'span.gc' + (i === j ? '.sel' : '') + (v > 0.45 ? '.lit' : ''),
+              { style: { '--a': v.toFixed(3) } },
+              h(i === j ? 'span.clip-diag.depth-closer' : 'span.clip-other.depth-full', Math.round(v * 100)),
+            ),
           ),
         ];
       });
       set(
         grid,
         h('span.gh'),
-        CLIP_NAMES.map((n) => h('span.gh', n)),
+        CLIP_NAMES.map((n, i) => h('span.gh', { title: 'Caption: ' + n }, 'ABCD'[i])),
         tableRows,
       );
-      f.say(
-        k === 0
-          ? 'Squares are pictures, circles are captions, dotted lines join each pair. They start at random: <b>' +
-              ok +
-              ' of 4</b> right. Press <b>Train</b>.'
-          : k < CLIP_STEPS
-            ? 'Pulling each picture toward its own caption, and pushing it away from the other three…'
-            : ok < 4
-              ? 'Nearly: ' + ok + ' of 4 matched. Press <b>Shuffle</b> and train again.'
-              : 'Each picture now sits by its caption: <b>' +
-                ok +
-                ' of 4</b> matched. The cat picture and the word “cat” are neighbours, so a language model can read pictures.',
-      );
+      const cat = LM.softmax(S[0], 1)[0];
+      lossReadout.textContent = 'Loss ' + loss(P).toFixed(2);
+      f.say({
+        idea: k === 0 ? 'Train to pull pictures toward their matching captions.' : ok + ' of 4 pictures put the matching caption first.',
+        closer: 'Dashed tethers and table diagonals match A with A, B with B, C with C, D with D.',
+        full: 'Cat → its caption: ' + pct(cat) + '. Mean bidirectional loss ' + loss(P).toFixed(3) + ' after ' + k + ' nudges.',
+      });
     };
 
     const reset = (): void => {
@@ -401,7 +418,7 @@ export default defineVisuals({
     };
 
     UI.add(f.body, [
-      h('div.row', go, UI.btn('Shuffle', reset, 'ghost sm')),
+      h('div.row', go, UI.btn('Shuffle', reset, 'ghost sm'), lossReadout),
       h(
         'div.mt',
         UI.panels([
@@ -423,6 +440,7 @@ export default defineVisuals({
     const links = s('svg', { class: 'links', viewBox: '0 0 400 30', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
     const pics = h('div.toks.pics');
     const row = h('div.toks.qs');
+    const total = h('p.note.depth-full.mm-total');
 
     const draw = (): void => {
       const a = MM_ATTENTION[sel];
@@ -462,7 +480,7 @@ export default defineVisuals({
               { style },
               patchEl(Math.floor(i / 2) * 8, (i % 2) * 8, 8, 'span', { style: { display: 'block', width: '44px', 'line-height': '0' } }),
             ),
-            h('span.s', pct(a[i])),
+            h('span.s.depth-closer', pct(a[i])),
           ),
         );
       }
@@ -472,12 +490,13 @@ export default defineVisuals({
           h(
             'span.tok.k-glue' + (a[4 + i] > 0.3 ? '.lit' : ''),
             h('span.w', { style: { '--a': (0.08 + 0.92 * Math.min(1, a[4 + i] * 2.4)).toFixed(2) } }, w),
-            h('span.s', pct(a[4 + i])),
+            h('span.s.depth-closer', pct(a[4 + i])),
           ),
         );
       });
       set(pics, picKids);
       // the answer words, which can be tapped
+      const oldFocus = answers.contains(document.activeElement);
       const ansKids: HTMLElement[] = [];
       MM_ANSWER.forEach((w, i) => {
         ansKids.push(
@@ -490,21 +509,27 @@ export default defineVisuals({
                 draw();
               },
               'aria-label': 'Answer word ' + w,
+              'aria-pressed': String(sel === i),
             },
-            h('span.w', { style: { background: 'var(--mark)', color: 'var(--on-mark)' } }, w),
+            h('span.w', { style: sel === i ? { background: 'var(--mark)', color: 'var(--on-mark)' } : undefined }, w),
             h('span.s', 'answer'),
           ),
         );
       });
       set(answers, ansKids);
+      if (oldFocus) ansKids[sel].focus();
       set(row, kids);
-      f.say(
-        sel === 1
-          ? 'To write <b>cat</b>, the model looks mostly at the picture, above all the two patches with the ears. ' +
-              'A word is reading a picture, through the same attention that let “the” look back at “cat”.'
-          : 'To write <b>a</b>, it looks mostly at the question: “animal” and “this” call for a noun, so “a” comes first. ' +
-              'Hardly a glance at the picture.',
-      );
+      const image = a.slice(0, 4).reduce((x, y) => x + y, 0);
+      total.textContent = 'Image ' + pct(image) + ' · Text ' + pct(1 - image);
+      const best = Math.max(...a);
+      f.say({
+        idea: sel ? 'For “cat”, the two top patches tie for strongest.' : 'For “a”, “animal” has the largest share.',
+        closer: 'Patches 1 and 2 each have ' + pct(a[0]) + '. Peak share: ' + pct(best) + '.',
+        full:
+          'Illustrative weights across all nine positions sum to 100%. Picture share ' +
+          pct(a.slice(0, 4).reduce((x, y) => x + y, 0)) +
+          '.',
+      });
     };
 
     UI.add(f.body, [
@@ -513,6 +538,7 @@ export default defineVisuals({
       links,
       pics,
       row,
+      total,
     ]);
     draw();
   },
@@ -520,13 +546,15 @@ export default defineVisuals({
   'patch-count': (host) => {
     const f = UI.fig(host, { do: 'Slide the patch size and count the tokens', tag: 'Real maths' });
     const SIZES = [1, 2, 4, 8, 16];
-    const grid = h('div.patches', { role: 'img' });
+    const grid = h('div.patches.count-patches', { role: 'img' });
+    const bracket = h('div.patch-bracket.depth-closer');
     const st = h('div.stat');
 
     const draw = (i: number): void => {
       const P = SIZES[i];
       const per = 16 / P;
       const { tokens, numbers, looks } = MX.patchCount(16, P, 1);
+      bracket.textContent = per + ' across × ' + per + ' down';
       const many = (n: number, word: string): string => word + (n === 1 ? '' : 's');
       grid.style.gridTemplateColumns = 'repeat(' + per + ', 1fr)';
       grid.style.setProperty('--pg', P === 16 ? '0px' : P === 1 ? '1px' : '3px');
@@ -539,32 +567,14 @@ export default defineVisuals({
         st,
         h('div', h('b', UI.num(tokens)), h('span', many(tokens, 'token'))),
         h('div', h('b', numbers), h('span', many(numbers, 'number') + ' in each token')),
-        h('div', h('b', UI.num(looks)), h('span', many(looks, 'look') + ' between tokens')),
+        h('div', h('b', UI.num(looks)), h('span', many(looks, 'look') + ' between tokens', h('small.depth-full', ' · causal'))),
       );
-      f.say(
-        'Patches of <b>' +
-          P +
-          ' × ' +
-          P +
-          '</b> pixels: <b>' +
-          UI.num(tokens) +
-          '</b> ' +
-          many(tokens, 'token') +
-          ' of <b>' +
-          numbers +
-          '</b> ' +
-          many(numbers, 'number') +
-          ' each, and <b>' +
-          UI.num(looks) +
-          '</b> ' +
-          many(looks, 'look') +
-          ' between them. ' +
-          (P <= 2
-            ? 'Fine detail, at a steep price in looks.'
-            : P >= 8
-              ? 'Cheap, but each token blurs a big piece of the cat.'
-              : 'The cut used in this lesson.'),
-      );
+      UI.trace(bracket);
+      f.say({
+        idea: 'Smaller patches make more raw patch tokens.',
+        closer: '16 ÷ ' + P + ' = ' + per + ' across. ' + per + ' × ' + per + ' = ' + tokens + ' patches.',
+        full: 'Full causal attention over ' + tokens + ' patches: ' + tokens + ' × ' + (tokens + 1) + ' ÷ 2 = ' + UI.num(looks) + ' pairs.',
+      });
     };
 
     const sl = UI.slider({
@@ -577,7 +587,7 @@ export default defineVisuals({
       on: draw,
     });
     f.body.appendChild(sl.el);
-    f.side.appendChild(h('div.stack', grid, st));
+    f.side.appendChild(h('div.stack', grid, bracket, st));
     draw(2);
   },
 });
