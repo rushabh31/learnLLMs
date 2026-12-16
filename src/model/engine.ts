@@ -246,6 +246,8 @@ export interface ForwardOptions {
   noLook?: boolean;
   /** the attention output is dropped altogether */
   noAttn?: boolean;
+  /** change the vector after attention (x1) at position t, in place, before the thinking layer. For figures that read the model; never used while training. */
+  patch?: (x1: Float64Array, t: number) => void;
 }
 
 /** Every in-between value of one run, so the page can draw it. */
@@ -275,6 +277,8 @@ export interface Forward {
   logits: Mat;
   /** chances for the next word at every position */
   probs: number[][];
+  /** the run was changed from outside with `patch`, so its values do not belong to the weights */
+  patched?: boolean;
 }
 
 export interface LoRA {
@@ -430,6 +434,7 @@ export class Model {
         ao[t][j] = a;
         x1[t][j] = x0[t][j] + a;
       }
+      opt?.patch?.(x1[t], t);
       for (let i = 0; i < HID; i++) {
         let a = w[o.b1 + i];
         for (let j = 0; j < D; j++) a += x1[t][j] * w[o.W1 + j * HID + i];
@@ -462,7 +467,9 @@ export class Model {
       }
       probs[t] = softmax(logits[t]);
     }
-    return { ids, T: Tn, x0, q, k, v, att, sc, z, ao, x1, hp, h, mo, x2, u, logits, probs };
+    const out: Forward = { ids, T: Tn, x0, q, k, v, att, sc, z, ao, x1, hp, h, mo, x2, u, logits, probs };
+    if (opt?.patch) out.patched = true;
+    return out;
   }
 
   /** Chances for the next word after a context. */
@@ -501,6 +508,7 @@ export class Model {
     scale: number,
     mask?: ArrayLike<number> | null,
   ): [number, number] {
+    if (f.patched) throw new Error('a patched run cannot be trained');
     const w = this.w,
       o = this.off,
       Tn = f.T,
@@ -650,6 +658,17 @@ export class Model {
     return L / n;
   }
 
+  /** The slope of the average loss of `sents` for every number, without changing anything. Returns the slope and the loss. */
+  slope(sents: readonly (string | number[])[]): { g: Float64Array; loss: number } {
+    const data = sents.map((s) => (typeof s === 'string' ? seq(s) : s));
+    let N = 0;
+    for (const s of data) N += s.length - 1;
+    const g = new Float64Array(this.n);
+    let L = 0;
+    for (const s of data) L += this.backward(this.forward(s.slice(0, -1)), s.slice(1), g, null, 1 / N)[0];
+    return { g, loss: L / N };
+  }
+
   /** Write n words starting from a context. Returns token ids. */
   write(ctx: Context, n: number, opt: WriteOptions = {}): number[] {
     const r = opt.rng ?? Math.random;
@@ -708,6 +727,12 @@ export interface TrainerOptions {
   seed?: number;
   /** 'full' trains every number, 'lora' only the plug-in */
   mode?: 'full' | 'lora';
+  /** 'adam' (default) or 'plain': w -= lr × slope, the rule from the lesson Learning. Full mode only. */
+  rule?: 'adam' | 'plain';
+  /** limit on the slope size: a larger slope is scaled down to this length before the nudge. 0 = no limit. */
+  clip?: number;
+  /** add up the slopes of this many batches before one nudge (default 1). */
+  accum?: number;
 }
 
 /** Walks through a list of sentences in shuffled batches, nudging the model once per batch. */
@@ -716,8 +741,13 @@ export class Trainer {
   readonly data: number[][];
   readonly bs: number;
   readonly mode: 'full' | 'lora';
+  readonly rule: 'adam' | 'plain';
+  readonly clip: number;
+  readonly accum: number;
   steps = 0;
   wd: number;
+  /** the slope size (length of the whole gradient) at the last nudge, before any limit */
+  norm = 0;
   /** the optimiser for full training (its `lr` can be changed between steps) */
   readonly opt: Adam | null = null;
   private readonly oa: Adam | null = null;
@@ -732,7 +762,11 @@ export class Trainer {
     this.mode = opt.mode ?? 'full';
     this.r = rng(opt.seed ?? 9);
     this.wd = opt.wd ?? 0;
+    this.rule = opt.rule ?? 'adam';
+    this.clip = opt.clip ?? 0;
+    this.accum = opt.accum ?? 1;
     if (this.mode === 'lora') {
+      if (this.rule === 'plain') throw new Error("Trainer: rule 'plain' is for full mode only");
       const l = model.lora;
       if (!l) throw new Error('Trainer in lora mode needs a model with addLoRA() called first');
       this.oa = new Adam(l.A.length, opt.lr ?? 0.03);
@@ -742,11 +776,19 @@ export class Trainer {
     }
   }
 
+  /** the step size, for both rules */
+  get lr(): number {
+    return (this.opt ?? this.oa!).lr;
+  }
+  set lr(v: number) {
+    for (const o of [this.opt, this.oa, this.ob]) if (o) o.lr = v;
+  }
+
   /** One nudge. Returns the average loss of the batch before the nudge. */
   step(): number {
     const m = this.model;
     const batch: number[][] = [];
-    while (batch.length < this.bs) {
+    while (batch.length < this.bs * this.accum) {
       if (!this.order.length)
         this.order = shuffle(
           this.data.map((_, i) => i),
@@ -764,8 +806,17 @@ export class Trainer {
       const f = m.forward(s.slice(0, -1));
       L += m.backward(f, s.slice(1), g, gl, 1 / N)[0];
     }
+    const slopes = g ? [g] : gl ? [gl.A, gl.B] : [];
+    let sq = 0;
+    for (const a of slopes) for (let i = 0; i < a.length; i++) sq += a[i] * a[i];
+    this.norm = Math.sqrt(sq);
+    if (this.clip && this.norm > this.clip) {
+      const k = this.clip / this.norm;
+      for (const a of slopes) for (let i = 0; i < a.length; i++) a[i] *= k;
+    }
     if (g && this.opt) {
-      this.opt.step(m.w, g);
+      if (this.rule === 'plain') for (let i = 0; i < m.w.length; i++) m.w[i] -= this.opt.lr * g[i];
+      else this.opt.step(m.w, g);
       if (this.wd) {
         const k = 1 - this.opt.lr * this.wd;
         for (let i = 0; i < m.w.length; i++) m.w[i] *= k;
