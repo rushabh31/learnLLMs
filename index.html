@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><!-- course:title --></title>
+    <meta name="description" content="<!-- course:description -->" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1c22" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // apply a saved light/dark choice before the first paint
+      try {
+        var t = localStorage.getItem('llm-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      document.documentElement.classList.add('js');
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the lesson</a>
+    <header class="bar">
+      <a class="brand" href="#home" aria-label="LLMs from scratch, start page"
+        >LLMs <em>from scratch</em><span class="caret" aria-hidden="true"></span
+      ></a>
+      <span class="bar-mid" id="bar-mid"></span>
+      <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch between light and dark">
+        <span class="i-sun"><!-- course:icon:sun --></span><span class="i-moon"><!-- course:icon:moon --></span>
+      </button>
+      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="toc">
+        <!-- course:icon:menu -->Lessons
+      </button>
+      <div class="segs" id="segs" aria-hidden="true"><!-- course:segs --></div>
+    </header>
+    <nav class="toc" id="toc" aria-label="All lessons">
+      <!-- course:toc -->
+    </nav>
+    <main id="main">
+      <!-- course:views -->
+    </main>
+    <noscript
+      ><p class="noscript">The interactive visuals need JavaScript. The lesson text is all here and readable without it.</p></noscript
+    >
+  </body>
+</html>

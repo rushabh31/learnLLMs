@@ -1,0 +1,86 @@
+# Lesson: The whole map
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: The whole map
+subtitle: Recap and final check
+heading: You can now read the whole machine
+lead: One sentence took us from a single guess to a modern assistant. Here is the whole story on one page, and
+  a final check to see how much has stuck.
+focus: your map
+body:
+  - recap: true
+  - heading: The final check
+  - text: Eight questions, one from each big idea. No tricks.
+  - quiz:
+      questions:
+        - question: What does a language model actually produce?
+          options:
+            - A finished sentence, all at once
+            - A chance for every possible next token
+            - A search of its stored documents
+          answer: 2
+          why: One list of chances. Everything it writes comes from rolling dice on that list, one token at a time.
+        - question: Why are tokens turned into vectors?
+          options:
+            - So that related words get related numbers the model can calculate with
+            - To make the text take up less space
+            - To hide the words from the model
+          answer: 1
+          why: Meaning becomes position. Cat lands near kitten, and maths can work on that.
+        - question: In “the cat sat on the ___”, what does attention do for the blank?
+          options:
+            - It deletes the words that do not matter
+            - It lets the blank look back and gather that the sitter is a cat
+            - It counts the words so far
+          answer: 2
+          why: That one look is why the answer is mat for a cat and rug for a dog.
+        - question: You turn the temperature up. What happens?
+          options:
+            - The model becomes more accurate
+            - The model reads faster
+            - Unlikely words get picked more often, so the text is more surprising
+          answer: 3
+          why: Temperature flattens the chances before the dice are rolled.
+        - question: What happens in one step of training?
+          options:
+            - Every number is nudged slightly so the right next token becomes more likely
+            - A person corrects the wrong answers by hand
+            - The model memorises one more sentence
+          answer: 1
+          why: Measure the miss, find the downhill direction for every number, take a small step.
+        - question: Where do the right answers for pretraining come from?
+          options:
+            - People label every example
+            - "The text itself: the next token is the answer"
+            - A bigger model supplies them
+          answer: 2
+          why: That is why it scales to trillions of tokens. The library is its own answer key.
+        - question: What is fine-tuning?
+          options:
+            - Building a new model from scratch
+            - Typing a better prompt
+            - More training on a small, focused set, starting from a pretrained model
+          answer: 3
+          why: It is quick because the model already knows so much. The risk is forgetting.
+        - question: How can a transformer read a photo?
+          options:
+            - The photo is cut into patches that become vectors, like tokens
+            - It cannot, it only pretends
+            - It reads the file name
+          answer: 1
+          why: Anything that can be cut into pieces and turned into vectors can join the line.
+      results:
+        perfect: A clean sheet, first try every time. You understand how these machines work better than most people
+          who use them daily.
+        good: Strong. You have the whole picture. The lessons behind the ones you missed are worth one more visit.
+        start: A good start. The ideas build on each other, so a second pass through the early lessons will make the
+          later ones click.
+      good_from: 6
+  - heading: Where to go next
+  - text: If the drawings of attention were your favourite part, read Jay Alammar’s [The Illustrated
+      Transformer](https://jalammar.github.io/illustrated-transformer/), which goes one level deeper in the
+      same visual spirit. After that you will be ready for the original paper, “Attention Is All You Need”,
+      and for building a small model in code yourself.
+  - text: "And the next time an assistant answers you, picture what is happening underneath: a line of tokens, a
+      tower of blocks looking back and thinking, a list of chances, and one roll of the dice. Then again, for
+      the next word."

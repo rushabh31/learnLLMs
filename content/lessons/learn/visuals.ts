@@ -1,0 +1,314 @@
+/**
+ * Visuals for the lesson "learn" (how a model learns): blank, loss, nudge, lr.
+ * The training here is real: the same gradient descent that trains large models, on a 3,643-number transformer.
+ */
+import * as LM from '@/model/engine';
+import { UI, h, pct, set, type Pt } from '@/ui';
+import { defineVisuals } from '@/visuals/define';
+import { model, q } from '@/visuals/shared';
+
+/** The running sentence up to the blank. */
+const CTX = ['the', 'cat', 'sat', 'on', 'the'];
+
+/** Token numbers -> a readable sentence, with the full stop attached to the last word. */
+const sentence = (ids: readonly number[]): string =>
+  ids
+    .map((c) => LM.vocab[c])
+    .join(' ')
+    .replace(/ \.$/, '.');
+
+type Which = 'new' | 'old';
+
+type Rate = 'tiny' | 'good' | 'big';
+
+interface RateInfo {
+  /** the learning rate */
+  lr: number;
+  /** what the learner is told after the 12 steps */
+  say: string;
+}
+
+export default defineVisuals({
+  /* The same design, before and after training. */
+  blank: (host) => {
+    const f = UI.fig(host, { do: 'The same design, before and after training', tag: 'real' });
+    const fresh = new LM.Model(23);
+    const M = model();
+    let which: Which = 'new';
+    const bx = h('div.mt2');
+    const bars = UI.bars(bx, { lw: '5.2em' });
+    const story = h('div.story', { style: { 'font-size': '15px', 'min-height': '3.2em' } });
+
+    const write = (): void => {
+      const m = which === 'new' ? fresh : M;
+      set(
+        story,
+        [0, 1].map(() => h('div', sentence(m.write([], 8, { stop: true })))),
+      );
+    };
+
+    const draw = (): void => {
+      const m = which === 'new' ? fresh : M;
+      const p = m.next(CTX);
+      const top = LM.top(p, 1)[0];
+      bars.set(UI.topItems(p, 6, which === 'old' ? top.w : null));
+      write();
+      f.say(
+        which === 'new'
+          ? 'Random numbers in, noise out. Its favourite here is <b>' +
+              top.w +
+              '</b> at ' +
+              pct(top.p) +
+              ', for no reason at all, and its writing is word salad.'
+          : 'Same wiring, same count of numbers. Only their values changed, and now it knows where cats sit. ' +
+              'The next two lessons are about how the values get from noise to this.',
+      );
+    };
+
+    const pick = UI.seg<Which>(
+      [
+        ['new', 'Untrained'],
+        ['old', 'Trained'],
+      ],
+      which,
+      (v) => {
+        which = v;
+        draw();
+      },
+      { label: 'Which model' },
+    );
+    const again = h('button.chip', { type: 'button', style: { 'min-height': '30px' }, onclick: write }, 'again');
+
+    UI.add(f.body, [
+      UI.toks(CTX, { blank: '?' }),
+      h('div.mt', pick),
+      bx,
+      h('div.pad.mt', h('div.pad-h', h('span', 'It writes'), again), story),
+    ]);
+    draw();
+  },
+
+  /* The loss curve: -log(chance given to the right word). */
+  loss: (host) => {
+    const f = UI.fig(host, { do: 'Slide: how much chance did the right word get?', tag: 'Real maths' });
+    const ch = UI.chart({
+      w: 340,
+      h: 180,
+      x: [0, 1],
+      y: [0, 5],
+      yt: [0, 1, 2, 3, 4, 5],
+      xt: [0, 0.25, 0.5, 0.75, 1],
+      xf: (v) => Math.round(v * 100) + '%',
+      yl: 'loss',
+      label: 'Loss falls as the chance given to the right word rises',
+    });
+    const pts: Pt[] = [];
+    for (let i = 1; i <= 100; i++) {
+      pts.push([i / 100, -Math.log(i / 100)]);
+    }
+    ch.line(pts);
+    const dot = ch.dot(0.49, -Math.log(0.49), 7);
+    const big = h('div.big');
+
+    const draw = (v: number): void => {
+      const p = v / 100;
+      const L = -Math.log(p);
+      dot.setAttribute('cx', String(ch.sx(p)));
+      dot.setAttribute('cy', String(ch.sy(L)));
+      big.textContent = L.toFixed(2);
+      f.say(
+        p <= 0.05
+          ? 'The right word got almost no chance. The loss shoots up: being confidently wrong is punished hardest. ' +
+              'A fresh model starts around here.'
+          : p < 0.4
+            ? 'Some chance for the right word, but not much. There is plenty of loss left to remove.'
+            : p <= 0.6
+              ? 'About half. Our trained model gives <b>mat 49%</b>, a loss of 0.71. In this library that is as good as it gets, ' +
+                'because the cat really is on the mat only half the time.'
+              : p < 0.97
+                ? 'Most of the chance is on the right word, so the loss is small.'
+                : 'Nearly certain, and right. The loss is close to zero: nothing left to fix.',
+      );
+    };
+
+    const sl = UI.slider({
+      label: 'Chance given to the right word',
+      min: 1,
+      max: 100,
+      step: 1,
+      value: 49,
+      fmt: (v) => v + '%',
+      on: draw,
+    });
+
+    UI.add(f.body, [
+      sl.el,
+      h(
+        'div.cols.c21.mt',
+        h('div.pad', ch.el),
+        h('div.pad', h('div.pad-h', 'Loss'), big, h('p.note.mt', 'Zero would be a perfect guess.')),
+      ),
+    ]);
+    draw(49);
+  },
+
+  /* Real gradient steps on a fresh model, using a single sentence. */
+  nudge: (host) => {
+    const f = UI.fig(host, { do: 'Nudge a fresh model on one sentence', tag: 'real' });
+    const sent = 'the cat sat on the mat .';
+    let m: LM.Model;
+    let tr: LM.Trainer;
+    let hist: number[];
+    const bx = h('div.mt2');
+    const bars = UI.bars(bx, { lw: '6.4em' });
+    const st = h('div.stat.mt');
+    const ch = UI.chart({
+      w: 340,
+      h: 130,
+      x: [0, 40],
+      y: [0, 4],
+      yt: [0, 2, 4],
+      xt: [0, 10, 20, 30, 40],
+      yl: 'loss',
+      label: 'Loss after each nudge',
+    });
+
+    const draw = (): void => {
+      const pc = m.next(CTX)[LM.id.mat];
+      const pd = m.next(['the', 'dog', 'sat', 'on', 'the'])[LM.id.mat];
+      const L = hist[hist.length - 1];
+      bars.set([
+        { t: 'cat → mat', p: pc, cls: 'hot' },
+        { t: 'dog → mat', p: pd, cls: 'c-bad' },
+      ]);
+      set(
+        st,
+        h('div', h('b', tr.steps), h('span', tr.steps === 1 ? 'nudge' : 'nudges')),
+        h('div', h('b', L.toFixed(2)), h('span', 'loss on this sentence')),
+        h('div', h('b', '3,643'), h('span', 'numbers moved each time')),
+      );
+      ch.clear();
+      if (hist.length > 1) {
+        ch.line(hist.map((v, i): Pt => [i, v]));
+      }
+      ch.dot(hist.length - 1, L, 5);
+      f.say(
+        tr.steps === 0
+          ? 'A fresh model reads ' + q('the cat sat on the mat.') + ' and gives <b>mat</b> just ' + pct(pc) + '. Press <b>Nudge once</b>.'
+          : tr.steps < 8
+            ? 'Every number moved a hair, each in the direction that makes this sentence more likely. Mat is now at <b>' +
+              pct(pc) +
+              '</b>. Small, but it adds up.'
+            : pc < 0.9
+              ? 'The nudges are adding up: mat is at <b>' + pct(pc) + '</b> and the loss is falling fast.'
+              : 'It now gives mat ' +
+                pct(pc) +
+                '. But look at the red bar: ask about a <b>dog</b> and it says mat as well, ' +
+                pct(pd) +
+                ' sure. One sentence is all it has ever seen, so it memorised it. ' +
+                'To learn that animals differ, it needs a whole library.',
+      );
+    };
+
+    const step = (n: number): void => {
+      for (let i = 0; i < n && tr.steps < 40; i++) {
+        hist.push(tr.step());
+      }
+      // the last point shows the true loss after the nudge, not the loss measured during it
+      hist[hist.length - 1] = m.loss([sent]);
+      draw();
+    };
+
+    const reset = (): void => {
+      m = new LM.Model(23);
+      tr = new LM.Trainer(m, [sent], { batch: 1, lr: 0.01, seed: 3 });
+      hist = [m.loss([sent])];
+      draw();
+    };
+
+    UI.add(f.body, [
+      UI.toks(CTX, { blank: 'mat' }),
+      h(
+        'div.row.mt',
+        UI.btn('Nudge once', () => step(1), 'go'),
+        UI.btn('Nudge 10 times', () => step(10), 'ghost sm'),
+        UI.btn('Start again', reset, 'ghost sm'),
+      ),
+      bx,
+      st,
+      h('div.pad.mt', ch.el),
+    ]);
+    reset();
+  },
+
+  /* Learning rate: a ball taking 12 gradient steps down the valley y = x². */
+  lr: (host) => {
+    const f = UI.fig(host, { do: 'Pick a step size and take 12 steps downhill', tag: 'sketch' });
+    const ch = UI.chart({
+      w: 340,
+      h: 190,
+      x: [-4.2, 4.2],
+      y: [0, 18],
+      pl: 10,
+      pb: 10,
+      label: 'A ball stepping down a valley',
+    });
+    const curve: Pt[] = [];
+    for (let x = -4.2; x <= 4.21; x += 0.1) {
+      curve.push([x, x * x]);
+    }
+    const rates: Record<Rate, RateInfo> = {
+      tiny: {
+        lr: 0.03,
+        say: 'After 12 steps it has barely moved. Training would take forever.',
+      },
+      good: {
+        lr: 0.3,
+        say: 'Big strides while the slope is steep, smaller ones as it flattens out, and it settles at the bottom. This is what you want.',
+      },
+      big: {
+        lr: 1.03,
+        say:
+          'Every step overshoots the bottom and lands higher up on the other side. ' +
+          'The loss grows instead of shrinking: training has blown up.',
+      },
+    };
+    let cur: Rate = 'good';
+
+    const draw = (): void => {
+      ch.clear();
+      ch.line(curve, 'ln2');
+      let x = -2;
+      const path: Pt[] = [[x, x * x]];
+      for (let i = 0; i < 12; i++) {
+        // the slope of x² is 2x
+        x -= rates[cur].lr * 2 * x;
+        path.push([x, x * x]);
+      }
+      ch.line(path);
+      path.forEach((p, i) => {
+        ch.dot(p[0], p[1], i === 0 || i === 12 ? 6 : 3.5);
+      });
+      ch.text(path[0][0], path[0][1] + 2, 'start', 'svgm', 'middle');
+      ch.text(0, 16.5, 'loss', 'svgm', 'middle');
+      f.say(rates[cur].say);
+    };
+
+    const pick = UI.seg<Rate>(
+      [
+        ['tiny', 'Tiny steps'],
+        ['good', 'Good steps'],
+        ['big', 'Too big'],
+      ],
+      cur,
+      (v) => {
+        cur = v;
+        draw();
+      },
+      { label: 'Learning rate' },
+    );
+
+    UI.add(f.body, [pick, h('div.pad.mt', ch.el)]);
+    draw();
+  },
+});

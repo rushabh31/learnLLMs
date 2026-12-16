@@ -1,0 +1,45 @@
+# Lesson: Reasoning
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Reasoning
+subtitle: Thinking before answering
+heading: Teaching it to think before it answers
+lead: Some problems cannot be answered in one guess. Recent models are trained to write out their working
+  first, try things, and get rewarded when the final answer checks out.
+focus: learn to reason
+body:
+  - text: "A model has only one way to think: by writing. Every step it writes down becomes text it can look back
+      at, just as “the” looked back at “cat”."
+  - visual: scratch
+  - heading: Try, check, reinforce
+  - text: How do you train this? Nobody writes out the perfect working for millions of problems. The model tries,
+      a checker marks only the final answer, and whatever led to a correct answer becomes more likely next
+      time. This is **reinforcement learning**.
+  - visual: rl
+takeaway: "Reasoning models write their working as tokens, and learn by trial and reward: attempts that end in
+  a correct answer are reinforced."
+recap:
+  text: Thinking is writing. Attempts that reach a correct answer are reinforced.
+more:
+  - title: The maths, gently
+    hint: reward in place of an answer key
+    body:
+      - text: "It is the nudge from lesson 7 with one change. There is no “right next word” any more, so the nudge is
+          scaled by how well the attempt went compared with the average:"
+      - formula: nudge ∝ ( reward − average reward ) × slope of ln P( what it did )
+      - text: "Better than average: what it did becomes more likely. Worse than average: less likely. This rule is
+          called a **policy gradient**."
+  - title: In real LLMs
+    hint: models that take their time
+    body:
+      - text: Since 2024, “reasoning” models and “extended thinking” modes spend extra tokens on working before they
+          reply. Tasks that a program can verify, such as maths and code, are ideal for this kind of training,
+          because the checker never gets tired.
+check:
+  question: How does a language model “think”?
+  options:
+    - By writing intermediate tokens that it can then look back at
+    - By switching to a separate logic engine
+    - By pausing until the answer arrives
+  answer: 1
+  why: Its working is just more text. Each written step becomes context for the next guess.

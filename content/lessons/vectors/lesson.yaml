@@ -1,0 +1,54 @@
+# Lesson: Vectors
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Vectors
+subtitle: Giving every piece a meaning
+heading: Every token gets a list of numbers
+lead: "Token number 2 tells the model nothing about cats. So each token is swapped for a **vector**: a list of
+  numbers the model learned by itself, in which similar words end up with similar lists."
+focus: vectors
+body:
+  - text: Think of a big table with one row per token. Looking up a token means reading out its row. In our model
+      each row holds 16 numbers.
+  - visual: vec-lookup
+  - heading: Similar words, similar lists
+  - text: The interesting part is what training does to these rows. Words that are *used* alike drift toward each
+      other.
+  - visual: vec-compare
+  - text: This is the first glimpse of something that looks like meaning. The model was never told that a kitten
+      is a kind of cat. It just noticed that the two words turn up in the same places.
+  - visual: vec-map
+  - heading: Where a word sits matters too
+  - text: "“The cat sat on the mat” and “the mat sat on the cat” use exactly the same tokens. To keep them apart,
+      the model adds a second list to every token: a stamp for its position in the sentence."
+  - visual: vec-pos
+takeaway: Each token becomes a learned list of numbers. Similar words get similar lists, and a position stamp
+  records where each one sits.
+recap:
+  text: Each token becomes a learned list of numbers, plus a stamp for its position.
+more:
+  - title: The maths, gently
+    hint: rows, and the angle between them
+    body:
+      - text: "The table is called the **embedding matrix**, E. Ours has 43 rows of 16 numbers, so 688 numbers in all.
+          The vector that enters the model for the word in place t is its row plus the stamp for that place:"
+      - formula: x<sub>t</sub> = E[ token<sub>t</sub> ] + P[ t ]
+      - text: "Likeness between two lists a and b is measured by the **cosine**: multiply them number by number, add
+          up, and divide by their lengths. 1 means they point the same way, 0 means unrelated, and −1 means
+          opposite."
+      - formula: cos(a, b) = (a · b) / ( |a| × |b| )
+  - title: In real LLMs
+    hint: thousands of numbers per token
+    body:
+      - text: GPT-2 small gives every token 768 numbers. The largest GPT-3 used 12,288. More numbers means more room
+          for shades of meaning.
+      - text: "A famous finding from early word-vector research: take the vector for *king*, subtract *man*, add
+          *woman*, and you land close to *queen*. Directions in this space carry meaning."
+check:
+  question: Where do the numbers in a word’s vector come from?
+  options:
+    - A person writes them, using a dictionary
+    - They are the word’s letters turned into numbers
+    - The model adjusts them during training until its guesses get good
+  answer: 3
+  why: They start out random. Training nudges them, and words used in similar ways end up with similar numbers.

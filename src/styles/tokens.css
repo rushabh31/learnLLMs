@@ -1,0 +1,143 @@
+/*
+ * Design tokens. Everything visual reads from these variables; see DESIGN.md for what each one means.
+ *
+ * The look: a quiet table in morning light. Warm oat paper, cool lilac work trays, soft pastel tiles.
+ * One colour has a fixed meaning across the course: butter yellow (--mark) is "being looked at or chosen".
+ */
+:root {
+  /* surfaces */
+  --paper: #f5f2ec; /* the page */
+  --panel: #ece9f4; /* work trays: the frame of every visual */
+  --card: #fffdf9; /* things that sit on a tray or on the page */
+
+  /* text */
+  --ink: #2c2a3c;
+  --ink2: #565268; /* secondary text */
+  --ink3: #6c6780; /* quiet labels; still 4.5:1 on paper */
+  --line: rgb(44 42 60 / 0.15);
+  --line2: rgb(44 42 60 / 0.08);
+
+  /* the highlighter */
+  --mark: #f7dc86;
+  --mark-rgb: 247 220 134;
+  --on-mark: #2c2a3c;
+
+  /* lilac: controls, progress, the check panel */
+  --lav: #dfd9f4; /* soft fill */
+  --fill: #ab9de6; /* bars and filled marks */
+  --deep: #5a4aae; /* accent ink: links, focus, chart lines */
+  --glow: 90 74 174; /* shadow tint */
+
+  /* word roles, used only inside visuals */
+  --who: #f0a58a;
+  --where: #7ec8b8;
+  --does: #a99be8;
+  --food: #e89abf;
+  --how: #a5cf8b;
+  --glue: #c9c4d2;
+
+  /* vector kinds, used only inside visuals: meaning, position, question, label, hand-over, blend */
+  --x: #86c995;
+  --pos: #efbd6c;
+  --q: #88a8ee;
+  --k: #f0a58a;
+  --v: #6cc3b6;
+  --z: #b29df0;
+
+  --good: #2f8a5c;
+  --bad: #c9506b;
+
+  /* type */
+  --display: 'Newsreader Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --body: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* measures */
+  --col: 680px; /* the reading column */
+  --gut: 18px; /* page gutter */
+  --bar: 54px; /* top bar height */
+  --rail: 296px; /* lesson list on wide screens */
+  --r: 20px; /* tray radius */
+  --r-sm: 12px; /* card radius */
+
+  /* depth: things rest on the table, they do not float */
+  --rest: 0 1px 0 var(--line2), 0 6px 16px -10px rgb(var(--glow) / 0.35);
+  --lift: 0 1px 0 var(--line2), 0 18px 40px -22px rgb(var(--glow) / 0.5);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+
+/* Evening: the same table by lamplight. Applied when the device prefers dark, or when the learner chooses it. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #1b1b23;
+    --panel: #23222e;
+    --card: #2d2c3a;
+    --ink: #efecf6;
+    --ink2: #c6c1d5;
+    --ink3: #a09bb3;
+    --line: rgb(255 255 255 / 0.18);
+    --line2: rgb(255 255 255 / 0.09);
+    --mark: #f0d687;
+    --mark-rgb: 240 214 135;
+    --on-mark: #26243a;
+    --lav: #3b3658;
+    --fill: #8f81d9;
+    --deep: #bbaef9;
+    --glow: 0 0 0;
+    --who: #f3ab93;
+    --where: #7fcfc3;
+    --does: #b7a9f4;
+    --food: #eea5c8;
+    --how: #a6d8a0;
+    --glue: #8d88a0;
+    --x: #97d4a3;
+    --pos: #f1c886;
+    --q: #a0b7f6;
+    --k: #f3ab93;
+    --v: #7fcfc3;
+    --z: #bfadf7;
+    --good: #8ed6a8;
+    --bad: #f393a7;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --paper: #1b1b23;
+  --panel: #23222e;
+  --card: #2d2c3a;
+  --ink: #efecf6;
+  --ink2: #c6c1d5;
+  --ink3: #a09bb3;
+  --line: rgb(255 255 255 / 0.18);
+  --line2: rgb(255 255 255 / 0.09);
+  --mark: #f0d687;
+  --mark-rgb: 240 214 135;
+  --on-mark: #26243a;
+  --lav: #3b3658;
+  --fill: #8f81d9;
+  --deep: #bbaef9;
+  --glow: 0 0 0;
+  --who: #f3ab93;
+  --where: #7fcfc3;
+  --does: #b7a9f4;
+  --food: #eea5c8;
+  --how: #a6d8a0;
+  --glue: #8d88a0;
+  --x: #97d4a3;
+  --pos: #f1c886;
+  --q: #a0b7f6;
+  --k: #f3ab93;
+  --v: #7fcfc3;
+  --z: #bfadf7;
+  --good: #8ed6a8;
+  --bad: #f393a7;
+  color-scheme: dark;
+}
+
+@media (min-width: 560px) {
+  :root {
+    --gut: 28px;
+  }
+}

@@ -1,0 +1,47 @@
+# Lesson: Preferences
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Preferences
+subtitle: Learning what people like
+heading: Teaching taste
+lead: "Copying example answers only goes so far. Many answers are correct, yet some are plainly better:
+  clearer, kinder, more honest about what they do not know. To teach that, people compare answers and the
+  model is pushed toward the kind they prefer."
+focus: learn taste
+body:
+  - text: It is hard to write down what makes an answer good, but easy to say which of two you like more. So that
+      is what people are asked. You be the judge.
+  - visual: votes
+  - heading: Push toward high scores, on a leash
+  - text: Once a scorer exists, the model can be trained to write answers that score well. But a scorer learned
+      from a few thousand votes is never perfect, and a model pushed too hard will find its blind spots.
+  - visual: leash
+takeaway: People’s comparisons train a scorer, and the scorer trains the model. This is how tone, helpfulness
+  and care get in.
+recap:
+  text: People compare answers, a scorer learns their taste, and the model follows on a leash.
+more:
+  - title: The maths, gently
+    hint: a scorer and a leash
+    body:
+      - text: "The scorer gives every answer a number r. It is trained so that the answer people preferred gets the
+          higher number:"
+      - formula: P( A beats B ) = 1 / ( 1 + e<sup>r(B) − r(A)</sup> )
+      - text: "The model is then trained to raise the score of what it writes, minus a penalty for drifting away from
+          how it behaved before. The balance between the two is the leash:"
+      - formula: new chance ∝ old chance × e<sup>push × score</sup>
+  - title: In real LLMs
+    hint: learning from human feedback
+    body:
+      - text: This is **reinforcement learning from human feedback**, RLHF, the step that turned capable text models
+          into pleasant assistants around 2022. A newer shortcut called DPO skips the separate scorer and
+          learns from the pairs directly.
+      - text: Some labs also write down the principles they want and have a model do much of the comparing.
+check:
+  question: Why not push the model as hard as possible toward high scores?
+  options:
+    - It would use too much electricity
+    - The scorer is imperfect, and the model would learn to exploit its flaws
+    - High scores make answers too short
+  answer: 2
+  why: Pushed too hard, a model stops being helpful and starts gaming the scorer. The leash keeps it honest.

@@ -1,0 +1,354 @@
+/* Visuals for the lesson "inside" (the whole trip through the model, stacked blocks, and where the numbers live). */
+import * as LM from '@/model/engine';
+import { UI, h, set, pct, type VecRole } from '@/ui';
+import { defineVisuals } from '@/visuals/define';
+import { model, words, q, label, subjHead, subjChips } from '@/visuals/shared';
+
+/** One stop on the trip through the model. */
+interface Stop {
+  title: string;
+  note: string;
+}
+
+/** Published sizes of one model. */
+interface ModelSize {
+  name: string;
+  blocks: number;
+  /** numbers per token (vector size) */
+  width: number;
+  /** attention heads per block */
+  heads: number;
+  /** numbers in the whole model */
+  params: number;
+  say: string;
+}
+
+type ModelKey = 'ours' | 'gpt2' | 'gpt3' | 'llama';
+
+/** One part of our model and the numbers it holds. */
+interface Part {
+  name: string;
+  count: number;
+  color: string;
+  text: string;
+}
+
+export default defineVisuals({
+  trip: (host) => {
+    const f = UI.fig(host, {
+      do: 'Follow the sentence through the model. Tap each stop',
+      tag: 'real',
+      wide: true,
+    });
+    const M = model();
+    const sh = subjHead();
+    let sub = 'cat';
+    let k = 0;
+    const stops: Stop[] = [
+      { title: 'Cut into tokens', note: 'Text becomes numbered pieces' },
+      { title: 'Look up vectors', note: 'Meaning plus position' },
+      { title: 'Attention', note: 'Each word looks back' },
+      { title: 'Thinking layer', note: '32 switches sharpen the mix' },
+      { title: 'Score every word', note: '43 chances come out' },
+    ];
+    const flow = h('div.flow');
+    const detail = h('div.pad');
+    const guess = h('div.pad');
+    const gb = h('div');
+    const bars = UI.bars(gb, { lw: '4.2em' });
+    const gh = h('div.pad-h');
+    const wait = h('p.note', 'No guess yet. There is nothing to read until the tokens have vectors.');
+    UI.add(guess, [gh, wait, gb]);
+
+    const draw = (): void => {
+      const w = words(sub, 'sat');
+      const ids = LM.context(w);
+      const fw = M.forward(ids);
+      const r = fw.T - 1;
+      const ws = ids.map(label);
+      const best = LM.top(fw.probs[r], 1)[0].w;
+      set(
+        flow,
+        stops.map((st, i) => [
+          i ? h('div.jn') : null,
+          h(
+            'button.st' + (i === k ? '.on' : ''),
+            {
+              type: 'button',
+              onclick: () => {
+                k = i;
+                draw();
+              },
+            },
+            h('span.n', i + 1),
+            h('span', h('b', st.title), h('small', st.note)),
+          ),
+        ]),
+      );
+      const stage = k === 1 ? fw.x0[r] : k === 2 ? fw.x1[r] : fw.x2[r];
+      const p = k === 0 ? null : k >= 3 ? fw.probs[r] : LM.softmax(M.readout(stage));
+      const max = Math.max(...Array.from(fw.x2[r], Math.abs));
+      const strip = (v: ArrayLike<number>, role: VecRole): HTMLDivElement =>
+        UI.vrow('the', UI.vec(Array.from(v), role, { cw: 12, max }), { small: 'last word' });
+
+      if (k === 0) {
+        set(detail, h('div.pad-h', 'Tokens'), UI.toks(ws.slice(1), { sub: ids.slice(1) }));
+      } else if (k === 1) {
+        set(
+          detail,
+          h('div.pad-h', 'Vector of the last word'),
+          strip(fw.x0[r], 'x'),
+          h('p.note.mt', 'Row for “the” plus the stamp for place 5. Nothing about the ' + sub + ' yet.'),
+        );
+      } else if (k === 2) {
+        set(
+          detail,
+          h('div.pad-h', 'Where the last word looks'),
+          UI.toks(ws, {
+            attn: Array.from(fw.att[sh][r]),
+            sub: ws.map((_, i) => pct(fw.att[sh][r][i])),
+          }),
+          h('div.mt'),
+          strip(fw.x1[r], 'z'),
+          h('p.note.mt', 'Same vector, after the blend from ' + sub + ' was added.'),
+        );
+      } else if (k === 3) {
+        const hv = Array.from(fw.h[r]);
+        const hm = Math.max(...hv);
+        const on = hv.filter((v) => v > 0).length;
+        set(
+          detail,
+          h('div.pad-h', h('span', 'Switches'), h('b', on + ' of 32 on')),
+          h(
+            'div.neurons',
+            hv.map((v) => h('i', { style: { '--o': (0.08 + (0.92 * v) / hm).toFixed(2) } })),
+          ),
+          h('div.mt'),
+          strip(fw.x2[r], 'ink'),
+          h('p.note.mt', 'The finished vector for the last word.'),
+        );
+      } else {
+        // the output table U, flattened: one column of 16 numbers per word
+        const U = Array.from(M.w.subarray(M.off.U, M.off.U + LM.D * LM.V));
+        set(
+          detail,
+          h('div.pad-h', 'Compare with each word’s row'),
+          ['mat', 'sofa', 'rug', 'roof'].map((x) => {
+            const row = U.filter((_, i) => i % LM.V === LM.id[x]);
+            return UI.vrow(x, UI.vec(row, 'ink', { cw: 12 }), { after: pct(fw.probs[r][LM.id[x]]) });
+          }),
+          h('p.note.mt', 'The better a word’s row lines up with the finished vector, the bigger its chance.'),
+        );
+      }
+
+      gh.textContent = k === 0 ? 'The guess so far' : k < 3 ? 'If we read off a guess right here' : 'The guess';
+      gb.hidden = k === 0;
+      wait.hidden = k !== 0;
+      if (p) bars.set(UI.topItems(p, 5, k >= 2 ? best : null, [best]));
+      const pm = p ? pct(p[LM.id[best]]) : '';
+      f.say(
+        k === 0
+          ? 'Five tokens go in. From this point on, the model only handles numbers.'
+          : k === 1
+            ? 'Before any looking back, the last ' +
+              q('the') +
+              ' only knows it is a ' +
+              q('the') +
+              ' in place 5. Read as a guess, that gives <b>' +
+              best +
+              ' ' +
+              pm +
+              '</b>: every place the model knows is about equally likely.'
+            : k === 2
+              ? 'Attention copied the news about the <b>' +
+                sub +
+                '</b> into the last word. The very same reading now gives <b>' +
+                best +
+                ' ' +
+                pm +
+                '</b>.'
+              : k === 3
+                ? 'The thinking layer turns that mix into a decision: <b>' +
+                  best +
+                  ' ' +
+                  pm +
+                  '</b>. Different animals switch on different switches.'
+                : 'Last step: the finished vector is matched against a row for each of the 43 words, and softmax turns the matches ' +
+                  'into chances. <b>' +
+                  best +
+                  ' ' +
+                  pm +
+                  '</b>, the number you have seen since lesson 1.',
+      );
+    };
+
+    const chips = subjChips(sub, (v) => {
+      sub = v;
+      draw();
+    });
+    UI.add(f.body, [chips, h('div.cols.c2.mt', flow, h('div.stack', detail, guess))]);
+    draw();
+  },
+
+  stack: (host) => {
+    const f = UI.fig(host, {
+      do: 'Real models repeat the block many times',
+      tag: 'Published sizes',
+    });
+    const data: Record<ModelKey, ModelSize> = {
+      ours: {
+        name: 'Ours',
+        blocks: 1,
+        width: 16,
+        heads: 2,
+        params: 3643,
+        say: 'One block is enough for cats and mats.',
+      },
+      gpt2: {
+        name: 'GPT-2 small, 2019',
+        blocks: 12,
+        width: 768,
+        heads: 12,
+        params: 124e6,
+        say: 'Twelve rounds of looking back and thinking. Enough to write fluent paragraphs.',
+      },
+      gpt3: {
+        name: 'GPT-3, 2020',
+        blocks: 96,
+        width: 12288,
+        heads: 96,
+        params: 175e9,
+        say: 'Ninety-six rounds, and every word carries 12,288 numbers. Enough to answer questions and write code.',
+      },
+      llama: {
+        name: 'Llama 3.1 405B, 2024',
+        blocks: 126,
+        width: 16384,
+        heads: 128,
+        params: 405e9,
+        say: 'One hundred and twenty-six rounds. Early blocks tend to handle wording and grammar, later ones meaning and plans.',
+      },
+    };
+    let cur: ModelKey = 'ours';
+    const tower = h('div.blocks', {
+      style: {
+        width: '120px',
+        margin: '0 auto',
+      },
+    });
+    const st = h('div.stat');
+
+    const draw = (): void => {
+      const d = data[cur];
+      // draw at most 14 blocks, then say how many there really are
+      const n = Math.min(d.blocks, 14);
+      set(
+        tower,
+        h('i.io'),
+        Array.from({ length: n }, () => h('i')),
+        d.blocks > n ? h('i.more', '… ' + d.blocks + ' blocks') : null,
+        h('i.out'),
+      );
+      set(
+        st,
+        h('div', h('b', d.blocks), h('span', d.blocks === 1 ? 'block' : 'blocks, one after another')),
+        h('div', h('b', UI.num(d.width)), h('span', 'numbers per token')),
+        h('div', h('b', d.params < 1e6 ? UI.num(d.params) : UI.big(d.params)), h('span', 'numbers in the whole model')),
+      );
+      f.say(d.say + ' Each block has ' + d.heads + ' attention heads.');
+    };
+
+    const modelSeg = UI.seg<ModelKey>(
+      [
+        ['ours', 'Ours'],
+        ['gpt2', 'GPT-2 small'],
+        ['gpt3', 'GPT-3'],
+        ['llama', 'Llama 3.1'],
+      ],
+      cur,
+      (v) => {
+        cur = v;
+        draw();
+      },
+      { wrap: true, label: 'Model' },
+    );
+    const key = h(
+      'div.key.mt',
+      h('span', { style: { '--c': 'var(--x)' } }, 'vectors in'),
+      h('span', { style: { '--c': 'var(--z)' } }, 'block'),
+      h('span', { style: { '--c': 'var(--ink)' } }, 'scores out'),
+    );
+    UI.add(f.body, [modelSeg, h('div.cols.c2.mt', h('div.pad', tower, key), st)]);
+    draw();
+  },
+
+  params: (host) => {
+    const f = UI.fig(host, {
+      do: 'Where our 3,643 numbers live. Tap a part',
+      tag: 'real',
+    });
+    const parts: Part[] = [
+      {
+        name: 'Token table',
+        count: 688,
+        color: 'var(--x)',
+        text: '43 rows of 16 numbers: the meanings from lesson 3.',
+      },
+      {
+        name: 'Position stamps',
+        count: 128,
+        color: 'var(--pos)',
+        text: '8 places, 16 numbers each.',
+      },
+      {
+        name: 'Attention',
+        count: 1024,
+        color: 'var(--q)',
+        text: 'Four 16 × 16 tables: one makes questions, one labels, one the lists to hand over, and one writes the blend back.',
+      },
+      {
+        name: 'Thinking layer',
+        count: 1072,
+        color: 'var(--z)',
+        text: '16 numbers fan out to 32 switches and back to 16, with a small offset for each.',
+      },
+      {
+        name: 'Final scoring',
+        count: 731,
+        color: 'var(--ink)',
+        text: 'A row of 16 numbers for each of the 43 words, plus one offset per word.',
+      },
+    ];
+    let k = 2;
+    const bar = h('div.split');
+    const out = h('div.pad.mt');
+
+    const draw = (): void => {
+      set(
+        bar,
+        parts.map((p, i) =>
+          h('button' + (i === k ? '.on' : ''), {
+            type: 'button',
+            style: {
+              flex: p.count + ' 1 0',
+              '--c': p.color,
+            },
+            'aria-label': p.name,
+            onclick: () => {
+              k = i;
+              draw();
+            },
+          }),
+        ),
+      );
+      const part = parts[k];
+      set(out, h('div.pad-h', h('span', part.name), h('b', UI.num(part.count) + ' numbers')), h('p', part.text));
+      f.say(
+        '688 + 128 + 1,024 + 1,072 + 731 = <b>3,643</b>. These numbers are the whole model. Everything it ' + q('knows') + ' is in them.',
+      );
+    };
+
+    UI.add(f.body, [bar, out]);
+    draw();
+  },
+});

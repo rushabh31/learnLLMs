@@ -1,0 +1,50 @@
+# Lesson: One guess
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: One guess
+subtitle: What a language model actually does
+heading: It all starts with one guess
+lead: "A language model is a machine with one job: look at some text and say which word probably comes next.
+  The essays, the code, the conversations are all this one trick, repeated."
+focus:
+  - text
+  - chances
+body:
+  - text: Here is the sentence we will follow through the whole course. Before the model has a go, try it yourself.
+  - visual: guess-you
+  - heading: The guess depends on the text
+  - text: The model has no fixed answer stored anywhere. Its guess is worked out fresh from the words in front of
+      it. Change one word and watch.
+  - visual: guess-swap
+  - heading: From one word to a whole story
+  - text: How do you get whole sentences out of a machine that only guesses one word? You let it guess, **add the
+      chosen word to the text**, and ask again. And again.
+  - visual: guess-loop
+  - text: That loop is all there is to it. When a chatbot’s answer appears on your screen word by word, you are
+      watching this loop run.
+takeaway: A language model turns text into a chance for every possible next word. Writing is guess, add, repeat.
+more:
+  - title: The maths, gently
+    hint: chances that multiply
+    body:
+      - text: "The model computes a **probability** for each word it knows: a number between 0 and 1, where all the
+          numbers together add up to exactly 1 (that is, 100%)."
+      - formula: P( next word | the text so far )
+      - text: Read the bar as “given”. Because every word is guessed given the words before it, the chance of a whole
+          sentence is just the chances of its steps multiplied together.
+      - visual: guess-chain
+  - title: In real LLMs
+    hint: the same loop, bigger
+    body:
+      - text: Exactly the same loop. A real model chooses among roughly 50,000 to 200,000 word pieces instead of our
+          43 words, and it reads thousands of words of earlier text instead of our 8.
+      - text: Our model learned its chances from a tiny library of stories in which cats mostly sit on mats. A real
+          model learned from a large slice of everything people have written.
+check:
+  question: When a chatbot writes a long answer, what is it actually doing?
+  options:
+    - Looking up a stored answer and showing it slowly
+    - Guessing the next word piece, adding it to the text, and repeating
+    - Writing the whole answer at once, then revealing it
+  answer: 2
+  why: Each word is a fresh guess, based on everything written so far. There is no stored answer.

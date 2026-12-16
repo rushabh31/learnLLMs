@@ -1,0 +1,913 @@
+/* The frame: top bar, lesson list, start page, lesson page. */
+
+/* ---------- top bar ---------- */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--gut);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line2);
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
+  font: 600 19px/1 var(--display);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand em {
+  font-weight: 400;
+  color: var(--ink2);
+}
+/* the blank from the running sentence, waiting for its word */
+.caret {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.62em;
+  margin-left: 0.1em;
+  background: var(--mark);
+  border-radius: 3px;
+  transform: translateY(0.04em);
+}
+.bar-mid {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bar-mid b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.icon-btn,
+.menu-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 600;
+  font-size: 14.5px;
+  transition: border-color 0.2s;
+}
+.icon-btn {
+  width: 38px;
+  padding: 0;
+}
+.menu-btn {
+  padding: 0 14px 0 12px;
+}
+.icon-btn:hover,
+.menu-btn:hover {
+  border-color: var(--fill);
+}
+.icon-btn .i-moon,
+:root[data-theme='dark'] .icon-btn .i-sun {
+  display: none;
+}
+:root[data-theme='dark'] .icon-btn .i-moon {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .icon-btn .i-sun {
+    display: none;
+  }
+  :root:not([data-theme='light']) .icon-btn .i-moon {
+    display: block;
+  }
+}
+/* one tick per lesson, along the bottom edge of the bar */
+.segs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 3px;
+  display: flex;
+  gap: 3px;
+  padding: 0 var(--gut);
+  pointer-events: none;
+}
+.segs i {
+  flex: 1;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--line2);
+  transition: background-color 0.3s;
+}
+.segs i.done {
+  background: var(--fill);
+}
+.segs i.on {
+  background: var(--mark);
+  box-shadow: 0 0 0 0.5px rgb(var(--glow) / 0.25);
+}
+
+/* ---------- lesson list: a full sheet on small screens, a rail on wide ones ---------- */
+.toc {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: var(--paper);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px var(--gut) 40px;
+  display: none;
+}
+.toc.open {
+  display: block;
+  animation: sheet 0.28s var(--ease);
+}
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.toc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  margin-bottom: 6px;
+}
+.toc-top b {
+  font: 500 26px/1 var(--display);
+  letter-spacing: -0.015em;
+}
+.toc-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+}
+.toc-close svg {
+  width: 20px;
+  height: 20px;
+}
+.toc-part {
+  margin: 24px 0 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink3);
+}
+.toc-part span {
+  color: var(--ink2);
+  margin-left: 0.35em;
+}
+.toc a {
+  display: grid;
+  grid-template-columns: 30px 1fr 20px;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 10px;
+  margin: 0 -10px;
+  border-radius: 12px;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.toc a .n,
+.part ol a .n {
+  font: 500 13px/1 var(--mono);
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.toc a .t,
+.part ol a .t {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.toc a .t small,
+.part ol a .t small {
+  display: block;
+  font-weight: 400;
+  font-size: 13.5px;
+  color: var(--ink2);
+  margin-top: 2px;
+}
+/* done mark: an empty ring that fills in */
+.toc a .d,
+.part ol a .d {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+.toc a.done .d,
+.part ol a.done .d {
+  background: var(--fill);
+  border-color: var(--fill);
+}
+.toc a.done .d::after,
+.part ol a.done .d::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--card);
+  border-width: 0 2px 2px 0;
+  transform: rotate(40deg);
+}
+.toc a.on {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+.toc a.on .n,
+.toc a.on .t small {
+  color: var(--on-mark);
+}
+.toc a.on .d {
+  border-color: rgb(44 42 60 / 0.4);
+}
+.toc a:hover:not(.on) {
+  background: var(--panel);
+}
+.toc-home {
+  margin-top: 2px;
+}
+.toc-home .n {
+  display: grid;
+}
+
+/* ---------- page frame ---------- */
+main {
+  display: block;
+}
+.view {
+  display: block;
+  padding: 0 var(--gut) 80px;
+}
+.js .view:not(.on) {
+  display: none;
+}
+/* the one authored moment: a page settles into place like a sheet laid on the table */
+.js .view.on {
+  animation: settle 0.42s var(--ease);
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- start page ---------- */
+.home .hero {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 0 34px;
+}
+.home h1 {
+  font-size: clamp(42px, 11.5vw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  max-width: 12ch;
+}
+.hero-grid {
+  display: grid;
+  gap: 30px;
+  margin-top: 26px;
+}
+.hero-lede {
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--ink2);
+  max-width: 34em;
+}
+.hero-lede b,
+.hero-lede strong {
+  color: var(--ink);
+}
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 24px;
+}
+.facts {
+  display: grid;
+  gap: 6px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.facts b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.demo {
+  background: var(--card);
+  border: 1px solid var(--line2);
+  border-radius: 24px;
+  padding: 18px 16px 16px;
+  box-shadow: var(--lift);
+}
+.demo-h {
+  margin-bottom: 14px;
+}
+.demo .toks {
+  font-size: clamp(18px, 5.3vw, 25px);
+}
+.demo-hint {
+  font-size: 14.5px;
+  color: var(--ink2);
+  margin: 12px 0 14px;
+}
+.live {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink2);
+}
+.live::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent);
+}
+.live.sketch::before {
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--ink3);
+  width: 9px;
+  height: 9px;
+}
+.journey {
+  max-width: 1040px;
+  margin: 30px auto 0;
+}
+.journey h2 {
+  font-size: clamp(28px, 6vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.journey > p {
+  color: var(--ink2);
+  margin-top: 8px;
+  max-width: 36em;
+}
+/* a table of contents, as in a book: parts as headings, lessons as ruled lines */
+.parts {
+  display: grid;
+  gap: 30px 44px;
+  margin-top: 26px;
+}
+.part h3 {
+  font-size: 23px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.part h3 .pn {
+  display: block;
+  font: 600 13.5px/1.2 var(--body);
+  letter-spacing: 0;
+  color: var(--ink3);
+  margin-bottom: 4px;
+}
+.part ol a {
+  display: grid;
+  grid-template-columns: 30px 1fr 20px;
+  gap: 8px;
+  align-items: center;
+  min-height: 58px;
+  padding: 9px 8px;
+  margin: 0 -8px;
+  text-decoration: none;
+  border-radius: 12px;
+  transition: background-color 0.15s;
+}
+.part ol li + li {
+  border-top: 1px solid var(--line2);
+}
+.part ol a:hover {
+  background: var(--panel);
+}
+.part ol a.next .t::after {
+  content: 'Up next';
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mark);
+  color: var(--on-mark);
+  font: 600 12px/1.4 var(--body);
+  vertical-align: 1px;
+}
+.part ol a.next .t small::after {
+  content: none;
+}
+.colophon {
+  max-width: 1040px;
+  margin: 40px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.colophon p,
+.colophon {
+  max-inline-size: 1040px;
+}
+
+/* ---------- lesson page ---------- */
+.l-head {
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: 34px 0 4px;
+}
+.lesson h1 {
+  font-size: clamp(34px, 8.6vw, 54px);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+.lead {
+  font-size: 19.5px;
+  line-height: 1.5;
+  color: var(--ink2);
+  margin-top: 16px;
+}
+.lead b,
+.lead strong {
+  color: var(--ink);
+}
+/* where this lesson sits: its number, its part, and its step in the pipeline */
+.where {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.where-t {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.where-t span {
+  font-weight: 400;
+  color: var(--ink2);
+  margin-left: 0.5em;
+}
+.map {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 30px 2px 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+}
+.map::-webkit-scrollbar {
+  display: none;
+}
+.map li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+  line-height: 1;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.map li span {
+  padding: 6px 0;
+}
+.map li + li::before {
+  content: '';
+  width: 14px;
+  height: 1px;
+  margin: 0 8px;
+  background: var(--line);
+}
+.map li.was {
+  color: var(--ink2);
+}
+.map li.on span {
+  /* the current step is highlighted the way the model highlights a word */
+  background: var(--mark);
+  color: var(--on-mark);
+  font-weight: 700;
+  padding: 6px 9px;
+  border-radius: 8px;
+}
+.prose {
+  max-width: var(--col);
+  margin: 0 auto;
+}
+.prose > p,
+.prose > h2,
+.prose > ul,
+.prose > ol {
+  margin-top: 18px;
+}
+.prose > h2 {
+  font-size: clamp(25px, 5.8vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  margin-top: 48px;
+}
+.prose > h2 + p {
+  margin-top: 10px;
+}
+.prose p code,
+.more code,
+.fig-say code {
+  font: 500 0.9em var(--mono);
+  background: var(--panel);
+  padding: 0.1em 0.38em;
+  border-radius: 6px;
+}
+.prose > ul li,
+.more .in > ul li {
+  position: relative;
+  padding-left: 20px;
+  margin-top: 8px;
+}
+.prose > ul li::before,
+.more .in > ul li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+/* the summary of the lesson */
+.take {
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.take b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.take p {
+  font: 500 clamp(22px, 5.4vw, 28px) / 1.28 var(--display);
+  letter-spacing: -0.012em;
+  margin-top: 8px;
+  text-wrap: balance;
+}
+
+/* folded sections */
+.more {
+  margin-top: 12px;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--rest);
+}
+.take + .more {
+  margin-top: 28px;
+}
+.more summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  font-weight: 700;
+  min-height: 52px;
+  border-radius: 16px;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+/* plus that turns into a minus */
+.more summary::before {
+  content: '';
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) center / 10px 1.6px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) center / 1.6px 10px no-repeat,
+    var(--lav);
+  transition: background-size 0.25s var(--ease);
+}
+.more[open] summary::before {
+  background-size:
+    10px 1.6px,
+    1.6px 0,
+    auto;
+}
+.more summary small {
+  margin-left: auto;
+  padding-left: 8px;
+  font-weight: 400;
+  color: var(--ink2);
+  font-size: 14px;
+  text-align: right;
+}
+@media (max-width: 559px) {
+  .more summary {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    row-gap: 0;
+  }
+  .more summary::before {
+    grid-row: span 2;
+  }
+  .more summary small {
+    grid-column: 2;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+  }
+}
+/* on a phone the progress strip and the lesson header already say where you are */
+@media (max-width: 459px) {
+  .bar-mid {
+    visibility: hidden;
+  }
+}
+.more .in {
+  padding: 2px 16px 18px;
+  font-size: 16px;
+}
+.more .in > * + * {
+  margin-top: 12px;
+}
+.more .fig {
+  margin-left: 0;
+  margin-right: 0;
+  box-shadow: none;
+}
+.formula {
+  font: 500 15px/1.7 var(--mono);
+  background: var(--panel);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.formula b,
+.formula strong {
+  background: var(--mark);
+  color: var(--on-mark);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+/* the check question, and the quiz */
+.check {
+  margin: 40px calc(var(--gut) * -1 + 6px) 0;
+  background: var(--lav);
+  border-radius: 24px;
+  padding: 22px 16px 18px;
+}
+.check .ck {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.check .cq {
+  font: 500 clamp(22px, 5.4vw, 26px) / 1.22 var(--display);
+  letter-spacing: -0.012em;
+  margin-top: 8px;
+  text-wrap: balance;
+}
+.check .co {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.check .co button {
+  text-align: left;
+  min-height: 50px;
+  padding: 11px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--line2);
+  background: var(--card);
+  font-size: 16px;
+  line-height: 1.35;
+  transition:
+    border-color 0.15s,
+    background-color 0.25s,
+    transform 0.15s var(--ease);
+}
+.check .co button:hover:not([disabled]) {
+  border-color: var(--fill);
+  transform: translateY(-1px);
+}
+.check .co button.ok {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+  font-weight: 700;
+}
+.check .co button.no {
+  opacity: 0.5;
+  text-decoration: line-through;
+  background: transparent;
+}
+.check .cw {
+  margin-top: 14px;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.check .cw:empty {
+  display: none;
+}
+.quiz-next {
+  margin-top: 16px;
+}
+.quiz .btn:not(.go) {
+  background: var(--card);
+}
+.score {
+  font: 500 clamp(40px, 10vw, 56px) / 1 var(--display);
+  letter-spacing: -0.02em;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* back and next */
+.l-foot {
+  max-width: var(--col);
+  margin: 30px auto 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.l-foot a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  min-height: 68px;
+  padding: 12px 20px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+.l-foot a small {
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+.l-foot a b {
+  font: 500 21px/1.15 var(--display);
+  letter-spacing: -0.01em;
+}
+.l-foot a.nx {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+}
+.l-foot a.nx small {
+  color: inherit;
+  opacity: 0.75;
+}
+.l-foot a:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rest);
+}
+
+/* ---------- wider screens ---------- */
+@media (min-width: 560px) {
+  .check {
+    margin-left: 0;
+    margin-right: 0;
+    padding: 28px 26px 24px;
+  }
+  .l-foot {
+    grid-template-columns: 1fr 1.4fr;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .home h1 {
+    max-width: 14ch;
+  }
+  .parts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .facts {
+    font-size: 15px;
+  }
+}
+/* unfolded phones and small tablets are wide but not tall: keep the top light */
+@media (min-width: 560px) and (max-height: 700px) {
+  .home .hero {
+    padding-top: 24px;
+  }
+  .home h1 {
+    font-size: clamp(40px, 7.2vw, 62px);
+  }
+  .l-head {
+    padding-top: 22px;
+  }
+  .lesson h1 {
+    font-size: clamp(30px, 5.4vw, 44px);
+  }
+}
+@media (min-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1.05fr 1fr;
+    gap: 52px;
+  }
+  .home .hero {
+    padding-top: 64px;
+  }
+  .l-head {
+    padding-top: 54px;
+  }
+  .demo {
+    padding: 22px 22px 20px;
+  }
+}
+@media (min-width: 1180px) {
+  .menu-btn {
+    display: none;
+  }
+  .toc {
+    display: block;
+    inset: var(--bar) auto 0 0;
+    width: var(--rail);
+    z-index: 20;
+    padding: 8px 16px 40px 24px;
+    border-right: 1px solid var(--line2);
+    animation: none;
+  }
+  .toc-top {
+    display: none;
+  }
+  .toc a {
+    min-height: 38px;
+    grid-template-columns: 28px 1fr 18px;
+    padding: 5px 10px;
+    font-size: 15px;
+  }
+  .toc a .t small {
+    display: none;
+  }
+  .toc-part {
+    margin-top: 20px;
+  }
+  main {
+    margin-left: var(--rail);
+  }
+  .segs {
+    padding-left: 24px;
+  }
+  .bar {
+    padding-left: 24px;
+  }
+}

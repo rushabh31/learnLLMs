@@ -1,0 +1,257 @@
+/**
+ * Visuals for the lesson "reason": teaching the model to think before it answers.
+ * 'scratch' is an illustration; the reward rule inside 'rl' is computed for real.
+ */
+import * as LM from '@/model/engine';
+import { UI, h, set, pct } from '@/ui';
+import { defineVisuals } from '@/visuals/define';
+
+/** Text the model just wrote, shown with the yellow marker. */
+const mark = (t: string): HTMLElement => h('span.nw-w', t);
+
+/* ---------- scratch: one question, answered straight away or in steps ---------- */
+
+type Mode = 'fast' | 'slow';
+
+interface WorkingStep {
+  /** the line the model writes */
+  text: string;
+  /** indexes of the earlier lines this one looks back at (they get underlined) */
+  uses: number[];
+}
+
+const SCRATCH = {
+  question: 'A cat sleeps 14 hours a day. How many hours is it awake in a week?',
+  /** the wrong answer the model blurts out when it does not think first */
+  fastAnswer: '98 hours.',
+};
+
+const WORKING: WorkingStep[] = [
+  { text: 'A day has 24 hours.', uses: [] },
+  { text: '24 − 14 = 10, so it is awake 10 hours a day.', uses: [0] },
+  { text: 'A week has 7 days.', uses: [] },
+  { text: '10 × 7 = 70.', uses: [1, 2] },
+  { text: 'Answer: 70 hours.', uses: [3] },
+];
+
+/* ---------- rl: try, mark the answers, reinforce ---------- */
+
+interface Strategy {
+  /** short name shown on each attempt */
+  short: string;
+  /** full name shown next to the bars */
+  name: string;
+  /** how often this way of answering gets the right answer */
+  success: number;
+}
+
+const STRATEGIES: Strategy[] = [
+  { short: 'Guess', name: 'Guess straight away', success: 0.15 },
+  { short: 'Steps', name: 'Work in steps', success: 0.7 },
+  { short: 'Check', name: 'Steps, then check', success: 0.95 },
+];
+
+/** Attempts per round. */
+const ATTEMPTS = 8;
+
+interface Round {
+  /** which strategy each attempt used */
+  acts: number[];
+  /** 1 if that attempt was right, 0 if not */
+  rew: number[];
+}
+
+export default defineVisuals({
+  scratch: (host) => {
+    const f = UI.fig(host, { do: 'One question, answered two ways', tag: 'sketch' });
+    let mode: Mode = 'fast';
+    let k = 0;
+    const out = h('div.pad.mt', { style: { 'min-height': '12.5em' } });
+
+    const draw = (): void => {
+      if (mode === 'fast') {
+        set(
+          out,
+          h('div.pad-h', 'The model writes'),
+          h(
+            'div.story',
+            { style: { 'font-size': '16px' } },
+            mark(SCRATCH.fastAnswer),
+            ' ',
+            h('b', { style: { color: 'var(--bad)' } }, '✗'),
+          ),
+        );
+        f.say(
+          'Wrong. With one guess the model grabbed the two numbers it could see, 14 and 7, and multiplied them. ' +
+            'The step in between, from asleep to awake, had nowhere to happen.',
+        );
+        return;
+      }
+      const uses = WORKING[k].uses;
+      const lines = WORKING.slice(0, k + 1).map((st, i) => {
+        const underlined = uses.includes(i) ? { style: { 'box-shadow': 'inset 0 -2px 0 var(--ink)', 'font-weight': '700' } } : null;
+        return h(
+          'div',
+          i === k ? mark(st.text) : h('span', underlined, st.text),
+          i === 4 && k === 4 ? [' ', h('b', { style: { color: 'var(--good)' } }, '✓')] : null,
+        );
+      });
+      const nextStep = (): void => {
+        k++;
+        draw();
+      };
+      const again = (): void => {
+        k = 0;
+        draw();
+      };
+      set(
+        out,
+        h('div.pad-h', h('span', 'The model writes its working'), h('span', k + 1 + ' of ' + WORKING.length)),
+        h('div.story', { style: { 'font-size': '15px', 'line-height': '1.9' } }, lines),
+        k < WORKING.length - 1
+          ? h('div.mt', UI.btn('Write the next step', nextStep, 'go'))
+          : h('div.mt', UI.btn('Watch again', again, 'ghost sm')),
+      );
+      f.say(
+        k === 0
+          ? 'It starts with something it knows. This line is now part of the text, so the next guess can look back at it.'
+          : k === 4
+            ? 'Correct. Every line was an easy next-token guess, and every line became something later lines could look back at. ' +
+              'Long reasoning is many small guesses in a row.'
+            : uses.length
+              ? 'The yellow line is new. To write it, attention looked back at the <b>underlined</b> working above. ' +
+                'Without those lines on the page, there would be nothing to look at.'
+              : 'Another fact it knows, written down so it can be used in a moment.',
+      );
+    };
+
+    const choose = UI.seg<Mode>(
+      [
+        ['fast', 'Answer straight away'],
+        ['slow', 'Think first'],
+      ],
+      mode,
+      (v) => {
+        mode = v;
+        k = 0;
+        draw();
+      },
+      { label: 'How to answer' },
+    );
+    UI.add(f.body, [h('div.chat', h('div.bubble.u', SCRATCH.question)), h('div.mt', choose), out]);
+    draw();
+  },
+
+  rl: (host) => {
+    const f = UI.fig(host, { do: 'Let it try, mark the answers, reinforce', tag: 'Real maths' });
+    /** one score per strategy; softmax turns them into chances */
+    let z: number[] = [];
+    let rng: LM.Rng = LM.rng(21);
+    let rounds = 0;
+    let right = 0;
+    let total = 0;
+    const tries = h('div.tries');
+    const bx = h('div.mt2');
+    const bars = UI.bars(bx, { lw: '10.6em' });
+    const st = h('div.stat.mt');
+
+    const probs = (): number[] => LM.softmax(z, 1);
+
+    /** Redraw the bars and the counters; `last` is the number right in the latest round. */
+    const paint = (last: number | null): void => {
+      const p = probs();
+      bars.set(
+        STRATEGIES.map((x, i) => ({
+          t: x.name,
+          p: p[i],
+          cls: i === 0 ? 'c-bad' : i === 2 ? 'c-good' : '',
+        })),
+      );
+      set(
+        st,
+        h('div', h('b', rounds), h('span', 'rounds')),
+        h('div', h('b', total ? Math.round((right / total) * 100) + '%' : '–'), h('span', 'correct so far')),
+        h('div', h('b', last == null ? '–' : last + ' of 8'), h('span', 'correct this round')),
+      );
+      f.say(
+        rounds === 0
+          ? 'The model starts out lazy: it guesses straight away ' +
+              pct(p[0]) +
+              ' of the time, and that is right only about 1 time in 7. Press <b>Run 8 attempts</b>.'
+          : p[2] > 0.6
+            ? 'It has taught itself to work in steps and check, ' +
+              pct(p[2]) +
+              ' of the time. Nobody showed it how. Only the final answers were marked, and what worked was reinforced.'
+            : p[1] > 0.6 && rounds > 6
+              ? 'It has settled on working in steps, right about 7 times in 10. Checking would be better still, ' +
+                'but it has hardly tried that yet, so it has not found out. Keep going: a few lucky tries are all it takes.'
+              : p[0] < 0.4
+                ? 'Guessing is fading. Attempts that used steps were right more often than average, so those habits grew.'
+                : 'Each ✓ makes whatever that attempt did a little more likely, and each ✗ a little less. Keep going.',
+      );
+    };
+
+    /** One round: 8 attempts, then reinforce whatever did better than the round's average. */
+    const round = (): Round => {
+      const p = probs();
+      const acts: number[] = [];
+      const rew: number[] = [];
+      for (let i = 0; i < ATTEMPTS; i++) {
+        const a = LM.sample(p, rng);
+        acts.push(a);
+        rew.push(rng() < STRATEGIES[a].success ? 1 : 0);
+      }
+      const base = rew.reduce((a, b) => a + b, 0) / 8;
+      acts.forEach((a, i) => {
+        for (let j = 0; j < 3; j++) {
+          z[j] += (0.9 * (rew[i] - base) * ((j === a ? 1 : 0) - p[j])) / 2;
+        }
+      });
+      rounds++;
+      right += base * 8;
+      total += 8;
+      return { acts, rew };
+    };
+
+    const show = (r: Round): void => {
+      set(
+        tries,
+        r.acts.map((a, i) => h('div.try.' + (r.rew[i] ? 'y' : 'n'), h('b', r.rew[i] ? '✓' : '✗'), STRATEGIES[a].short)),
+      );
+    };
+
+    /** Run n rounds (n is at least 1) and show the last one. */
+    const run = (n: number): void => {
+      let r = round();
+      for (let i = 1; i < n; i++) r = round();
+      show(r);
+      paint(r.rew.reduce((a, b) => a + b, 0));
+    };
+
+    const reset = (): void => {
+      z = [1.2, 0.2, -0.8];
+      rng = LM.rng(21);
+      rounds = 0;
+      right = 0;
+      total = 0;
+      set(
+        tries,
+        Array.from({ length: ATTEMPTS }, () => h('div.try', h('b', '·'), '–')),
+      );
+      paint(null);
+    };
+
+    UI.add(f.body, [
+      h(
+        'div.row',
+        UI.btn('Run 8 attempts', () => run(1), 'go'),
+        UI.btn('Run 10 rounds', () => run(10), 'ghost sm'),
+        UI.btn('Start again', reset, 'ghost sm'),
+      ),
+      h('div.mt', tries),
+      bx,
+      st,
+    ]);
+    reset();
+  },
+});

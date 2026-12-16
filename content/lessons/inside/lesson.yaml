@@ -1,0 +1,66 @@
+# Lesson: The whole trip
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: The whole trip
+subtitle: One pass through a transformer
+heading: One trip through the machine
+lead: You now know every part. Time to follow our sentence through the whole model, start to finish, and watch
+  the guess take shape along the way.
+focus:
+  - layers
+  - chances
+body:
+  - text: "At each stop we can peek at the half-finished vector of the last word and ask: if you had to guess
+      right now, what would you say?"
+  - visual:
+      name: trip
+      wide: true
+  - text: "Stops 3 and 4 together are called a **transformer block**: first look back, then think. Notice that
+      each stop *adds* to the vector instead of replacing it. The word keeps what it knew and gains a bit
+      more."
+  - heading: Stack the block, get a bigger mind
+  - text: Our model has a single block. Real models run the vectors through the same kind of block again and
+      again, each pass refining them a little further.
+  - visual: stack
+  - heading: What a model is made of
+  - text: Strip away the drawings and a model is just its numbers, called **parameters** or **weights**. Ours has
+      3,643 of them.
+  - visual: params
+takeaway: A transformer is one block, look back and then think, repeated. Each pass adds a little to every
+  word’s vector, until the last one points at the answer.
+recap:
+  title: The block
+  text: Look back, then think. Stack that block many times and you have a transformer.
+more:
+  - title: The maths, gently
+    hint: the whole model in four lines
+    body:
+      - formula: >-
+          x<sub>1</sub> = x<sub>0</sub> + Attention( x<sub>0</sub> )
+
+          x<sub>2</sub> = x<sub>1</sub> + MLP( x<sub>1</sub> )
+
+          scores = x<sub>2</sub> · U + b
+
+          chances = softmax( scores )
+      - text: "The thinking layer is a **multi-layer perceptron** (MLP). It multiplies the vector by a table, switches
+          off everything negative, and multiplies by a second table:"
+      - formula: MLP(x) = W<sub>2</sub> · max( 0, W<sub>1</sub> · x + b<sub>1</sub> ) + b<sub>2</sub>
+      - text: The plus signs in the first two lines are called **residual connections**. Real models also rescale the
+          vector before each step (layer normalisation). Ours is small enough to do without.
+      - text: The peek we used at each stop, reading a half-finished vector with the final scoring step, is a trick
+          researchers call the **logit lens**.
+  - title: In real LLMs
+    hint: counting the numbers
+    body:
+      - text: "A quick estimate for a text transformer: about 12 × blocks × width² numbers, plus the token table."
+      - text: "For GPT-2 small that gives 12 × 12 × 768², about 85 million, plus a token table of 50,257 × 768, about
+          39 million. Together: the famous 124 million."
+check:
+  question: What does stacking more blocks give a model?
+  options:
+    - A bigger dictionary of tokens
+    - More rounds of looking back and thinking, so it can build up more complex ideas
+    - Faster typing
+  answer: 2
+  why: Each block refines every word’s vector a little more. Many blocks allow many steps of refinement.

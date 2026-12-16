@@ -1,0 +1,46 @@
+# Lesson: Today’s models
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Today’s models
+subtitle: The full recipe, start to finish
+heading: The full recipe behind today’s assistants
+lead: Put the pieces in order and you have the life story of a modern AI model. You have now done every stage
+  yourself, in miniature.
+focus: the full recipe
+body:
+  - visual: recipe
+  - heading: Ours, next to a real one
+  - text: Llama 3.1 405B is a large model from 2024 whose details are published, which makes it a good yardstick.
+  - visual: versus
+  - heading: Why long conversations cost more
+  - text: Attention has every token look back at every earlier token. That is what makes it powerful, and also
+      what makes long contexts expensive.
+  - visual: window
+  - heading: "Reaching outside: tools"
+  - text: A model cannot calculate reliably, look at today’s news or open a file by itself. But it can write a
+      request, and ordinary software can carry it out.
+  - visual: tools
+takeaway: A modern assistant is pretraining, chat training, preference training, reasoning training and tools,
+  all built on the same next-token machine.
+recap:
+  title: Today
+  text: All of the above, plus tools, on the same next-token machine.
+more:
+  - title: What the recipe does not give you
+    hint: honest limits
+    body:
+      - text: "**No guarantee of truth.** The model produces likely text. That is usually right and sometimes
+          confidently wrong, which people call a hallucination."
+      - text: "**A frozen library.** The model only knows what was in its training text, up to the date it was
+          collected, unless a tool brings in something newer."
+      - text: "**No memory between conversations**, unless the product around the model saves notes and feeds them
+          back into the context."
+check:
+  question: A model states a wrong “fact” with total confidence. How can that happen?
+  options:
+    - It is lying on purpose
+    - Its dictionary ran out of tokens
+    - It generates likely-sounding text, and likely is not the same as true
+  answer: 3
+  why: Everything it writes is a best guess at what comes next. Most of the time the likely thing is also the
+    true thing, but not always.

@@ -1,0 +1,47 @@
+# Lesson: Choosing a word
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Choosing a word
+subtitle: Temperature and the dice
+heading: Rolling the dice, carefully
+lead: The model hands back a chance for every word. Something still has to pick one. That choice is a dial you
+  can turn, and it changes the character of the writing.
+focus: pick a word
+body:
+  - text: The main dial is called **temperature**. It reshapes the chances before the dice are rolled.
+  - visual: temp
+  - heading: Trimming the tail
+  - text: A hot temperature makes writing lively, but now and then the dice land on something absurd. A second
+      dial, **top-p**, removes the least likely words from the draw altogether.
+  - visual: topp
+  - heading: Hear the difference
+  - visual: stories
+takeaway: The model proposes, a sampling rule chooses. Low temperature is predictable, high temperature is
+  adventurous, and top-p trims the nonsense.
+recap:
+  title: Choosing
+  text: Temperature and top-p decide how the dice are rolled.
+more:
+  - title: The maths, gently
+    hint: divide before the softmax
+    body:
+      - text: "Temperature T divides the scores before softmax turns them into chances:"
+      - formula: chances = softmax( scores / T )
+      - text: With T below 1 the gaps between scores are stretched, so the favourite wins more. With T above 1 the
+          gaps shrink. As T approaches 0 the model always takes its top word, which is called **greedy**
+          decoding.
+      - text: "Top-p: sort the words by chance, keep adding them up until the total reaches p, drop the rest, and
+          rescale what is left to 100%."
+  - title: In real LLMs
+    hint: why answers differ each time
+    body:
+      - text: "These are the very same “temperature” and “top-p” settings found in AI tools. They are also the reason
+          the same question can get two different answers: dice are rolled for every single token."
+check:
+  question: You want the same dependable answer every time. Which setting helps?
+  options:
+    - A high temperature
+    - A low temperature
+    - A bigger dictionary
+  answer: 2
+  why: A low temperature makes the favourite word win almost every roll, so the output barely varies.

@@ -1,0 +1,58 @@
+# Lesson: Attention
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Attention
+subtitle: How words look back at each other
+heading: Words look back at each other
+lead: To fill the blank after “the cat sat on the”, the model has to remember *who* is sitting. But the last
+  word it read is only “the”. **Attention** is how a word reaches back and collects what it needs from earlier
+  words.
+focus: attention
+body:
+  - text: First, see why it is needed. Here is our model with its attention switched off, and then on.
+  - visual: att-ablate
+  - heading: The model reads with a highlighter
+  - text: You can picture attention as a highlighter with a fixed amount of ink. For each word it reads, the model
+      spreads 100% of that ink over the words so far, marking the ones that matter for the next guess. Our
+      model has two of these highlighters, called **heads**.
+  - visual: att-high
+  - heading: How does it decide where to look?
+  - text: Not with a rule that somebody wrote. It is arithmetic on the vectors, and it happens in four small
+      steps. Here they are for the last “the”.
+  - visual: att-steps
+  - text: Every word in the sentence does this at the same moment, each one looking back over the words before it.
+  - visual: att-grid
+takeaway: Attention lets each word gather information from the words before it. It is how “the” finds out that
+  a cat is sitting.
+recap:
+  text: Each word looks back and gathers what it needs from earlier words.
+more:
+  - title: The maths, gently
+    hint: questions, labels, shares
+    body:
+      - text: "The three lists have names: the question is the **query** (q), the label is the **key** (k), and the
+          list handed over is the **value** (v). Each is made by multiplying the word’s vector with its own
+          learned table."
+      - formula: score(t, s) = ( q<sub>t</sub> · k<sub>s</sub> ) / √d
+      - formula: shares = softmax( scores ) &nbsp;&nbsp; blend<sub>t</sub> = Σ share(t, s) × v<sub>s</sub>
+      - text: "**Softmax** raises e to the power of each score and divides by the total, so the results are positive
+          and add up to 1. The division by √d (d is the length of the lists, 8 here) just keeps the scores in
+          a comfortable range."
+      - text: A word may only look at itself and earlier words. This is called the **causal mask**, and it is what
+          lets the model write one word at a time.
+  - title: In real LLMs
+    hint: hundreds of highlighters
+    body:
+      - text: This idea is the heart of the 2017 paper “Attention Is All You Need”, which introduced the
+          **transformer**, the design every large language model uses today.
+      - text: "GPT-2 small has 12 heads in each of its 12 blocks: 144 highlighters, each free to learn its own job.
+          Researchers have found heads that track the subject of a sentence, heads that match brackets and
+          quotes, and heads that simply look at the previous word."
+check:
+  question: In “the cat sat on the ___”, what does attention do for the model?
+  options:
+    - It lets the last word pull in “cat” from earlier in the sentence
+    - It makes the model run faster
+    - It checks the spelling of each word
+  answer: 1
+  why: Without looking back, the blank only knows a place is coming. With attention, it knows whose place.

@@ -1,0 +1,71 @@
+# The course: its parts and the order of the lessons.
+# Each name under "lessons" is a folder in content/lessons/. Reorder, add or remove lines to change the course.
+# How this file works: docs/content-guide.md
+
+title: LLMs from scratch
+description: A hands-on course in {{lessons}} short lessons that explains large language models from zero,
+  built around one sentence, 'The cat sat on the ___', and a real tiny transformer that runs and trains in the
+  browser. Covers next-word guessing, tokens, embeddings, attention, the transformer block, sampling, loss and
+  learning, pretraining, scale, fine-tuning and LoRA, chat training, learning from human preferences,
+  reasoning with reinforcement learning, images and multimodal models, and the full recipe behind today's
+  assistants.
+parts:
+  - title: What a language model does
+    pipeline:
+      - text
+      - tokens
+      - vectors
+      - attention
+      - layers
+      - chances
+      - pick a word
+    lessons:
+      - guess
+      - tokens
+      - vectors
+  - title: Inside the machine
+    pipeline:
+      - text
+      - tokens
+      - vectors
+      - attention
+      - layers
+      - chances
+      - pick a word
+    lessons:
+      - context
+      - inside
+      - choose
+  - title: How it learns
+    pipeline:
+      - guess
+      - measure the miss
+      - nudge the numbers
+      - repeat on a library
+      - scale up
+    lessons:
+      - learn
+      - pretrain
+      - scale
+  - title: From autocomplete to assistant
+    pipeline:
+      - pretrained model
+      - fine-tune
+      - learn to chat
+      - learn taste
+      - learn to reason
+    lessons:
+      - finetune
+      - assistant
+      - prefer
+      - reason
+  - title: The models of today
+    pipeline:
+      - text model
+      - add eyes
+      - the full recipe
+      - your map
+    lessons:
+      - see
+      - today
+      - recap

@@ -1,0 +1,49 @@
+# Lesson: Fine-tuning
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Fine-tuning
+subtitle: Making a specialist
+heading: "Fine-tuning: a specialist from a generalist"
+lead: Pretraining is expensive, so it is done once. To make the model good at something particular, you keep
+  training it, gently, on a small set of focused examples. That is **fine-tuning**. Let us send our cat to
+  sea.
+focus: fine-tune
+body:
+  - text: We have 52 new sentences about life on a ship, with new words like *deck*, *mast* and *parrot*. There
+      are three ways to teach them to our pretrained model. Try each one.
+  - visual: ft
+  - heading: Why can a plug-in be so small?
+  - text: The second method is known as **LoRA**. Instead of changing a big table of numbers, it leaves the table
+      frozen and trains two thin strips beside it. Multiplied together, the strips make a table-sized
+      correction out of very few numbers.
+  - visual: lora
+takeaway: Fine-tuning is the same nudging, on a small focused set, starting from a pretrained model. It is
+  cheap and powerful, and it can overwrite what the model knew.
+recap:
+  text: More training on a small focused set makes a specialist.
+more:
+  - title: The maths, gently
+    hint: a table plus two strips
+    body:
+      - text: Fine-tuning uses the very same loss and the very same nudges as pretraining. Only the data is new, and
+          the learning rate is usually smaller, so the model changes carefully.
+      - text: "LoRA writes the new table as the old one plus a product of two thin ones:"
+      - formula: W′ = W + A · B
+      - text: W stays frozen. A has r columns and B has r rows, where the **rank** r is small. Only A and B are
+          trained. B starts at zero, so at first the model behaves exactly as before.
+  - title: In real LLMs
+    hint: one model, many specialists
+    body:
+      - text: "Companies turn a single pretrained model into many specialists this way: a support agent, a coding
+          helper, a summariser of medical notes. LoRA, published in 2021, made it cheap enough to do on a
+          single graphics card. The plug-ins are a few megabytes and sit on top of a model of many gigabytes."
+      - text: The forgetting you saw has a name, **catastrophic forgetting**, and mixing in older data is one of the
+          standard cures.
+check:
+  question: After fine-tuning only on ship stories, the model forgot where dogs sit. What is a good fix?
+  options:
+    - Turn up the temperature
+    - Mix some of the old stories into the fine-tuning set
+    - Add more tokens to the dictionary
+  answer: 2
+  why: If the old examples keep showing up during training, the nudges that would erase them get cancelled out.

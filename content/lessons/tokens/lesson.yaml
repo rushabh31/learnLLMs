@@ -1,0 +1,50 @@
+# Lesson: Tokens
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Tokens
+subtitle: Cutting text into numbered pieces
+heading: First, cut the text into pieces
+lead: A model cannot read letters. It can only do arithmetic. So step one is to cut text into pieces called
+  **tokens** and swap each piece for a number.
+focus: tokens
+body:
+  - text: "Our tiny model keeps things simple: one word is one token, and it knows 43 of them. Each has a fixed
+      number, like a seat number."
+  - visual: tok-ids
+  - text: So to the model, our sentence is not words at all. It is the list `1, 2, 9, 15, 1, 16, 0`.
+  - heading: Real models use pieces of words
+  - text: "A list of whole words is never finished: new names, typos, other languages. So real models build their
+      dictionary out of **word pieces**. The recipe is surprisingly simple: start with single letters, then
+      keep gluing together the two pieces that sit side by side most often."
+  - visual: tok-bpe
+  - text: "With a few tens of thousands of such pieces, a model can spell anything: common words get one token of
+      their own, rare words are spelled from several."
+takeaway: Text becomes a list of token numbers. From here on, the model never sees a letter again.
+recap:
+  text: Text is cut into numbered pieces. The model never sees letters.
+more:
+  - title: The maths, gently
+    hint: a lookup, nothing more
+    body:
+      - text: A tokenizer is a fixed table. Text goes in, a list of whole numbers comes out, and the same text always
+          gives the same list.
+      - formula: “the cat sat” → [ 1, 2, 9 ]
+      - text: The size of the dictionary is usually called **V**. Here V = 43. It matters because the model’s answer
+          is always a list of exactly V chances, one for each token.
+  - title: In real LLMs
+    hint: about ¾ of a word per token
+    body:
+      - text: The gluing method you just used is called **byte-pair encoding**. GPT-2 ran it on a huge text until it
+          had a dictionary of 50,257 pieces.
+      - text: "A handy rule of thumb for English: one token is about three quarters of a word, so 1,000 tokens is
+          roughly 750 words. When people talk about a model’s limits or prices “per token”, these pieces are
+          what they are counting."
+check:
+  question: Why do real models use word pieces instead of whole words?
+  options:
+    - Pieces are easier for people to read
+    - A small fixed dictionary of pieces can spell any word, even brand-new ones
+    - Whole words would make the model too accurate
+  answer: 2
+  why: New words appear all the time. Pieces can always be combined to spell them, so the dictionary never needs
+    to grow.

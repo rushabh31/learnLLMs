@@ -1,0 +1,51 @@
+# Lesson: Becoming an assistant
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Becoming an assistant
+subtitle: From continuing text to answering
+heading: Teaching it to answer, not just continue
+lead: A pretrained model is an autocomplete. Ask it a question and it may well reply with another question,
+  because that is what often comes next in its library. Turning it into an assistant is a fine-tuning step on
+  conversations.
+focus: learn to chat
+body:
+  - text: From here on we leave our 43-word model behind, since these stages need a model that already knows a
+      great deal. The figures are illustrations, but the ideas are the ones you have already used.
+  - visual: base-vs
+  - heading: A chat is one long line of tokens
+  - text: The trick is a format. Conversations are written down with special tokens that mark who is speaking and
+      where a turn ends. Then the model is fine-tuned on a great many of them.
+  - visual: template
+  - text: "Our tiny model already has one such marker: the full stop. After “the cat sat on the mat” it gives the
+      full stop a chance of 100%, and that is how it knows a sentence is over. An assistant learns its
+      end-of-turn token in just the same way."
+takeaway: An assistant is a pretrained model fine-tuned on example conversations, with special tokens marking
+  the turns. Underneath, it still guesses the next token.
+recap:
+  title: Chat
+  text: Conversations are one long token line with markers for each turn.
+more:
+  - title: The maths, gently
+    hint: only grade the answers
+    body:
+      - text: "The loss is the one from lesson 7, with a small twist: it is only added up over the tokens of the
+          assistant’s reply."
+      - formula: L = − Σ<sub>t in the reply</sub> ln P( token<sub>t</sub> | everything before it )
+      - text: The user’s words are still read, since the reply depends on them. They just are not graded, so the model
+          learns to write answers and not questions.
+  - title: In real LLMs
+    hint: system prompts and context windows
+    body:
+      - text: This step is called **supervised fine-tuning** or **instruction tuning**. A “system prompt” is simply
+          more text placed at the start of that long line. The **context window** is the longest line the
+          model can read at once.
+      - text: The model has no memory apart from that line. Each time you send a message, the whole conversation so
+          far is fed in again from the top.
+check:
+  question: In a chat, what does the model actually receive?
+  options:
+    - Only your latest message
+    - One long line of tokens, with markers for who said what
+    - Separate messages, each handled by a different model
+  answer: 2
+  why: The whole conversation is flattened into a single token line, and the model continues it.

@@ -1,0 +1,48 @@
+# Lesson: Scale
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Scale
+subtitle: From 3,643 numbers to 405 billion
+heading: The same recipe, a billion times bigger
+lead: Here is the surprising part of the story. The models people use today are not a different invention.
+  They are this same next-word machine with more numbers, more text and more computing power.
+focus: scale up
+body:
+  - visual: ladder
+  - heading: Two dials that must grow together
+  - text: "Researchers trained hundreds of models of different sizes on different amounts of text and found that
+      the final loss follows a simple curve. It has two penalties: one for a model that is too small, one for
+      a library that is too small."
+  - visual: law
+  - text: So scale is a balancing act. A giant model with too little text memorises. A mountain of text with a
+      tiny model overflows. Growing both together is what moved the field from GPT-2 to the systems of today.
+takeaway: "Scale is the main difference between our toy and a frontier model: more numbers, more text and more
+  compute, kept in balance."
+recap:
+  text: More numbers, more text, more compute, kept in balance.
+more:
+  - title: The maths, gently
+    hint: the scaling law
+    body:
+      - text: "The curve in the figure, with N the number of parameters and D the number of training tokens:"
+      - formula: L(N, D) = 1.82 + 482 / N<sup>0.35</sup> + 2085 / D<sup>0.37</sup>
+      - text: "The first term is a floor: language itself is partly unpredictable. These particular values come from a
+          2024 re-analysis by Besiroglu and colleagues of the well-known “Chinchilla” study (Hoffmann and
+          colleagues, 2022). Its practical advice: use about 20 tokens of text for every number in the model."
+      - text: "The cost of training grows with both dials at once. A common estimate for the arithmetic needed is:"
+      - formula: operations ≈ 6 × N × D
+      - text: "For GPT-3 that is 6 × 175 billion × 300 billion: about 300,000,000,000,000,000,000,000 operations."
+  - title: In real LLMs
+    hint: why bigger means more able
+    body:
+      - text: What changes with scale is not the task. It is what the task demands. To guess the next word of a
+          physics answer, a proof or a program, a model has to pick up some physics, some logic and some
+          programming. Abilities appear because they help the guessing.
+check:
+  question: What is the main difference between our 3,643-number model and a frontier LLM?
+  options:
+    - A frontier LLM is programmed by hand with rules
+    - "Scale: far more numbers, text and compute, with the same basic recipe"
+    - A frontier LLM does not guess next tokens
+  answer: 2
+  why: Same loop, same block, same training. The size is what changed, by a factor of about a hundred million.

@@ -1,0 +1,442 @@
+/**
+ * Visuals for the lesson "see": how a language model reads pictures.
+ * 'patches' and 'mm' are illustrations; the matching game inside 'clip' is computed for real.
+ */
+import * as LM from '@/model/engine';
+import { UI, h, s, set, pct, type Attrs, type Child, type Loop } from '@/ui';
+import { defineVisuals } from '@/visuals/define';
+
+/* ---------- the picture every visual here uses ---------- */
+
+/** A 16 × 16 pixel cat: '#' is a black pixel, '.' is a yellow one. */
+export const CAT = [
+  '................',
+  '..#..........#..',
+  '..##........##..',
+  '..###......###..',
+  '..############..',
+  '..############..',
+  '..##..####..##..',
+  '..##..####..##..',
+  '..############..',
+  '..#####..#####..',
+  '..############..',
+  '..###.#..#.###..',
+  '...##.####.##...',
+  '....########....',
+  '................',
+  '................',
+];
+
+/** The pixel at row r, column c: 1 for black, 0 for yellow. */
+export const pix = (r: number, c: number): number => (CAT[r][c] === '#' ? 1 : 0);
+
+/** One patch drawn as a small picture: a yellow square with the black pixels on top. */
+export function patchEl(r0: number, c0: number, n: number, tag: 'span' | 'button' = 'span', attrs: Attrs | null = null): HTMLElement {
+  let d = '';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (pix(r0 + r, c0 + c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    }
+  }
+  const e = h(tag, attrs);
+  e.appendChild(
+    s(
+      'svg',
+      { class: 'pic', viewBox: '0 0 ' + n + ' ' + n, 'shape-rendering': 'crispEdges', 'aria-hidden': 'true' },
+      s('rect', { class: 'bg', width: n, height: n }),
+      s('path', { class: 'fg', d }),
+    ),
+  );
+  return e;
+}
+
+/** A fixed table that turns a patch's pixel list into 16 numbers (in a real model this table is learned). */
+const projTable = ((): number[] => {
+  const r = LM.rng(5);
+  const t: number[] = [];
+  for (let i = 0; i < 16 * 64; i++) t.push(LM.randn(r));
+  return t;
+})();
+
+/** The vector of the n × n patch whose top-left pixel is (r0, c0). */
+export function patchVec(r0: number, c0: number, n: number): number[] {
+  const v: number[] = [];
+  for (let j = 0; j < 16; j++) {
+    let a = 0;
+    let i = 0;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++, i++) {
+        a += (pix(r0 + r, c0 + c) - 0.4) * projTable[j * 64 + i];
+      }
+    }
+    v.push(a / Math.sqrt(n * n));
+  }
+  return v;
+}
+
+/* ---------- clip: pictures and captions trained onto one map ---------- */
+
+/** The four picture and caption pairs. */
+const CLIP_NAMES = ['cat', 'dog', 'bird', 'fish'];
+const CLIP_COLOURS = ['var(--who)', 'var(--where)', 'var(--does)', 'var(--food)'];
+/** Training steps in one run. */
+const CLIP_STEPS = 140;
+
+/* ---------- mm: a question about a picture ---------- */
+
+const MM_QUESTION = ['what', 'animal', 'is', 'this', '?'];
+const MM_ANSWER = ['a', 'cat'];
+/** Illustrative attention of each answer word over [4 patches, 5 question words]. */
+const MM_ATTENTION = [
+  [0.05, 0.05, 0.03, 0.03, 0.16, 0.34, 0.1, 0.14, 0.1],
+  [0.3, 0.3, 0.14, 0.12, 0.02, 0.08, 0.01, 0.02, 0.01],
+];
+
+export default defineVisuals({
+  patches: (host) => {
+    const f = UI.fig(host, { do: 'Cut the picture up, then tap a patch', tag: 'sketch' });
+    /** patches per side: 1, 2 or 4 */
+    let per = 4;
+    /** index of the selected patch */
+    let sel = 5;
+    const grid = h('div.patches');
+    const detail = h('div.pad');
+
+    const draw = (): void => {
+      const n = 16 / per;
+      grid.style.gridTemplateColumns = 'repeat(' + per + ', 1fr)';
+      grid.style.setProperty('--pg', per === 1 ? '0px' : '5px');
+      const cells: HTMLElement[] = [];
+      for (let r = 0; r < per; r++) {
+        for (let c = 0; c < per; c++) {
+          const i = r * per + c;
+          cells.push(
+            patchEl(r * n, c * n, n, 'button', {
+              type: 'button',
+              cls: i === sel && per > 1 ? 'sel' : '',
+              'aria-label': 'Patch ' + (i + 1),
+              onclick: () => {
+                sel = i;
+                draw();
+              },
+            }),
+          );
+        }
+      }
+      set(grid, cells);
+
+      if (per === 1) {
+        set(
+          detail,
+          h('p.note', 'One picture: 16 × 16 = 256 pixels. To the computer each pixel is just a number, here 0 for yellow and 1 for black.'),
+        );
+        f.say('A transformer wants a line of vectors, not a square of pixels. So first, cut the picture into patches.');
+        return;
+      }
+
+      const r0 = Math.floor(sel / per) * n;
+      const c0 = (sel % per) * n;
+      const list: number[] = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) list.push(pix(r0 + r, c0 + c));
+      }
+      const pixelRows = Array.from({ length: n }, (_, r) => list.slice(r * n, (r + 1) * n).join(' ')).join('\n');
+      set(
+        detail,
+        h('div.pad-h', h('span', 'Patch ' + (sel + 1) + ' of ' + per * per)),
+        h(
+          'div.row',
+          { style: { 'align-items': 'center', gap: '10px' } },
+          patchEl(r0, c0, n, 'span', {
+            style: {
+              display: 'block',
+              width: '56px',
+              border: '1.5px solid var(--ink)',
+              'border-radius': '4px',
+              overflow: 'hidden',
+              'flex-shrink': '0',
+              'line-height': '0',
+            },
+          }),
+          h('span.op', '→'),
+          h('span.mono', { style: { 'font-size': n > 4 ? '11px' : '12.5px', 'white-space': 'pre', 'line-height': '1.35' } }, pixelRows),
+        ),
+        h(
+          'div.row.mt',
+          { style: { 'align-items': 'center', gap: '10px' } },
+          h('span.op', '→'),
+          h(
+            'div',
+            h('div', UI.vec(patchVec(r0, c0, n), 'x', { cw: 13 })),
+            h('div.note', { style: { 'margin-top': '4px' } }, 'its vector: 16 numbers, the same size as a word’s'),
+          ),
+        ),
+      );
+      f.say(
+        'Each patch is read off as a list of ' +
+          n * n +
+          ' pixel numbers and multiplied by a table to make a vector, the same shape as a word’s vector. The picture has become a line of <b>' +
+          per * per +
+          ' tokens</b>.' +
+          (per === 4 ? ' Real models use patches of 16 × 16 pixels on much larger photos.' : ''),
+      );
+    };
+
+    const choose = UI.seg<number>(
+      [
+        [1, 'Whole picture'],
+        [2, '4 patches'],
+        [4, '16 patches'],
+      ],
+      per,
+      (v) => {
+        per = v;
+        sel = v === 2 ? 0 : 5;
+        draw();
+      },
+      { label: 'How to cut' },
+    );
+    UI.add(f.body, [choose, h('div.cols.c2.mt', grid, detail)]);
+    draw();
+  },
+
+  clip: (host) => {
+    const f = UI.fig(host, { do: 'Train pictures and captions onto one map', tag: 'Real maths' });
+    /** 16 numbers: x, y of the 4 pictures, then x, y of the 4 captions */
+    let P: number[] = [];
+    /** training steps taken so far */
+    let k = 0;
+    let loop: Loop | null = null;
+    let seed = 8;
+    const W = 340;
+    const H = 220;
+    const svg = s('svg', {
+      viewBox: `0 0 ${W} ${H}`,
+      width: '100%',
+      role: 'img',
+      'aria-label': 'Pictures and captions as points on a map',
+    });
+    const grid = h('div.grid', { style: { 'grid-template-columns': '5.4em repeat(4, minmax(0, 1fr))' } });
+    const go = UI.btn('Train', () => run(), 'go');
+
+    // closeness on the map is the score: the nearer a caption, the better the match
+    const sims = (p: number[]): number[][] =>
+      CLIP_NAMES.map((_, i) =>
+        CLIP_NAMES.map((__, j) => -1.5 * (Math.pow(p[i * 2] - p[8 + j * 2], 2) + Math.pow(p[i * 2 + 1] - p[9 + j * 2], 2))),
+      );
+
+    /** How badly the pictures and captions are matched: each picture should pick its caption, and each caption its picture. */
+    const loss = (p: number[]): number => {
+      const S = sims(p);
+      let L = 0;
+      for (let i = 0; i < 4; i++) {
+        L -= Math.log(LM.softmax(S[i], 1)[i]);
+        L -= Math.log(
+          LM.softmax(
+            S.map((r) => r[i]),
+            1,
+          )[i],
+        );
+      }
+      return L / 8;
+    };
+
+    /** One training step: measure the slope for each of the 16 numbers by nudging it, then step downhill. */
+    const step = (): void => {
+      const g = new Array<number>(16);
+      const e = 1e-4;
+      for (let i = 0; i < 16; i++) {
+        const o = P[i];
+        P[i] = o + e;
+        const a = loss(P);
+        P[i] = o - e;
+        const b = loss(P);
+        P[i] = o;
+        g[i] = (a - b) / (2 * e);
+      }
+      for (let i = 0; i < 16; i++) P[i] = UI.clamp(P[i] - 0.25 * g[i], -1.9, 1.9);
+      k++;
+    };
+
+    const draw = (): void => {
+      const X = (v: number): number => W / 2 + v * 78;
+      const Y = (v: number): number => H / 2 - v * 50;
+      const kids: SVGElement[] = [];
+      for (let i = 0; i < 4; i++) {
+        kids.push(
+          s('line', {
+            x1: X(P[i * 2]),
+            y1: Y(P[i * 2 + 1]),
+            x2: X(P[8 + i * 2]),
+            y2: Y(P[9 + i * 2]),
+            stroke: CLIP_COLOURS[i],
+            'stroke-width': 2,
+            'stroke-dasharray': '4 4',
+          }),
+        );
+      }
+      for (let i = 0; i < 4; i++) {
+        const x = X(P[i * 2]);
+        const y = Y(P[i * 2 + 1]);
+        const tx = X(P[8 + i * 2]);
+        const ty = Y(P[9 + i * 2]);
+        kids.push(
+          s('rect', {
+            x: x - 13,
+            y: y - 13,
+            width: 26,
+            height: 26,
+            rx: 5,
+            fill: CLIP_COLOURS[i],
+            stroke: 'var(--ink)',
+            'stroke-width': 1.5,
+          }),
+          s('text', { class: 'svgm', x, y: y + 4, 'text-anchor': 'middle', fill: 'var(--on-mark)' }, 'pic'),
+          s('circle', { cx: tx, cy: ty, r: 5, fill: 'var(--card)', stroke: CLIP_COLOURS[i], 'stroke-width': 3 }),
+          s('text', { class: 'svgt', x: tx + 9, y: ty + 4 }, '“' + CLIP_NAMES[i] + '”'),
+        );
+      }
+      set(svg, kids);
+
+      const S = sims(P);
+      let ok = 0;
+      const tableRows = CLIP_NAMES.map((n, i): Child[] => {
+        const p = LM.softmax(S[i], 1);
+        if (p[i] === Math.max(...p)) ok++;
+        return [
+          h('span.gh.l', 'pic ' + n),
+          p.map((v, j) => h('span.gc' + (i === j ? '.sel' : ''), { style: { '--a': v.toFixed(3) } }, Math.round(v * 100))),
+        ];
+      });
+      set(
+        grid,
+        h('span.gh'),
+        CLIP_NAMES.map((n) => h('span.gh', '“' + n + '”')),
+        tableRows,
+      );
+      f.say(
+        k === 0
+          ? 'Squares are pictures, circles are captions, and the dotted lines join each picture to its own caption. ' +
+              'Before training they are scattered at random: the table only gets <b>' +
+              ok +
+              ' of 4</b> right. Press <b>Train</b>.'
+          : k < CLIP_STEPS
+            ? 'Pulling each picture toward its own caption, and pushing it away from the other three…'
+            : ok < 4
+              ? 'Nearly: ' + ok + ' of 4 matched. Press <b>Shuffle</b> and train again.'
+              : 'Each picture now sits next to its caption, and the diagonal of the table has lit up: <b>' +
+                ok +
+                ' of 4</b> matched. The picture of a cat and the word “cat” have become neighbours, so a language model can read pictures.',
+      );
+    };
+
+    const reset = (): void => {
+      if (loop) loop.stop();
+      const r = LM.rng(seed);
+      seed += 5;
+      P = [];
+      for (let i = 0; i < 16; i++) P.push(UI.clamp(LM.randn(r) * 1.1, -1.9, 1.9));
+      k = 0;
+      go.disabled = false;
+      go.textContent = 'Train';
+      draw();
+    };
+
+    const run = (): void => {
+      if (k >= CLIP_STEPS) reset();
+      go.disabled = true;
+      go.textContent = 'Training…';
+      loop = UI.loop(host, () => {
+        step();
+        step();
+        draw();
+        if (k >= CLIP_STEPS) {
+          go.disabled = false;
+          go.textContent = 'Train again';
+          return false;
+        }
+        return undefined;
+      });
+      loop.stopped = () => {
+        go.disabled = false;
+        go.textContent = 'Train';
+      };
+    };
+
+    UI.add(f.body, [
+      h('div.row', go, UI.btn('Shuffle', reset, 'ghost sm')),
+      h('div.cols.c2.mt', h('div.pad', svg), h('div.pad', h('div.pad-h', 'Which caption does each picture pick? (%)'), grid)),
+    ]);
+    reset();
+  },
+
+  mm: (host) => {
+    const f = UI.fig(host, { do: 'Tap a word of the answer to see where it looks', tag: 'sketch' });
+    /** index of the selected answer word */
+    let sel = 1;
+    const row = h('div.toks', { style: { 'align-items': 'center' } });
+
+    const draw = (): void => {
+      const a = MM_ATTENTION[sel];
+      const kids: HTMLElement[] = [];
+      // the 4 picture tokens
+      for (let i = 0; i < 4; i++) {
+        const style: Record<string, string> = { padding: '4px', '--a': '0' };
+        if (a[i] > 0.1) {
+          style['box-shadow'] = '0 0 0 3px var(--paper), 0 0 0 6px rgb(var(--mark-rgb) / ' + Math.min(1, a[i] * 3.2).toFixed(2) + ')';
+        }
+        kids.push(
+          h(
+            'span.tok',
+            h(
+              'span.w',
+              { style },
+              patchEl(Math.floor(i / 2) * 8, (i % 2) * 8, 8, 'span', { style: { display: 'block', width: '44px', 'line-height': '0' } }),
+            ),
+            h('span.s', pct(a[i])),
+          ),
+        );
+      }
+      // the 5 question words
+      MM_QUESTION.forEach((w, i) => {
+        kids.push(
+          h(
+            'span.tok.k-glue' + (a[4 + i] > 0.3 ? '.lit' : ''),
+            h('span.w', { style: { '--a': (0.08 + 0.92 * Math.min(1, a[4 + i] * 2.4)).toFixed(2) } }, w),
+            h('span.s', pct(a[4 + i])),
+          ),
+        );
+      });
+      // the answer words, which can be tapped
+      MM_ANSWER.forEach((w, i) => {
+        kids.push(
+          h(
+            'button.tok.k-who' + (sel === i ? '.sel' : ''),
+            {
+              type: 'button',
+              onclick: () => {
+                sel = i;
+                draw();
+              },
+              'aria-label': 'Answer word ' + w,
+            },
+            h('span.w', { style: { background: 'var(--mark)', color: 'var(--on-mark)' } }, w),
+            h('span.s', 'answer'),
+          ),
+        );
+      });
+      set(row, kids);
+      f.say(
+        sel === 1
+          ? 'To write <b>cat</b>, the model looks mostly at the picture, above all the two patches with the ears. ' +
+              'A word is reading a picture, through exactly the attention you met in lesson 4.'
+          : 'To write <b>a</b>, it looks mostly at the question: “animal” and “this” call for a noun, so “a” comes first. ' +
+              'Hardly a glance at the picture.',
+      );
+    };
+
+    UI.add(f.body, [h('div.pad-h', h('span', '4 picture tokens, then 5 word tokens, then the answer')), row]);
+    draw();
+  },
+});

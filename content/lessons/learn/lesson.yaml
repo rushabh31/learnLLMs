@@ -1,0 +1,58 @@
+# Lesson: Learning
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Learning
+subtitle: Guess, measure, nudge
+heading: How a model learns from a mistake
+lead: "So far our model has been well trained. Now rewind. A brand-new model is 3,643 random numbers and its
+  guesses are noise. Learning is a loop: guess, measure how wrong, nudge every number a little."
+focus:
+  - guess
+  - nudge the numbers
+body:
+  - text: Here is the same design before and after training. The wiring is identical. Only the numbers differ.
+  - visual: blank
+  - heading: "Step one: measure the miss"
+  - text: "To improve, the model needs a score for each guess. The score looks at one thing only: how much chance
+      did you give to the word that actually came next? That score is called the **loss**, and lower is
+      better."
+  - visual: loss
+  - heading: "Step two: nudge the numbers"
+  - text: "Now the clever part. For every one of the 3,643 numbers, a bit of calculus works out: if this number
+      were slightly bigger, would the loss go up or down? Then every number is moved a tiny step in its
+      helpful direction. Start with a fresh, random model and one sentence."
+  - visual: nudge
+  - heading: How big should a nudge be?
+  - text: Picture the loss as a valley and the model as a ball that wants to reach the bottom. The size of each
+      step is called the **learning rate**, and it is a delicate choice.
+  - visual: lr
+takeaway: Learning is guess, measure the miss, and nudge every number slightly downhill. Then do it again.
+recap:
+  text: Measure the miss with a loss, and nudge every number slightly downhill.
+more:
+  - title: The maths, gently
+    hint: slopes and small steps
+    body:
+      - formula: loss = −ln( chance given to the right word )
+      - text: "For each number w in the model we compute its **gradient**: the slope of the loss if only w is changed.
+          Then we step against the slope:"
+      - formula: w ← w − learning rate × slope
+      - text: Working out all the slopes at once is called **backpropagation**. It starts at the loss and walks
+          backwards through the model, using the chain rule from school calculus at each step.
+      - text: "At the very end of the model the slope is beautifully simple. For each word’s score it is just: the
+          chance the model gave, minus 1 if it was the right word."
+  - title: In real LLMs
+    hint: the same loop, with more numbers
+    body:
+      - text: "The identical loop, only bigger: GPT-3 nudged 175 billion numbers at every step. Most models use a
+          refined nudging rule called **Adam**, which keeps a separate, self-adjusting step size for each
+          number. Our tiny model uses Adam too."
+check:
+  question: The model gave the correct next word a chance of only 1%. What happens next?
+  options:
+    - Nothing, 1% still counts as right
+    - The loss is high, so the numbers get a strong nudge toward that word
+    - That word is removed from the dictionary
+  answer: 2
+  why: A confident miss gives a big loss, and a big loss gives big nudges. That is how mistakes turn into
+    learning.

@@ -1,0 +1,281 @@
+/* Lesson 3, "vectors": every token becomes a list of numbers, and likeness of lists is likeness of meaning.
+   Everything marked "Real model" is read from the tiny transformer in the engine. */
+import * as LM from '@/model/engine';
+import { UI, h, s, set } from '@/ui';
+import { defineVisuals } from '@/visuals/define';
+import { embMax, model, q } from '@/visuals/shared';
+
+/** The word groups that can be picked on the map of meaning. */
+type Group = Exclude<LM.Kind, 'glue'>;
+
+export default defineVisuals({
+  'vec-lookup': (host) => {
+    const f = UI.fig(host, { do: 'Tap a token to pull its row from the table', tag: 'real' });
+    const M = model();
+    const sent = ['the', 'cat', 'sat', 'on', 'the', 'mat'];
+    const list = ['the', 'cat', 'kitten', 'dog', 'sat', 'slept', 'on', 'mat', 'rug', 'fish'];
+    const max = embMax();
+    let sel = 1;
+    const tk = h('div');
+    const table = h('div.pad.mt2');
+    const nums = h('div.nums.mt');
+    const draw = (): void => {
+      const w = sent[sel];
+      set(
+        tk,
+        UI.toks(sent, {
+          sub: sent.map((x) => LM.id[x]),
+          sel,
+          on: (i) => {
+            sel = i;
+            draw();
+          },
+        }),
+      );
+      set(
+        table,
+        h('div.pad-h', h('span', 'The embedding table'), h('b', '43 rows × 16 numbers')),
+        list.map((x) => UI.vrow(x, UI.vec(M.emb(LM.id[x]), 'x', { cw: 12, max }), { small: 'row ' + LM.id[x], sel: x === w })),
+        h('p.note.mt', '…and 33 more rows, one for every token.'),
+      );
+      set(
+        nums,
+        M.emb(LM.id[w]).map((v) => h('span', v.toFixed(1))),
+      );
+      f.say(
+        '<b>' +
+          w +
+          '</b> is token ' +
+          LM.id[w] +
+          ', so the model reads row ' +
+          LM.id[w] +
+          ': these 16 numbers. ' +
+          'A strong square is a big number, a striped one is negative. Nobody typed them in. Training found them.',
+      );
+    };
+    UI.add(f.body, [tk, table, nums]);
+    draw();
+  },
+
+  'vec-compare': (host) => {
+    const f = UI.fig(host, { do: 'Pick two words. How alike are their lists?', tag: 'real' });
+    const M = model();
+    const max = embMax();
+    let a = 'cat';
+    let b = 'kitten';
+    const out = h('div.pad.mt');
+    const meter = h('div.mt');
+    const bars = UI.bars(meter, { lw: '6em' });
+    const draw = (): void => {
+      const va = M.emb(LM.id[a]);
+      const vb = M.emb(LM.id[b]);
+      const c = LM.cos(va, vb);
+      set(out, UI.vrow(a, UI.vec(va, 'x', { cw: 12, max })), UI.vrow(b, UI.vec(vb, 'x', { cw: 12, max })));
+      bars.set([
+        {
+          t: 'how alike',
+          p: Math.max(0, c),
+          v: c.toFixed(2),
+          cls: c > 0.6 ? 'hot' : '',
+        },
+      ]);
+      if (c > 0.9) {
+        f.say(
+          'Almost the same list. The model never saw the letters of these words. It only noticed that <b>' +
+            a +
+            '</b> and <b>' +
+            b +
+            '</b> turn up in the same kinds of places, so it gave them the same meaning.',
+        );
+      } else if (c > 0.45) {
+        f.say('Related. <b>' + a + '</b> and <b>' + b + '</b> are used in similar ways, so their lists point in a similar direction.');
+      } else if (c > -0.15) {
+        f.say('Not alike. These two words do different jobs in the stories, and their lists show it.');
+      } else {
+        f.say('Pointing in opposite directions: these words are used in ways that rarely overlap.');
+      }
+    };
+    const first = UI.chips<string>(
+      ['cat', 'dog', 'sat', 'mat', 'fish', 'tired'],
+      a,
+      (v) => {
+        a = v;
+        draw();
+      },
+      { label: 'First word' },
+    );
+    const second = UI.chips<string>(
+      ['kitten', 'puppy', 'slept', 'rug', 'bone', 'sleepy', 'the'],
+      b,
+      (v) => {
+        b = v;
+        draw();
+      },
+      { label: 'Second word' },
+    );
+    UI.add(f.body, [h('div.stack', first, second), out, meter]);
+    draw();
+  },
+
+  'vec-map': (host) => {
+    const f = UI.fig(host, { do: 'The model’s map of meaning. Pick a group, then tap a word', tag: 'real' });
+    const M = model();
+    const ws = LM.vocab.slice(1, 35);
+    const rows = ws.map((w) => M.emb(LM.id[w]));
+    const pts = LM.pca2(rows);
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const W = 340;
+    const H = 300;
+    const pad = 26;
+    const sx = (x: number): number => pad + ((x - Math.min(...xs)) / (Math.max(...xs) - Math.min(...xs))) * (W - 2 * pad);
+    const sy = (y: number): number => H - pad - ((y - Math.min(...ys)) / (Math.max(...ys) - Math.min(...ys))) * (H - 2 * pad);
+    const col: Record<LM.Kind, string> = {
+      who: 'var(--who)',
+      where: 'var(--where)',
+      does: 'var(--does)',
+      food: 'var(--food)',
+      how: 'var(--how)',
+      glue: 'var(--glue)',
+    };
+    const names: readonly (readonly [Group, string])[] = [
+      ['who', 'Animals and people'],
+      ['where', 'Places'],
+      ['does', 'Actions'],
+      ['food', 'Food'],
+      ['how', 'Describing words'],
+    ];
+    let kind: Group = 'who';
+    let sel: number | null = null;
+    const svg = s('svg', {
+      viewBox: `0 0 ${W} ${H}`,
+      width: '100%',
+      role: 'img',
+      'aria-label': 'Words placed on a flat map by meaning',
+    });
+    /** The three words whose lists are most like word i. */
+    const near = (i: number): { w: string; c: number; j: number }[] =>
+      ws
+        .map((w, j) => ({ w, c: LM.cos(rows[i], rows[j]), j }))
+        .filter((x) => x.j !== i)
+        .sort((p, r) => r.c - p.c)
+        .slice(0, 3);
+    const draw = (): void => {
+      set(svg, s('rect', { x: 1, y: 1, width: W - 2, height: H - 2, rx: 10, fill: 'var(--card)', stroke: 'var(--line)' }));
+      const placed: [number, number][] = [];
+      // words outside the chosen group: faint dots in the background
+      ws.forEach((w, i) => {
+        const k = LM.kind(w);
+        if (k === kind) return;
+        svg.appendChild(s('circle', { cx: sx(xs[i]), cy: sy(ys[i]), r: 4, fill: col[k], opacity: 0.3 }));
+      });
+      // words of the chosen group: labelled, tappable dots
+      ws.forEach((w, i) => {
+        const k = LM.kind(w);
+        if (k !== kind) return;
+        const x = sx(xs[i]);
+        const y = sy(ys[i]);
+        // move the label up until it no longer sits on another label
+        let ly = y - 9;
+        while (placed.some((p) => Math.abs(p[0] - x) < 34 && Math.abs(p[1] - ly) < 12)) ly -= 12;
+        placed.push([x, ly]);
+        const g = s('g', { style: 'cursor:pointer', tabindex: 0, role: 'button', 'aria-label': w });
+        UI.add(g, [
+          s('circle', { cx: x, cy: y, r: 16, fill: 'transparent' }),
+          s('circle', { cx: x, cy: y, r: sel === i ? 8 : 6, fill: col[k], stroke: 'var(--ink)', 'stroke-width': sel === i ? 2.5 : 1 }),
+          s('text', { class: 'svgt', x, y: ly, 'text-anchor': 'middle' }, w),
+        ]);
+        const go = (): void => {
+          sel = i;
+          draw();
+          const n = near(i);
+          f.say(
+            'Closest to <b>' +
+              w +
+              '</b>: ' +
+              n.map((x) => x.w + ' (' + x.c.toFixed(2) + ')').join(', ') +
+              '. ' +
+              'Likeness is measured on all 16 numbers; the flat map is only a rough sketch of that.',
+          );
+        };
+        g.addEventListener('click', go);
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            go();
+          }
+        });
+        svg.appendChild(g);
+      });
+    };
+    const pickGroup = (v: Group): void => {
+      kind = v;
+      sel = null;
+      draw();
+      f.say('Words of one kind gather together, because the model uses them in the same way. Tap one to see its closest neighbours.');
+    };
+    UI.add(f.body, [UI.chips<Group>(names, kind, pickGroup, { label: 'Word group' }), h('div.mt', svg)]);
+    draw();
+    f.say(
+      '16 numbers squashed down to 2 so we can draw them. Words of one kind gather together. Tap a word to see its closest neighbours.',
+    );
+  },
+
+  'vec-pos': (host) => {
+    const f = UI.fig(host, { do: 'Tap either “the”. Same word, different place', tag: 'real' });
+    const M = model();
+    const sent = ['the', 'cat', 'sat', 'on', 'the', 'mat'];
+    const fw = M.forward(LM.seq(sent.join(' ')));
+    let sel = 4;
+    const tk = h('div');
+    const out = h('div.pad.mt2');
+    /** The position stamp of place t, read straight from the model's numbers. */
+    const posv = (t: number): number[] => Array.from(M.w.subarray(M.off.P + t * LM.D, M.off.P + (t + 1) * LM.D));
+    const draw = (): void => {
+      const w = sent[sel];
+      const t = sel + 1;
+      const e = M.emb(LM.id[w]);
+      const p = posv(t);
+      const x = Array.from(fw.x0[t]);
+      const max = Math.max(...e.map(Math.abs), ...p.map(Math.abs), ...x.map(Math.abs));
+      set(
+        tk,
+        UI.toks(sent, {
+          sub: sent.map((_, i) => 'place ' + (i + 1)),
+          sel,
+          on: (i) => {
+            sel = i;
+            draw();
+          },
+        }),
+      );
+      set(
+        out,
+        UI.vrow('meaning', UI.vec(e, 'x', { cw: 12, max }), { small: 'row for ' + w }),
+        h('div.op', '+'),
+        UI.vrow('place ' + t, UI.vec(p, 'pos', { cw: 12, max }), { small: 'position stamp' }),
+        h('div.op', '='),
+        UI.vrow('input', UI.vec(x, 'ink', { cw: 12, max }), { small: 'what goes in' }),
+      );
+      f.say(
+        w === 'the'
+          ? 'Both ' +
+              q('the') +
+              ' tokens start from the same green list. The amber stamp for place ' +
+              t +
+              ' is different from the other one, so the sum is different. Now the model can tell them apart.'
+          : 'The meaning of <b>' +
+              w +
+              '</b> plus the stamp for place ' +
+              t +
+              '. Without the stamp, ' +
+              q('cat sat on mat') +
+              ' and ' +
+              q('mat sat on cat') +
+              ' would look identical to the model.',
+      );
+    };
+    UI.add(f.body, [tk, out]);
+    draw();
+  },
+});

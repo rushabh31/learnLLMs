@@ -1,0 +1,55 @@
+# Lesson: Pretraining
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Pretraining
+subtitle: Train a model yourself, live
+heading: "Pretraining: read everything, guess everything"
+lead: "Now repeat that nudge thousands of times over a whole library of text. Nobody has to label anything,
+  because the text is its own answer key: the next word is always sitting right there. This stage is called
+  **pretraining**."
+focus: repeat on a library
+body:
+  - text: "Every sentence is several free exercises: cover the rest, guess the next word, check, and move one word
+      along."
+  - visual: pairs
+  - heading: Train one yourself
+  - text: This is the real thing. Press the button and your device will build the model from random numbers,
+      reading our library of 344 little sentences about two dozen at a time. It takes well under a minute.
+  - visual: lab
+  - text: Look at what happened. Nobody explained grammar, or what a cat is, or that the animal matters. Each of
+      those turned up because it helped guess the next word.
+  - heading: What exactly did it learn?
+  - text: Here is the trained model next to a plain count of where each animal sits in the library.
+  - visual: counts
+takeaway: Pretraining is next-word guessing over a huge library. Grammar, facts and style are absorbed along
+  the way, because they all help the guessing.
+recap:
+  text: Next-word guessing over a huge library, with the text as its own answer key.
+more:
+  - title: The maths, gently
+    hint: average loss, and why it never hits zero
+    body:
+      - text: "The training goal is the average loss over every position in the library:"
+      - formula: L = − (1 / N) × Σ ln P( token<sub>t</sub> | earlier tokens )
+      - text: "People often quote **perplexity** instead, which is e<sup>L</sup>: roughly, the number of words the
+          model is torn between at each step. Untrained, ours is torn between about 43, which is all of them.
+          Trained, about 2."
+      - text: "Our loss settles near 0.70 and cannot go lower. After “the cat sat on the”, the library itself is
+          undecided: mat half the time, something else the other half. The best possible model matches those
+          odds exactly, and that is what ours does."
+  - title: In real LLMs
+    hint: a library of trillions
+    body:
+      - text: GPT-3 was pretrained on roughly 300 billion tokens. Llama 3.1 was trained on more than 15 trillion. At
+          that size the library holds stories, science, law, code and conversation, so guessing its next word
+          well takes a great deal of knowledge.
+      - text: Models read many snippets at once, in a **batch**, and are nudged on the average. Ours reads 24
+          sentences per nudge.
+check:
+  question: Who writes the answer key for pretraining?
+  options:
+    - Teams of people label every sentence
+    - Another AI grades each guess
+    - Nobody. The next word in the text is the answer
+  answer: 3
+  why: "That is why pretraining can use almost any text ever written: the text supplies its own answers."

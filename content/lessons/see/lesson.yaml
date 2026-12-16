@@ -1,0 +1,50 @@
+# Lesson: Images
+# How this file works: docs/content-guide.md. Check your edits with: npm run content:check
+
+title: Images
+subtitle: Pictures become tokens too
+heading: Giving it eyes
+lead: "Here is the idea that makes everything so far reusable: anything you can cut into pieces and turn into
+  vectors can go through a transformer. Pictures included."
+focus: add eyes
+body:
+  - text: A sentence was cut into tokens. A picture is cut into small squares called **patches**, and each patch
+      is turned into a vector.
+  - visual: patches
+  - heading: Putting pictures and words on one map
+  - text: "For this to be useful, the vector for a photo of a cat should land near the vector for the word “cat”.
+      That is learned from millions of pictures with captions: pull each picture toward its own caption and
+      push it away from all the others."
+  - visual: clip
+  - heading: One line of tokens, two kinds
+  - text: Once patches live in the same space as words, they simply join the line. Attention does not care where a
+      vector came from, so a word can look back at a patch.
+  - visual: mm
+takeaway: Images, sound and video are cut into pieces and turned into vectors, exactly like words. After that
+  the transformer treats them all alike.
+recap:
+  text: Pictures are cut into patches that become vectors, just like words.
+more:
+  - title: The maths, gently
+    hint: a picture as a sequence
+    body:
+      - text: "A common setup: a picture of 224 × 224 pixels, cut into patches of 16 × 16, gives 14 × 14 = 196 patch
+          tokens. Each patch’s pixel values are written out as one long list and multiplied by a learned table
+          to make its vector, and a position stamp is added, just as for words."
+      - text: "The matching game uses softmax again: each picture has to pick out its own caption among all the
+          captions in the batch, and each caption its own picture."
+  - title: In real LLMs
+    hint: from patches to multimodal assistants
+    body:
+      - text: The Vision Transformer (2020) showed that patches work as tokens. CLIP (2021) learned from 400 million
+          pictures with captions to place matching pictures and text close together. Today’s multimodal
+          assistants feed picture vectors straight into the language model’s token line, and the same approach
+          is used for sound.
+check:
+  question: How does a transformer take in a picture?
+  options:
+    - The picture is cut into patches, and each patch becomes a vector, like a word
+    - It always turns the picture into a written description first
+    - A separate system looks at it and never talks to the language part
+  answer: 1
+  why: Patches play the role of tokens. Once they are vectors, attention can connect them with words.

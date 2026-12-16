@@ -1,0 +1,155 @@
+/* Reset and the plain elements. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 72px;
+  scrollbar-color: var(--line) transparent;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  caret-color: var(--deep);
+}
+h1,
+h2,
+h3,
+p,
+figure,
+ol,
+ul {
+  margin: 0;
+}
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  text-wrap: balance;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button[disabled] {
+  cursor: default;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+.prose a:not([class]),
+.colophon a {
+  color: var(--deep);
+}
+svg {
+  display: block;
+  max-width: 100%;
+}
+::selection {
+  background: rgb(var(--mark-rgb) / 0.75);
+  color: var(--on-mark);
+}
+:focus-visible {
+  outline: 2.5px solid var(--deep);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+h1:focus {
+  outline: none;
+}
+[hidden] {
+  display: none !important;
+}
+b,
+strong {
+  font-weight: 700;
+}
+.mono {
+  font-family: var(--mono);
+}
+.nw {
+  white-space: nowrap;
+}
+/* the highlighter: a soft stroke across the lower part of the words */
+mark,
+.hl {
+  background: linear-gradient(transparent 52%, var(--mark) 52%, var(--mark) 92%, transparent 92%);
+  color: inherit;
+  padding: 0 0.08em;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* stroke icons drawn at build time */
+.bar svg,
+.toc svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 60;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+.skip:focus {
+  top: 8px;
+}
+.noscript {
+  max-width: var(--col);
+  margin: 24px auto;
+  padding: 0 var(--gut);
+  color: var(--ink2);
+}
+.wide-only {
+  display: none;
+}
+@media (min-width: 560px) {
+  .wide-only {
+    display: inline;
+  }
+}
+@media (min-width: 900px) {
+  body {
+    font-size: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
