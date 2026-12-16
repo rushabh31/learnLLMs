@@ -3,7 +3,7 @@
  * The training here is real: the same gradient descent that trains large models, on a 3,643-number transformer.
  */
 import * as LM from '@/model/engine';
-import { UI, h, pct, set, type Pt } from '@/ui';
+import { UI, h, pct, set, type Loop, type Pt } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model, q } from '@/visuals/shared';
 
@@ -31,27 +31,23 @@ interface RateInfo {
 export default defineVisuals({
   /* The same design, before and after training. */
   blank: (host) => {
-    const f = UI.fig(host, { do: 'The same design, before and after training', tag: 'real' });
+    const f = UI.fig(host, { do: 'The same design, before and after training', tag: 'real', say: 'right' });
     const fresh = new LM.Model(23);
     const M = model();
     let which: Which = 'new';
-    const bx = h('div.mt2');
-    const bars = UI.bars(bx, { lw: '5.2em' });
-    const story = h('div.story', { style: { 'font-size': '15px', 'min-height': '3.2em' } });
+    const bars = UI.bars(f.side, { lw: '5.2em' });
+    // room for two lines, so a long roll does not move the figure
+    const story = h('div.story', { style: { 'font-size': '15px', 'min-height': '3.4em' } });
 
     const write = (): void => {
-      const m = which === 'new' ? fresh : M;
-      set(
-        story,
-        [0, 1].map(() => h('div', sentence(m.write([], 8, { stop: true })))),
-      );
+      story.textContent = sentence((which === 'new' ? fresh : M).write([], 8, { stop: true }));
     };
 
     const draw = (): void => {
       const m = which === 'new' ? fresh : M;
       const p = m.next(CTX);
       const top = LM.top(p, 1)[0];
-      bars.set(UI.topItems(p, 6, which === 'old' ? top.w : null));
+      bars.set(UI.topItems(p, 5, which === 'old' ? top.w : null));
       write();
       f.say(
         which === 'new'
@@ -82,7 +78,6 @@ export default defineVisuals({
     UI.add(f.body, [
       UI.toks(CTX, { blank: '?' }),
       h('div.mt', pick),
-      bx,
       h('div.pad.mt', h('div.pad-h', h('span', 'It writes'), again), story),
     ]);
     draw();
@@ -92,12 +87,13 @@ export default defineVisuals({
   loss: (host) => {
     const f = UI.fig(host, { do: 'Slide: how much chance did the right word get?', tag: 'Real maths' });
     const ch = UI.chart({
-      w: 340,
-      h: 180,
-      x: [0, 1],
+      w: 200,
+      h: 130,
+      pl: 22,
+      x: [0, 1.08],
       y: [0, 5],
       yt: [0, 1, 2, 3, 4, 5],
-      xt: [0, 0.25, 0.5, 0.75, 1],
+      xt: [0, 0.5, 1],
       xf: (v) => Math.round(v * 100) + '%',
       yl: 'loss',
       label: 'Loss falls as the chance given to the right word rises',
@@ -141,33 +137,31 @@ export default defineVisuals({
       on: draw,
     });
 
-    UI.add(f.body, [
-      sl.el,
-      h(
-        'div.cols.c21.mt',
-        h('div.pad', ch.el),
-        h('div.pad', h('div.pad-h', 'Loss'), big, h('p.note.mt', 'Zero would be a perfect guess.')),
-      ),
-    ]);
+    f.body.appendChild(sl.el);
+    f.side.appendChild(
+      h('div.loss-pair', h('div.pad', ch.el), h('div.pad', h('div.pad-h', 'Loss'), big, h('p.note.mt', 'Zero would be a perfect guess.'))),
+    );
     draw(49);
   },
 
   /* Real gradient steps on a fresh model, using a single sentence. */
   nudge: (host) => {
-    const f = UI.fig(host, { do: 'Nudge a fresh model on one sentence', tag: 'real' });
+    const f = UI.fig(host, { do: 'Nudge a fresh model on one sentence', tag: 'real', cols: 'minmax(0, 1.2fr) minmax(0, 1fr)' });
     const sent = 'the cat sat on the mat .';
     let m: LM.Model;
     let tr: LM.Trainer;
     let hist: number[];
-    const bx = h('div.mt2');
+    const bx = h('div.mt.nudge-bars');
     const bars = UI.bars(bx, { lw: '6.4em' });
-    const st = h('div.stat.mt');
+    const st = h('div.stat');
+    const chip = h('span.delta', { 'aria-hidden': 'true' });
+    let rise: Loop | null = null;
     const ch = UI.chart({
-      w: 340,
-      h: 130,
+      w: 300,
+      h: 90,
       x: [0, 40],
       y: [0, 4],
-      yt: [0, 2, 4],
+      yt: [0, 4],
       xt: [0, 10, 20, 30, 40],
       yl: 'loss',
       label: 'Loss after each nudge',
@@ -203,20 +197,39 @@ export default defineVisuals({
               ? 'The nudges are adding up: mat is at <b>' + pct(pc) + '</b> and the loss is falling fast.'
               : 'It now gives mat ' +
                 pct(pc) +
-                '. But look at the red bar: ask about a <b>dog</b> and it says mat as well, ' +
+                '. But look at the red bar: it says mat for a <b>dog</b> too, ' +
                 pct(pd) +
-                ' sure. One sentence is all it has ever seen, so it memorised it. ' +
-                'To learn that animals differ, it needs a whole library.',
+                ' sure. It memorised its one sentence. To learn that animals differ, it needs a library.',
+      );
+    };
+
+    /** A "+3%" that rises from the bar that just grew. */
+    const gained = (d: number): void => {
+      rise?.stop();
+      chip.remove();
+      if (Math.round(d * 100) < 1) return;
+      chip.textContent = '+' + pct(d);
+      bx.appendChild(chip);
+      rise = UI.tween(
+        host,
+        500,
+        (t) => {
+          chip.style.transform = `translateY(${-16 * t}px)`;
+          chip.style.opacity = String(1 - t ** 3);
+        },
+        () => chip.remove(),
       );
     };
 
     const step = (n: number): void => {
+      const before = m.next(CTX)[LM.id.mat];
       for (let i = 0; i < n && tr.steps < 40; i++) {
         hist.push(tr.step());
       }
       // the last point shows the true loss after the nudge, not the loss measured during it
       hist[hist.length - 1] = m.loss([sent]);
       draw();
+      gained(m.next(CTX)[LM.id.mat] - before);
     };
 
     const reset = (): void => {
@@ -231,13 +244,12 @@ export default defineVisuals({
       h(
         'div.row.mt',
         UI.btn('Nudge once', () => step(1), 'go'),
-        UI.btn('Nudge 10 times', () => step(10), 'ghost sm'),
+        UI.btn('10 times', () => step(10), 'ghost sm'),
         UI.btn('Start again', reset, 'ghost sm'),
       ),
       bx,
-      st,
-      h('div.pad.mt', ch.el),
     ]);
+    f.side.appendChild(h('div.stack', st, h('div.pad', ch.el)));
     reset();
   },
 
@@ -245,8 +257,8 @@ export default defineVisuals({
   lr: (host) => {
     const f = UI.fig(host, { do: 'Pick a step size and take 12 steps downhill', tag: 'sketch' });
     const ch = UI.chart({
-      w: 340,
-      h: 190,
+      w: 300,
+      h: 150,
       x: [-4.2, 4.2],
       y: [0, 18],
       pl: 10,
@@ -275,24 +287,63 @@ export default defineVisuals({
     };
     let cur: Rate = 'good';
 
+    const N = 12;
+    let run: Loop | null = null;
+    /** how far the ball has got, in steps: 0 to N, fractional while it travels */
+    let at = N;
+
     const draw = (): void => {
       ch.clear();
       ch.line(curve, 'ln2');
-      let x = -2;
-      const path: Pt[] = [[x, x * x]];
-      for (let i = 0; i < 12; i++) {
-        // the slope of x² is 2x
-        x -= rates[cur].lr * 2 * x;
-        path.push([x, x * x]);
-      }
-      ch.line(path);
+      // the slope of x² is 2x, so every step multiplies x by the same amount
+      const xs = [-2];
+      for (let i = 0; i < N; i++) xs.push(xs[i] * (1 - 2 * rates[cur].lr));
+      const path = xs.slice(0, Math.floor(at) + 1).map((x): Pt => [x, x * x]);
+      if (path.length > 1) ch.line(path);
       path.forEach((p, i) => {
-        ch.dot(p[0], p[1], i === 0 || i === 12 ? 6 : 3.5);
+        ch.dot(p[0], p[1], i === 0 || i === N ? 6 : 3.5);
       });
-      ch.text(path[0][0], path[0][1] + 2, 'start', 'svgm', 'middle');
+      if (at < N) {
+        // between two steps the ball rolls along the curve
+        const i = Math.floor(at);
+        const t = (at - i) ** 2 * (3 - 2 * (at - i));
+        const x = xs[i] + (xs[i + 1] - xs[i]) * t;
+        ch.dot(x, x * x, 6);
+      }
+      ch.text(-2, 6, 'start', 'svgm', 'middle');
       ch.text(0, 16.5, 'loss', 'svgm', 'middle');
       f.say(rates[cur].say);
     };
+
+    const play = (from: number): void => {
+      run?.stop();
+      at = from;
+      draw();
+      btn.textContent = 'Pause';
+      run = UI.tween(
+        host,
+        (N - from) * 250,
+        (t) => {
+          // undo the tween's ease-out: every step should take the same time
+          at = from + (N - from) * (1 - Math.cbrt(1 - t));
+          draw();
+        },
+        () => {
+          run = null;
+          btn.textContent = 'Play again';
+        },
+      );
+    };
+    const btn = UI.btn(
+      'Play again',
+      () => {
+        if (run?.on) {
+          run.stop();
+          btn.textContent = 'Continue';
+        } else play(at < N ? at : 0);
+      },
+      'ghost sm',
+    );
 
     const pick = UI.seg<Rate>(
       [
@@ -303,12 +354,13 @@ export default defineVisuals({
       cur,
       (v) => {
         cur = v;
-        draw();
+        play(0);
       },
       { label: 'Learning rate' },
     );
 
-    UI.add(f.body, [pick, h('div.pad.mt', ch.el)]);
+    UI.add(f.body, [pick, h('div.mt', btn)]);
+    f.side.appendChild(h('div.pad', ch.el));
     draw();
   },
 });

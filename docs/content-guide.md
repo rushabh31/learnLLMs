@@ -36,7 +36,7 @@ Lesson numbers are never written in `course.yaml`. They come from the order. If 
 ## course.yaml
 
 ```yaml
-title: learnLLMs
+title: LLMs from scratch
 description: One or two sentences for search engines and link previews.
 parts:
   - title: What a language model does
@@ -64,7 +64,7 @@ takeaway: The whole lesson in one sentence. # shown as "In one line"
 recap: # optional: how it appears on the recap page
   title: Tokens
   text: Text is cut into numbered pieces.
-more: # optional: folded sections
+more: # optional: side steps a learner can take or skip
   - title: The maths, gently
     hint: a lookup, nothing more
     body:
@@ -85,17 +85,29 @@ Only `title`, `subtitle`, `heading`, `lead` and `body` are required. A misspelt 
 
 Each item in a `body` is one block, written as a single key.
 
-| Block                                             | What it makes                                                                        |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `- text: ...`                                     | A paragraph.                                                                         |
-| `- heading: ...`                                  | A section heading.                                                                   |
-| `- visual: name`                                  | An interactive figure from a `visuals.ts` file.                                      |
-| `- visual: { name: x, wide: true, props: {...} }` | The same, wider than the text on large screens, or with settings handed to its code. |
-| `- formula: ...`                                  | A line of maths, set apart in the number font.                                       |
-| `- list: [one, two]`                              | A bulleted list.                                                                     |
-| `- recap: true`                                   | The list of every lesson with its one-line summary.                                  |
-| `- quiz: {...}`                                   | A run of questions with a score (see the `recap` lesson for a full example).         |
-| `- html: ...`                                     | Raw HTML, for the rare thing nothing else can do.                                    |
+| Block                                             | What it makes                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `- text: ...`                                     | A paragraph.                                                                                |
+| `- heading: ...`                                  | A section heading.                                                                          |
+| `- visual: name`                                  | An interactive figure from a `visuals.ts` file.                                             |
+| `- visual: { name: x, wide: true, props: {...} }` | The same, with the whole screen to itself on a laptop, or with settings handed to its code. |
+| `- formula: ...`                                  | A line of maths, set apart in the number font.                                              |
+| `- list: [one, two]`                              | A bulleted list.                                                                            |
+| `- recap: true`                                   | The list of every lesson with its one-line summary.                                         |
+| `- quiz: {...}`                                   | A run of questions with a score (see the `recap` lesson for a full example).                |
+| `- html: ...`                                     | Raw HTML, for the rare thing nothing else can do.                                           |
+
+### How a lesson is cut into screens
+
+A lesson is not one long page. The build cuts it into steps, and the learner sees one at a time and presses Continue.
+
+- A **heading** starts a new screen. A **visual** ends one: it belongs to the text just above it.
+- On a laptop the text and its visual share the screen. On a phone they are two screens, text first. `wide: true` gives the visual the whole screen on a laptop too.
+- Text that would not fit one phone screen (about 620 characters) continues on the next. A single paragraph is never split, so keep paragraphs under about 600 characters. `npm run content:check` refuses one over 900.
+- The first screen is the heading and the lead. "In one line", each part of a recap, the quiz and the check question get screens of their own.
+- `more:` sections become optional screens, linked from "In one line".
+
+`npm run test:e2e` checks that every screen fits without scrolling, at every size.
 
 ### Writing text
 
@@ -146,7 +158,7 @@ export default defineVisuals({
 These are what make it one course rather than sixteen pages.
 
 1. **One running example.** Start from "The cat sat on the ___" unless there is a strong reason not to.
-2. **Written for a complete beginner.** Plain words first. The formal name comes after the idea, in bold, once. Maths goes in a folded "The maths, gently" section.
+2. **Written for a complete beginner.** Plain words first. The formal name comes after the idea, in bold, once. Maths goes in an optional "The maths, gently" section.
 3. **Every idea gets something to touch.** If a section has no visual, ask whether it needs one.
 4. **Real where possible, labelled where not.** A figure that shows real model numbers says "Real model"; a simplified drawing says "Illustration".
 5. **Check every fact about real models** (sizes, dates, token counts) against the published source before writing it.

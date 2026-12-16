@@ -59,7 +59,7 @@ a {
   text-underline-offset: 0.18em;
   text-decoration-thickness: 1px;
 }
-.prose a:not([class]),
+:is(.prose, .step-text) a:not([class]),
 .colophon a {
   color: var(--deep);
 }
@@ -68,7 +68,7 @@ svg {
   max-width: 100%;
 }
 ::selection {
-  background: rgb(var(--mark-rgb) / 0.75);
+  background: var(--mark);
   color: var(--on-mark);
 }
 :focus-visible {
@@ -92,11 +92,17 @@ strong {
 .nw {
   white-space: nowrap;
 }
-/* the highlighter: a soft stroke across the lower part of the words */
+/* the highlighter: a soft stroke across the lower part of the words. In the evening theme it is a full chip,
+   because light ink cannot sit on yellow. */
 mark,
 .hl {
-  background: linear-gradient(transparent 52%, var(--mark) 52%, var(--mark) 92%, transparent 92%);
-  color: inherit;
+  background: linear-gradient(
+    light-dark(transparent, var(--mark)) 52%,
+    var(--mark) 52%,
+    var(--mark) 92%,
+    light-dark(transparent, var(--mark)) 92%
+  );
+  color: light-dark(currentColor, var(--on-mark));
   padding: 0 0.08em;
   border-radius: 2px;
   -webkit-box-decoration-break: clone;

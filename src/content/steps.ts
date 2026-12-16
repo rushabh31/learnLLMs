@@ -1,0 +1,92 @@
+/**
+ * Cuts a lesson into screen-sized steps. A heading starts a new step, a visual ends one, and text is
+ * split when it gets too long for one phone screen. Runs at build time (used by render.ts).
+ */
+import type { Course, Lesson } from './load';
+import type { Block } from './schema';
+
+export type VisualBlock = Extract<Block, { type: 'visual' }>;
+export type Solo = Extract<Block, { type: 'quiz' }> | { type: 'recap'; part: number };
+export type StepKind = 'intro' | 'body' | 'take' | 'more' | 'check';
+
+export interface Step {
+  kind: StepKind;
+  optional: boolean;
+  /** title of the `more:` section an optional step belongs to */
+  label?: string;
+  text: Block[];
+  fig?: VisualBlock;
+  /** a part's recap rows, or the quiz */
+  solo?: Solo;
+}
+
+/** How much text fits one step, in characters of source text. */
+const BUDGET = 620;
+
+function cost(b: Block): number {
+  switch (b.type) {
+    case 'text':
+      return b.md.length;
+    case 'list':
+      return b.items.reduce((n, i) => n + i.length + 40, 0);
+    case 'formula':
+      return 150 * b.md.trim().split('\n').length;
+    case 'html':
+      return 400;
+    default:
+      return 0;
+  }
+}
+
+type Cut = Pick<Step, 'text' | 'fig' | 'solo'>;
+type Outline = Pick<Course, 'meta' | 'lessons'>;
+
+function split(body: readonly Block[], lesson: Lesson, course: Outline): Cut[] {
+  const out: Cut[] = [];
+  let text: Block[] = [];
+  let used = 0;
+  const close = (fig?: VisualBlock): void => {
+    if (text.length || fig) out.push(fig ? { text, fig } : { text });
+    text = [];
+    used = 0;
+  };
+  for (const b of body) {
+    switch (b.type) {
+      case 'heading':
+        close();
+        text.push(b);
+        break;
+      case 'visual':
+        close(b);
+        break;
+      case 'recap':
+        close();
+        course.meta.parts.forEach((p, part) => {
+          if (course.lessons.some((l) => l.part === part && l.n < lesson.n))
+            out.push({ text: [{ type: 'heading', md: `Part ${part + 1}: ${p.title}` }], solo: { type: 'recap', part } });
+        });
+        break;
+      case 'quiz':
+        close();
+        out.push({ text: [], solo: b });
+        break;
+      default:
+        if (used && used + cost(b) > BUDGET) close();
+        text.push(b);
+        used += cost(b);
+    }
+  }
+  close();
+  return out;
+}
+
+export function toSteps(lesson: Lesson, course: Outline): Step[] {
+  const steps: Step[] = [{ kind: 'intro', optional: false, text: [] }];
+  for (const c of split(lesson.body, lesson, course)) steps.push({ kind: 'body', optional: false, ...c });
+  // the take step also holds the links into the optional steps, so it exists whenever they do
+  if (lesson.takeaway || lesson.more.length) steps.push({ kind: 'take', optional: false, text: [] });
+  for (const m of lesson.more)
+    for (const c of split(m.body, lesson, course)) steps.push({ kind: 'more', optional: true, label: m.title, ...c });
+  if (lesson.check) steps.push({ kind: 'check', optional: false, text: [] });
+  return steps;
+}

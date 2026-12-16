@@ -12,24 +12,35 @@ export interface FigOptions {
   do?: string;
   /** 'real' = reads the live model, 'sketch' = an illustration, anything else is shown as a custom label */
   tag?: 'real' | 'sketch' | (string & {});
-  /** let the visual grow wider than the reading column on large screens */
+  /** where the "what just happened" line sits beside a landscape figure; default 'left', under the body */
+  say?: 'left' | 'right';
+  /** landscape column widths, e.g. '1fr 2fr'; default two equal columns */
+  cols?: string;
+  /** @deprecated does nothing; put `wide: true` on the visual's block in lesson.yaml */
   wide?: boolean;
 }
 
 export interface Fig {
   el: HTMLElement;
-  /** put the interactive parts here */
+  /** put the controls here */
   body: HTMLElement;
+  /** the result area: beside the controls on landscape panes, below them otherwise; takes no room while empty */
+  side: HTMLElement;
   /** set the line that says what just happened (trusted HTML) */
   say(html?: string): void;
 }
 
 /** A work bench: a short instruction on top, the thing to play with, and a line that says what just happened. */
 export function fig(host: HTMLElement, o: FigOptions = {}): Fig {
-  host.classList.add('fig');
-  if (o.wide) host.classList.add('wide');
+  host.classList.add('fig', 'fresh');
+  if (o.say === 'right') host.classList.add('say-r');
+  // `fresh` drives the first-use hint, until the learner touches the figure
+  const touched = (): void => host.classList.remove('fresh');
+  host.addEventListener('pointerdown', touched, { capture: true, once: true });
+  host.addEventListener('keydown', touched, { capture: true, once: true });
   const sayEl = h('div.fig-say', { 'aria-live': 'polite' });
   const body = h('div.fig-body');
+  const side = h('div.fig-side');
   const tag =
     o.tag === 'real'
       ? h('span.live', 'Real model')
@@ -38,14 +49,41 @@ export function fig(host: HTMLElement, o: FigOptions = {}): Fig {
         : o.tag
           ? h('span.live.sketch', o.tag)
           : null;
-  set(host, h('div.fig-top', h('div.fig-do', o.do ?? ''), tag), body, sayEl);
+  const main = h('div.fig-main', o.cols ? { style: { '--fig-cols': o.cols } } : null, body, side, sayEl);
+  set(host, h('div.fig-top', h('div.fig-do', o.do ?? ''), tag), main);
+  let said = '',
+    saidAt = -Infinity;
   return {
     el: host,
     body,
-    say: (html) => {
-      sayEl.innerHTML = html ?? '';
+    side,
+    say: (html = '') => {
+      if (html === said) return;
+      sayEl.innerHTML = html;
+      // not on the first sentence (nothing happened yet), and not while the text is streaming (training, dragging)
+      const now = performance.now();
+      if (said && html && now - saidAt > 400) pulse(sayEl);
+      said = html;
+      saidAt = now;
     },
   };
+}
+
+/** Several views of one result, one at a time behind tabs. Large panes show them all, stacked. */
+export function panels(items: readonly (readonly [label: string, el: HTMLElement])[], o: { label?: string } = {}): HTMLDivElement {
+  const els = items.map(([, el]) => h('div.panel', el));
+  const show = (k: number): void => els.forEach((e, i) => e.classList.toggle('on', i === k));
+  show(0);
+  return h(
+    'div.panels',
+    seg(
+      items.map(([t], i) => [i, t] as const),
+      0,
+      show,
+      { label: o.label ?? 'Show' },
+    ),
+    els,
+  );
 }
 
 /* ---------- tokens ---------- */
@@ -130,7 +168,7 @@ export interface Bars {
   set(items: readonly BarItem[], o?: { max?: number }): void;
 }
 
-/** Chance bars that glide to their new length. */
+/** Chance bars that glide to their new length; percentages count to their new value. */
 export function bars(host: HTMLElement, o: { lw?: string; max?: number } = {}): Bars {
   const box = h('div.bars', o.lw ? { style: { '--lw': o.lw } } : null);
   host.appendChild(box);
@@ -140,12 +178,18 @@ export function bars(host: HTMLElement, o: { lw?: string; max?: number } = {}): 
     i: HTMLElement;
     u: HTMLElement;
     v: HTMLElement;
+    /** the percentage on screen now, and the one it is counting to; null while the row shows custom text or nothing */
+    now: number | null;
+    to: number | null;
+    cls: string | null;
   }
   const rows: Row[] = [];
+  let count: Loop | null = null;
   return {
     el: box,
     set(items, o2 = {}) {
       const max = o2.max ?? o.max ?? 1;
+      count?.stop();
       while (rows.length < items.length) {
         const t = h('span.t'),
           i = h('i'),
@@ -153,19 +197,41 @@ export function bars(host: HTMLElement, o: { lw?: string; max?: number } = {}): 
           v = h('span.v');
         const el = h('div.bar-row', t, h('span.tr', i, u), v);
         box.appendChild(el);
-        rows.push({ el, t, i, u, v });
+        rows.push({ el, t, i, u, v, now: null, to: null, cls: null });
       }
+      const moving: { r: Row; from: number; to: number }[] = [];
       rows.forEach((r, k) => {
         const it = items[k];
         r.el.hidden = !it;
-        if (!it) return;
+        if (!it) {
+          r.now = r.to = null;
+          return;
+        }
         r.t.textContent = it.t;
-        r.v.textContent = it.v ?? pct(it.p);
+        r.to = it.v == null ? it.p : null;
+        if (r.to != null && r.now != null && pct(r.now) !== pct(r.to)) moving.push({ r, from: r.now, to: r.to });
+        else {
+          r.now = r.to;
+          r.v.textContent = it.v ?? pct(it.p);
+        }
         r.i.style.width = clamp((it.p / max) * 100, 0, 100).toFixed(1) + '%';
-        r.el.className = 'bar-row' + (it.cls ? ' ' + it.cls : '');
+        const cls = it.cls ?? '';
+        if (r.cls !== cls) {
+          const wasHot = r.el.classList.contains('hot');
+          r.el.className = 'bar-row' + (cls ? ' ' + cls : '');
+          if (r.cls != null && !wasHot && r.el.classList.contains('hot')) pulse(r.el);
+          r.cls = cls;
+        }
         r.u.hidden = it.mark == null;
         if (it.mark != null) r.u.style.left = clamp((it.mark / max) * 100, 0, 100).toFixed(1) + '%';
       });
+      if (moving.length)
+        count = tween(box, 300, (x) =>
+          moving.forEach(({ r, from, to }) => {
+            r.now = from + (to - from) * x;
+            r.v.textContent = pct(x === 1 ? to : r.now);
+          }),
+        );
     },
   };
 }
@@ -320,6 +386,7 @@ export function slider(o: SliderOptions): Slider {
     out.textContent = String(fmt(+inp.value));
     inp.style.setProperty('--at', (((+inp.value - o.min) / (o.max - o.min)) * 100).toFixed(1) + '%');
   };
+  inp.addEventListener('change', () => pulse(out));
   inp.addEventListener('input', () => {
     paint();
     o.on?.(+inp.value);
@@ -446,20 +513,20 @@ export function chart(o: ChartOptions): Chart {
 
 /* ---------- animation ---------- */
 
-/** True while the visual's lesson is the one on screen. */
+/** True while the visual is on screen: false on a hidden lesson, a hidden step and a hidden face. */
 export function active(host: Element): boolean {
-  const v = host.closest('.view');
-  return !!v && v.classList.contains('on') && host.isConnected;
+  // client rects rather than offsetParent, so SVG hosts work too
+  return host.isConnected && host.getClientRects().length > 0;
 }
 
 export interface Loop {
   stop(): void;
   readonly on: boolean;
-  /** called when the loop ends because the learner left the lesson */
+  /** called when the loop ends because the learner left the visual */
   stopped?: () => void;
 }
 
-/** Run fn every animation frame while the visual's lesson is on screen; fn returns false to stop. */
+/** Run fn every animation frame while the visual is on screen; fn returns false to stop. */
 export function loop(host: Element, fn: () => boolean | void): Loop {
   let on = true;
   const api: Loop = {
@@ -485,4 +552,46 @@ export function loop(host: Element, fn: () => boolean | void): Loop {
   };
   requestAnimationFrame(tick);
   return api;
+}
+
+/** False when the learner asked their device for less motion. */
+export const motion = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Call draw(t) with t easing from 0 to 1 over `ms`, then done(). With reduced motion it jumps to the end at once,
+ * and if the visual is hidden half-way it also finishes. Only `.stop()` leaves it unfinished.
+ */
+export function tween(host: Element, ms: number, draw: (t: number) => void, done?: () => void): Loop {
+  const finish = (): void => {
+    draw(1);
+    done?.();
+  };
+  if (!motion()) {
+    finish();
+    return { stop() {}, on: false };
+  }
+  const t0 = performance.now();
+  const l = loop(host, () => {
+    const x = clamp((performance.now() - t0) / ms, 0, 1);
+    if (x < 1) {
+      draw(1 - (1 - x) ** 3);
+      return;
+    }
+    finish();
+    return false;
+  });
+  l.stopped = finish;
+  return l;
+}
+
+function unpulse(this: Element, e: Event): void {
+  if (e.target === this) this.classList.remove('pulse');
+}
+
+/** Flash a soft ring around an element, to point at something that just changed. Safe to call again. */
+export function pulse(el: Element): void {
+  el.classList.remove('pulse');
+  void el.getBoundingClientRect(); // reflow, so re-adding the class replays the animation
+  el.classList.add('pulse');
+  el.addEventListener('animationend', unpulse);
 }

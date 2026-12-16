@@ -2,7 +2,7 @@
  * Visuals for the lesson "today": how the toy model compares with the models people use now.
  * The copy and the published figures live in the tables at the top of this file.
  */
-import { UI, h, s, set } from '@/ui';
+import { UI, h, s, set, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 
 /* ---------- recipe: the whole journey, stage by stage ---------- */
@@ -83,19 +83,17 @@ interface CompareRow {
 
 const VERSUS = {
   theirName: 'Llama 3.1 405B',
-  say:
-    'Every row is the same idea at a different size. Nothing in the right-hand column works in a way you have not already seen. ' +
-    'It is about <b>111 million times</b> more numbers, not a different kind of machine.',
+  say: 'Same idea, different size: about <b>111 million times</b> more numbers, not a different kind of machine. Nothing on the right is new to you.',
 };
 
 const COMPARE: CompareRow[] = [
   { label: 'Numbers inside', ours: '3,643', theirs: '405 billion' },
-  { label: 'Dictionary', ours: '43 tokens', theirs: 'about 128,000 tokens' },
+  { label: 'Dictionary', ours: '43 tokens', theirs: 'about 128,000' },
   { label: 'Blocks in the tower', ours: '1', theirs: '126' },
   { label: 'Numbers per vector', ours: '16', theirs: '16,384' },
   { label: 'Reads at once', ours: '8 tokens', theirs: '128,000 tokens' },
-  { label: 'Training text', ours: '2,287 tokens', theirs: 'over 15 trillion tokens' },
-  { label: 'Training took', ours: 'seconds, on your device', theirs: 'over 16,000 high-end graphics chips' },
+  { label: 'Training text', ours: '2,287 tokens', theirs: '15 trillion+' },
+  { label: 'Training took', ours: 'seconds, on your device', theirs: '16,000+ GPUs' },
 ];
 
 /* ---------- window: how the work grows with the length of the text ---------- */
@@ -122,6 +120,8 @@ interface ToolStep {
   title: string;
   /** the text that appears on the token line at this step */
   text: string;
+  /** the side its bubble slides in from: 1 = right (you, or software), -1 = left (the model) */
+  from: 1 | -1;
   /** the explanation under the visual */
   say: string;
 }
@@ -129,11 +129,13 @@ interface ToolStep {
 const TOOL_STEPS: ToolStep[] = [
   {
     title: 'You ask',
+    from: 1,
     text: 'What is 3,643 × 111?',
     say: 'A model that guesses tokens is unreliable at exact arithmetic. It may produce a number that looks right and is wrong.',
   },
   {
     title: 'The model writes a request',
+    from: -1,
     text: '<|tool|> calculator: 3643 * 111 <|end|>',
     say:
       'It has been trained to know when it needs help. So in place of an answer it writes a request, in a format the app understands. ' +
@@ -141,16 +143,19 @@ const TOOL_STEPS: ToolStep[] = [
   },
   {
     title: 'Ordinary software runs it',
+    from: 1,
     text: '404373',
     say: 'The app spots the request, stops the model and runs a real calculator. No guessing is involved in this step.',
   },
   {
     title: 'The result joins the token line',
+    from: 1,
     text: '<|result|> 404373 <|end|>',
     say: 'The result is pasted into the conversation as more tokens. Now the model can look back at it, like anything else on the line.',
   },
   {
     title: 'The model answers',
+    from: -1,
     text: '3,643 × 111 = 404,373.',
     say:
       'The model reads the result and writes the reply. Searching the web, reading a file and running code all work the same way: ' +
@@ -160,10 +165,14 @@ const TOOL_STEPS: ToolStep[] = [
 
 export default defineVisuals({
   recipe: (host) => {
-    const f = UI.fig(host, { do: 'Tap each stage of the recipe', tag: 'The whole journey' });
+    const f = UI.fig(host, { do: 'Tap each stage of the recipe', tag: 'The whole journey', cols: '1.45fr 1fr' });
     /** index of the open stage */
     let k = 2;
     const tl = h('div.tl');
+    const dot = h('i.tl-dot', { 'aria-hidden': 'true' });
+    let travel: Loop | null = null;
+    /** how far down the list stage i's dot sits */
+    const dotAt = (i: number): number => (tl.children[i] as HTMLElement).offsetTop;
 
     const draw = (): void => {
       set(
@@ -175,8 +184,21 @@ export default defineVisuals({
               type: 'button',
               'aria-pressed': i === k ? 'true' : 'false',
               onclick: () => {
+                const from = dot.isConnected ? dot.offsetTop - 15 : dotAt(k);
                 k = i;
                 draw();
+                // the yellow dot travels down (or up) the line to the tapped stage
+                travel?.stop();
+                tl.appendChild(dot);
+                const to = dotAt(k);
+                travel = UI.tween(
+                  host,
+                  400,
+                  (t) => {
+                    dot.style.top = from + (to - from) * t + 15 + 'px';
+                  },
+                  () => dot.remove(),
+                );
               },
             },
             h('span.tn', i + 1),
@@ -193,7 +215,7 @@ export default defineVisuals({
   },
 
   versus: (host) => {
-    const f = UI.fig(host, { do: 'The same parts, at two sizes', tag: 'Published sizes', wide: true });
+    const f = UI.fig(host, { do: 'The same parts, at two sizes', tag: 'Published sizes', cols: '2.2fr 1fr' });
     const t = h(
       'table.cmp',
       h('thead', h('tr', h('th', ''), h('th', 'Ours'), h('th', VERSUS.theirName))),
@@ -202,12 +224,13 @@ export default defineVisuals({
         COMPARE.map((r) => h('tr', h('td', r.label), h('td.me', r.ours), h('td', r.theirs))),
       ),
     );
-    UI.add(f.body, [h('div', { style: { 'overflow-x': 'auto' } }, t)]);
+    f.body.appendChild(t);
     f.say(VERSUS.say);
   },
 
   window: (host) => {
-    const f = UI.fig(host, { do: 'Slide: how much text is the model reading?', tag: 'Real maths' });
+    const f = UI.fig(host, { do: 'Slide: how much text is the model reading?', tag: 'Real maths', say: 'right' });
+    let filling: Loop | null = null;
     const W = 340;
     const H = 150;
     const svg = s('svg', {
@@ -254,10 +277,14 @@ export default defineVisuals({
       );
       f.say(
         i === 0
-          ? 'Our 8 tokens: the last one looks back at 8, the one before at 7, and so on. That is the triangle above, 36 look-backs in all.'
-          : 'The triangle keeps its shape and grows in both directions. <b>Twice the text is about four times the work</b>, ' +
-              'in every head of every block. This is why long conversations are slower and cost more, ' +
-              'and why every model has a limit on how much it can read at once.',
+          ? 'Our 8 tokens: the last one looks back at 8, the one before at 7, and so on. That is the triangle: 36 look-backs in all.'
+          : 'The triangle keeps its shape as it grows. <b>Twice the text is about four times the work</b>, in every head of every block. ' +
+              'So long chats are slower and cost more, and every model has a reading limit.',
+      );
+      // the triangle fills in again, cell by cell
+      filling?.stop();
+      filling = UI.tween(host, 300, (t) =>
+        tri.forEach((c, j) => c.setAttribute('fill', j < t * tri.length ? 'var(--mark)' : 'var(--card)')),
       );
     };
 
@@ -270,14 +297,17 @@ export default defineVisuals({
       fmt: (v) => WINDOW_STOPS[Math.round(v)].label.split(',')[0],
       on: (v) => draw(Math.round(v)),
     });
-    UI.add(f.body, [sl.el, h('div.pad.mt', svg), st]);
+    UI.add(f.body, [sl.el, st]);
+    f.side.appendChild(h('div.pad', svg));
     draw(0);
   },
 
   tools: (host) => {
-    const f = UI.fig(host, { do: 'Follow one tool call, step by step', tag: 'sketch' });
+    const f = UI.fig(host, { do: 'Follow one tool call, step by step', tag: 'sketch', cols: '2fr 1fr' });
     /** index of the step being shown */
     let k = 0;
+    /** how many steps were on screen last time, so only a newly added one slides in */
+    let had = 1;
     const flow = h('div.flow');
     const pips = h('div.pips');
 
@@ -287,7 +317,8 @@ export default defineVisuals({
         TOOL_STEPS.slice(0, k + 1).map((st, i) => [
           i ? h('div.jn') : null,
           h(
-            'div.st' + (i === k ? '.on' : ''),
+            'div.st' + (i === k ? '.on' : '') + (i === k && k >= had ? '.in' : ''),
+            { style: { '--from': st.from * 16 + 'px' } },
             h('span.n', i + 1),
             h('span', h('b', st.title), h('small.mono', { style: { 'word-break': 'break-word' } }, st.text)),
           ),
@@ -297,6 +328,7 @@ export default defineVisuals({
         pips,
         TOOL_STEPS.map((_, i) => h('i' + (i === k ? '.on' : ''))),
       );
+      had = k + 1;
       back.disabled = k === 0;
       next.textContent = k === TOOL_STEPS.length - 1 ? 'Start over' : 'Next step';
       f.say(TOOL_STEPS[k].say);

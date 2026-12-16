@@ -1,0 +1,341 @@
+/* Figure pieces of lessons context, inside and choose. Scope new rules by [data-fig='name']. */
+
+/* ---------- inside: neurons, the tower of blocks, the parameter split ---------- */
+.neurons {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 3px;
+}
+.neurons i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z);
+  opacity: var(--o, 0.08);
+}
+.blocks {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+  align-items: stretch;
+}
+.blocks i {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--z);
+  opacity: 0.9;
+}
+.blocks i.more {
+  height: auto;
+  background: none;
+  opacity: 1;
+  font: 600 12px/1.6 var(--mono);
+  color: var(--ink2);
+  text-align: center;
+  font-style: normal;
+}
+.blocks i.io {
+  background: var(--x);
+}
+.blocks i.out {
+  background: var(--ink);
+}
+.split {
+  display: flex;
+  height: 36px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  gap: 2px;
+  background: var(--card);
+}
+.split button {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  background: var(--c, var(--card));
+  filter: saturate(0.55);
+  transition: filter 0.2s;
+}
+.split button:hover {
+  filter: saturate(0.8);
+}
+.split button.on {
+  filter: none;
+  border-radius: 999px;
+  outline: 2px solid var(--deep);
+  outline-offset: -2px; /* inside, because .split clips */
+}
+
+/* ---------- context ---------- */
+[data-fig='att-ablate'] .look {
+  position: relative;
+  padding-top: 18px;
+}
+[data-fig='att-ablate'] .arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+[data-fig='att-ablate'] .arc path {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+/* steps: a new strip fades in, a strip seen before drops to 60% colour. Squares only, never text. */
+[data-fig='att-steps'] .vec i {
+  opacity: calc(var(--o) * var(--w, 1));
+}
+[data-fig='att-steps'] .pad:is([data-k='0'], [data-k='3']) .vec i {
+  animation: att-in 0.4s var(--ease);
+}
+[data-fig='att-steps'] .pad[data-k='3'] > .vrow:last-child .vec i {
+  animation: att-in 0.35s var(--ease) 0.25s backwards;
+}
+[data-fig='att-steps'] .pad[data-k='1'] .vrow:not(.sel) .vec i {
+  opacity: calc(var(--o) * 0.6);
+  animation: att-dim 0.4s var(--ease);
+}
+[data-fig='att-steps'] .pad[data-k='2'] .bar-row .tr i {
+  animation: att-grow 0.5s var(--ease);
+}
+@keyframes att-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes att-dim {
+  from {
+    opacity: var(--o);
+  }
+}
+@keyframes att-grow {
+  from {
+    width: 0;
+  }
+}
+/* the grid keeps tappable cells: full width of its slot, rows as tall as the pane allows */
+[data-fig='att-grid'] .sq {
+  --sq: 420px;
+}
+[data-fig='att-grid'] .grid {
+  gap: 2px;
+}
+[data-fig='att-grid'] .gh {
+  font-size: 11px;
+  padding: 2px 0;
+}
+[data-fig='att-grid'] .gh.l {
+  padding-right: 4px;
+}
+[data-fig='att-grid'] .gc {
+  aspect-ratio: auto;
+  height: clamp(28px, calc((100cqh - 330px) / 7), 40px);
+}
+@container pane ((min-width: 600px) and (max-height: 560px)) or (min-width: 900px) {
+  [data-fig='att-grid'] .gc {
+    height: clamp(28px, calc((100cqh - 120px) / 7), 40px);
+  }
+}
+
+/* ---------- inside: the trip ---------- */
+[data-fig='trip'] .steps {
+  gap: 4px;
+  justify-content: space-between;
+}
+[data-fig='trip'] .steps .btn {
+  padding: 0 10px;
+}
+[data-fig='trip'] .steps .pips {
+  flex: none;
+  gap: 2px;
+}
+[data-fig='trip'] .pip {
+  width: 28px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font: 600 13px/1 var(--mono);
+  transition: background-color 0.3s;
+}
+[data-fig='trip'] .pip.on {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+}
+[data-fig='trip'] .now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+}
+[data-fig='trip'] .cap b {
+  display: block;
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+[data-fig='trip'] .cap small {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+[data-fig='trip'] .vec {
+  --cw: clamp(8px, 2.7cqi, 12px);
+}
+[data-fig='trip'] [data-k='4'] .vrow {
+  --vl: 2.6em;
+}
+[data-fig='trip'] .vafter {
+  margin-left: 6px;
+}
+
+/* ---------- inside: the tower beside its numbers ---------- */
+[data-fig='stack'] .cols {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: start;
+}
+[data-fig='stack'] .blocks {
+  max-width: 120px;
+  margin-inline: auto;
+  gap: 2px;
+}
+[data-fig='stack'] .blocks i:not(.more) {
+  height: 10px;
+}
+[data-fig='stack'] .blocks.grow i:not(.more) {
+  animation: stack-in 0.1s var(--ease) var(--d) backwards;
+}
+@keyframes stack-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+[data-fig='stack'] .stat {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+[data-fig='stack'] .stat div {
+  padding: 6px 10px;
+}
+[data-fig='stack'] .key {
+  font-size: 13px;
+  gap: 4px 12px;
+}
+
+/* a part can be 3% of the bar, and still has to be tappable */
+[data-fig='params'] .split button {
+  min-width: 24px;
+}
+
+/* ---------- choose ---------- */
+/* one tally mark per roll, with a halo so it reads on the bar and on the empty track */
+[data-fig='temp'] .bar-row .tr::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  bottom: 2px;
+  width: calc(var(--n, 0) * 5px);
+  background: repeating-linear-gradient(90deg, var(--on-mark) 0 2px, transparent 2px 5px);
+  filter: drop-shadow(1px 0 0 var(--card));
+}
+[data-fig='topp'] .bars {
+  position: relative;
+}
+[data-fig='topp'] .bars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--cut, 0) * 24px - 3px);
+  border-top: 2px dashed var(--deep);
+  pointer-events: none;
+  transition: top 0.35s var(--ease);
+}
+[data-fig='topp'] .bars.all::after {
+  content: none;
+}
+[data-fig='stories'] .three {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+[data-fig='stories'] .pad {
+  padding: 7px 10px;
+}
+[data-fig='stories'] .pad-h {
+  margin-bottom: 2px;
+}
+[data-fig='stories'] .story {
+  font-size: 13.5px;
+  line-height: 1.35;
+  min-height: 2.7em;
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+@container fig (min-width: 560px) {
+  [data-fig='stories'] .three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* three columns need the whole width, so the sentence goes underneath */
+@container pane ((min-width: 600px) and (max-height: 560px)) or (min-width: 900px) {
+  [data-fig='stories'].fig .fig-main:has(> .fig-side:empty) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'body' 'say';
+  }
+}
+
+/* the small line under a token stays readable */
+:is([data-fig='att-high'], [data-fig='trip']) .tok > .s {
+  font-size: max(11px, 0.68em);
+}
+[data-fig='att-steps'] .vrow {
+  --vl: 3.1em;
+}
+[data-fig='att-steps'] .vrow:has(small) {
+  --vl: 5.6em;
+}
+[data-fig='att-steps'] .vafter {
+  margin-left: 6px;
+  font-size: 12px;
+}
+[data-fig='trip'] .fig-body > .mt {
+  margin-top: 6px;
+}
+[data-fig='trip'] .panels {
+  gap: 6px;
+}
+[data-fig='trip'] .pad {
+  padding: 8px 10px;
+}
+[data-fig='trip'] [data-k='4'] .vrow {
+  min-height: 21px;
+}
+/* in a narrow slot the sentence stays on one line, so the line back to the animal crosses nothing */
+@container slot (max-width: 320px) {
+  [data-fig='att-ablate'] .toks {
+    font-size: 13px;
+    gap: 3px;
+  }
+  [data-fig='att-ablate'] .tok > .w {
+    padding: 0.55em 0.3em;
+  }
+  [data-fig='att-ablate'] .tok.blank > .w {
+    min-width: 2.2em;
+  }
+  [data-fig='att-ablate'] .seg button {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}

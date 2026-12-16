@@ -1,7 +1,7 @@
 /* Lesson 3, "vectors": every token becomes a list of numbers, and likeness of lists is likeness of meaning.
    Everything marked "Real model" is read from the tiny transformer in the engine. */
 import * as LM from '@/model/engine';
-import { UI, h, s, set } from '@/ui';
+import { UI, h, s, set, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { embMax, model, q } from '@/visuals/shared';
 
@@ -13,13 +13,15 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'Tap a token to pull its row from the table', tag: 'real' });
     const M = model();
     const sent = ['the', 'cat', 'sat', 'on', 'the', 'mat'];
-    const list = ['the', 'cat', 'kitten', 'dog', 'sat', 'slept', 'on', 'mat', 'rug', 'fish'];
+    const list = Array.from(new Set(sent));
     const max = embMax();
     let sel = 1;
     const tk = h('div');
-    const table = h('div.pad.mt2');
+    const table = h('div.pad');
     const nums = h('div.nums.mt');
-    const draw = (): void => {
+    /** `tapped`: the row just pulled, so its 16 numbers fill in left to right. */
+    const draw = (tapped = false): void => {
+      host.classList.toggle('filling', tapped && UI.motion());
       const w = sent[sel];
       set(
         tk,
@@ -28,19 +30,24 @@ export default defineVisuals({
           sel,
           on: (i) => {
             sel = i;
-            draw();
+            draw(true);
           },
         }),
       );
+      const strip = (x: string): HTMLSpanElement => {
+        const e = UI.vec(M.emb(LM.id[x]), 'x', { max });
+        Array.from(e.children as HTMLCollectionOf<HTMLElement>).forEach((c, i) => c.style.setProperty('--i', String(i)));
+        return e;
+      };
       set(
         table,
-        h('div.pad-h', h('span', 'The embedding table'), h('b', '43 rows × 16 numbers')),
-        list.map((x) => UI.vrow(x, UI.vec(M.emb(LM.id[x]), 'x', { cw: 12, max }), { small: 'row ' + LM.id[x], sel: x === w })),
-        h('p.note.mt', '…and 33 more rows, one for every token.'),
+        h('div.pad-h', h('span', 'The embedding table'), h('b', LM.V + ' rows × ' + LM.D + ' numbers')),
+        list.map((x) => UI.vrow(x, strip(x), { small: 'row ' + LM.id[x], sel: x === w })),
+        h('p.note.mt', '…and ' + (LM.V - list.length) + ' more rows, one for every token.'),
       );
       set(
         nums,
-        M.emb(LM.id[w]).map((v) => h('span', v.toFixed(1))),
+        M.emb(LM.id[w]).map((v, i) => h('span', { style: { '--i': i } }, v.toFixed(1))),
       );
       f.say(
         '<b>' +
@@ -50,27 +57,28 @@ export default defineVisuals({
           ', so the model reads row ' +
           LM.id[w] +
           ': these 16 numbers. ' +
-          'A strong square is a big number, a striped one is negative. Nobody typed them in. Training found them.',
+          'Strong = big, striped = negative. Nobody typed them in. Training found them.',
       );
     };
-    UI.add(f.body, [tk, table, nums]);
+    UI.add(f.body, [tk, nums]);
+    f.side.appendChild(table);
     draw();
   },
 
   'vec-compare': (host) => {
-    const f = UI.fig(host, { do: 'Pick two words. How alike are their lists?', tag: 'real' });
+    const f = UI.fig(host, { do: 'Pick two words. How alike are their lists?', tag: 'real', say: 'right' });
     const M = model();
     const max = embMax();
     let a = 'cat';
     let b = 'kitten';
-    const out = h('div.pad.mt');
+    const out = h('div.pad');
     const meter = h('div.mt');
     const bars = UI.bars(meter, { lw: '6em' });
     const draw = (): void => {
       const va = M.emb(LM.id[a]);
       const vb = M.emb(LM.id[b]);
       const c = LM.cos(va, vb);
-      set(out, UI.vrow(a, UI.vec(va, 'x', { cw: 12, max })), UI.vrow(b, UI.vec(vb, 'x', { cw: 12, max })));
+      set(out, UI.vrow(a, UI.vec(va, 'x', { max })), UI.vrow(b, UI.vec(vb, 'x', { max })));
       bars.set([
         {
           t: 'how alike',
@@ -113,7 +121,8 @@ export default defineVisuals({
       },
       { label: 'Second word' },
     );
-    UI.add(f.body, [h('div.stack', first, second), out, meter]);
+    f.body.appendChild(h('div.stack', first, second));
+    UI.add(f.side, [out, meter]);
     draw();
   },
 
@@ -147,6 +156,8 @@ export default defineVisuals({
     ];
     let kind: Group = 'who';
     let sel: number | null = null;
+    /** the glide or the growing lines, whichever is running */
+    let anim: Loop | null = null;
     const svg = s('svg', {
       viewBox: `0 0 ${W} ${H}`,
       width: '100%',
@@ -160,21 +171,23 @@ export default defineVisuals({
         .filter((x) => x.j !== i)
         .sort((p, r) => r.c - p.c)
         .slice(0, 3);
-    const draw = (): void => {
+    /** t < 1: on the way from one flat line (t = 0) to their places (t = 1) */
+    const draw = (t = 1): void => {
+      const py = (i: number): number => H / 2 + (sy(ys[i]) - H / 2) * t;
       set(svg, s('rect', { x: 1, y: 1, width: W - 2, height: H - 2, rx: 10, fill: 'var(--card)', stroke: 'var(--line)' }));
       const placed: [number, number][] = [];
       // words outside the chosen group: faint dots in the background
       ws.forEach((w, i) => {
         const k = LM.kind(w);
         if (k === kind) return;
-        svg.appendChild(s('circle', { cx: sx(xs[i]), cy: sy(ys[i]), r: 4, fill: col[k], opacity: 0.3 }));
+        svg.appendChild(s('circle', { cx: sx(xs[i]), cy: py(i), r: 4, fill: col[k], opacity: 0.3 }));
       });
       // words of the chosen group: labelled, tappable dots
       ws.forEach((w, i) => {
         const k = LM.kind(w);
         if (k !== kind) return;
         const x = sx(xs[i]);
-        const y = sy(ys[i]);
+        const y = py(i);
         // move the label up until it no longer sits on another label
         let ly = y - 9;
         while (placed.some((p) => Math.abs(p[0] - x) < 34 && Math.abs(p[1] - ly) < 12)) ly -= 12;
@@ -186,16 +199,25 @@ export default defineVisuals({
           s('text', { class: 'svgt', x, y: ly, 'text-anchor': 'middle' }, w),
         ]);
         const go = (): void => {
+          anim?.stop();
           sel = i;
           draw();
           const n = near(i);
+          // thin lines grow from the word to its three nearest neighbours, under the dots
+          const lines = n.map(() => s('line', { x1: x, y1: y, stroke: 'var(--ink2)', 'stroke-width': 1.2 }));
+          lines.forEach((l) => svg.insertBefore(l, svg.children[1]));
+          anim = UI.tween(host, 400, (k) =>
+            lines.forEach((l, m) => {
+              l.setAttribute('x2', String(x + (sx(xs[n[m].j]) - x) * k));
+              l.setAttribute('y2', String(y + (sy(ys[n[m].j]) - y) * k));
+            }),
+          );
           f.say(
             'Closest to <b>' +
               w +
               '</b>: ' +
               n.map((x) => x.w + ' (' + x.c.toFixed(2) + ')').join(', ') +
-              '. ' +
-              'Likeness is measured on all 16 numbers; the flat map is only a rough sketch of that.',
+              '. Measured on all 16 numbers; the flat map is only a rough sketch.',
           );
         };
         g.addEventListener('click', go);
@@ -209,13 +231,16 @@ export default defineVisuals({
       });
     };
     const pickGroup = (v: Group): void => {
+      anim?.stop();
       kind = v;
       sel = null;
       draw();
       f.say('Words of one kind gather together, because the model uses them in the same way. Tap one to see its closest neighbours.');
     };
-    UI.add(f.body, [UI.chips<Group>(names, kind, pickGroup, { label: 'Word group' }), h('div.mt', svg)]);
-    draw();
+    f.body.appendChild(UI.chips<Group>(names, kind, pickGroup, { label: 'Word group' }));
+    f.side.appendChild(h('div.sq', svg));
+    draw(0);
+    anim = UI.tween(host, 600, draw);
     f.say(
       '16 numbers squashed down to 2 so we can draw them. Words of one kind gather together. Tap a word to see its closest neighbours.',
     );
@@ -228,7 +253,7 @@ export default defineVisuals({
     const fw = M.forward(LM.seq(sent.join(' ')));
     let sel = 4;
     const tk = h('div');
-    const out = h('div.pad.mt2');
+    const out = h('div.pad');
     /** The position stamp of place t, read straight from the model's numbers. */
     const posv = (t: number): number[] => Array.from(M.w.subarray(M.off.P + t * LM.D, M.off.P + (t + 1) * LM.D));
     const draw = (): void => {
@@ -238,24 +263,23 @@ export default defineVisuals({
       const p = posv(t);
       const x = Array.from(fw.x0[t]);
       const max = Math.max(...e.map(Math.abs), ...p.map(Math.abs), ...x.map(Math.abs));
-      set(
-        tk,
-        UI.toks(sent, {
-          sub: sent.map((_, i) => 'place ' + (i + 1)),
-          sel,
-          on: (i) => {
-            sel = i;
-            draw();
-          },
-        }),
-      );
+      const row = UI.toks(sent, {
+        sub: sent.map((_, i) => i + 1),
+        sel,
+        on: (i) => {
+          sel = i;
+          draw();
+        },
+      });
+      row.prepend(h('span.tok.cap', h('span.w', '\u00a0'), h('span.s', 'place')));
+      set(tk, row);
       set(
         out,
-        UI.vrow('meaning', UI.vec(e, 'x', { cw: 12, max }), { small: 'row for ' + w }),
+        UI.vrow('meaning', UI.vec(e, 'x', { max }), { small: 'row for ' + w }),
         h('div.op', '+'),
-        UI.vrow('place ' + t, UI.vec(p, 'pos', { cw: 12, max }), { small: 'position stamp' }),
+        UI.vrow('place ' + t, UI.vec(p, 'pos', { max }), { small: 'position stamp' }),
         h('div.op', '='),
-        UI.vrow('input', UI.vec(x, 'ink', { cw: 12, max }), { small: 'what goes in' }),
+        UI.vrow('input', UI.vec(x, 'ink', { max }), { small: 'what goes in' }),
       );
       f.say(
         w === 'the'
@@ -275,7 +299,8 @@ export default defineVisuals({
               ' would look identical to the model.',
       );
     };
-    UI.add(f.body, [tk, out]);
+    f.body.appendChild(tk);
+    f.side.appendChild(out);
     draw();
   },
 });

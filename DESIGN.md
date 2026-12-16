@@ -15,19 +15,32 @@ Dark mode is the same table in the evening, by lamplight: the same hues, lower a
 
 ## Colour
 
+Each colour is written once in `tokens.css` as `light-dark(light, dark)`.
+
 | Token              | Light                 | Dark                  | Use                                                  |
 | ------------------ | --------------------- | --------------------- | ---------------------------------------------------- |
-| `--paper`          | `#f5f2ec`             | `#1b1b23`             | the page                                             |
-| `--panel`          | `#ece9f4`             | `#23222e`             | trays: the frame of every figure                     |
-| `--card`           | `#fffdf9`             | `#2d2c3a`             | cards on a tray or on the page                       |
-| `--ink`            | `#2c2a3c`             | `#efecf6`             | text                                                 |
-| `--ink2`           | `#565268`             | `#c6c1d5`             | secondary text                                       |
-| `--ink3`           | `#6c6780`             | `#a09bb3`             | quiet labels (still 4.5:1 on paper)                  |
+| `--paper`          | `#f5f2ec`             | `#16161d`             | the page                                             |
+| `--panel`          | `#ece9f4`             | `#242331`             | trays: the frame of every figure                     |
+| `--card`           | `#fffdf9`             | `#33324a`             | cards on a tray or on the page                       |
+| `--ink`            | `#2c2a3c`             | `#f2eff8`             | text                                                 |
+| `--ink2`           | `#565268`             | `#cfcadd`             | secondary text                                       |
+| `--ink3`           | `#6c6780`             | `#b0abc2`             | quiet labels, on paper, panel and card only          |
 | `--mark`           | `#f7dc86`             | `#f0d687`             | the highlighter                                      |
-| `--lav`            | `#dfd9f4`             | `#3b3658`             | soft control fill, the check panel                   |
-| `--fill`           | `#ab9de6`             | `#8f81d9`             | bars and filled marks                                |
-| `--deep`           | `#5a4aae`             | `#bbaef9`             | links, focus rings, chart lines                      |
+| `--on-mark`        | `#2c2a3c`             | `#1f1d30`             | text on the highlighter and on pastels               |
+| `--mark-soft`      | yellow at 40%         | yellow at 14%         | a tinted "selected" area that holds text             |
+| `--lav`            | `#dfd9f4`             | `#474170`             | soft control fill, the check panel                   |
+| `--fill`           | `#ab9de6`             | `#9d8fe8`             | bars and filled marks                                |
+| `--deep`           | `#5a4aae`             | `#c3b7fb`             | links, focus rings, chart lines                      |
 | `--good` / `--bad` | `#2f8a5c` / `#c9506b` | `#8ed6a8` / `#f393a7` | right and wrong, always with words or a mark as well |
+
+In the dark the three surfaces step by about 20% each (paper, panel, card), so a tray reads as a tray without relying on hairlines.
+
+Four rules keep every word readable in both themes. `tests/e2e/contrast.spec.ts` measures them on every screen.
+
+1. Text is never dimmed with `opacity`. A quieter state uses `--ink2` or `--ink3` and a dashed or outlined shape.
+2. `--ink3` is only used on paper, panel and card. On `--lav`, on token tiles and on any yellow tint use `--ink2` or `--ink`.
+3. Text on solid `--mark` is `--on-mark`. Text never sits on a partly transparent yellow, except `--mark-soft`, where it is `--ink` or `--ink2`. In the dark the highlighter behind words (`mark`) is a full chip, not a half-height stroke.
+4. Text drawn on a role or vector pastel (`--who`, `--z`, ...) is `--on-mark`.
 
 Inside figures only, words are tinted by the job they do in the sentence, and vectors by their kind. These are teaching colours and stay consistent from lesson to lesson.
 
@@ -39,8 +52,6 @@ Inside figures only, words are tinted by the job they do in the sentence, and ve
 | `--food` rose     | food               | `--k` orange  | label     |
 | `--how` pistachio | describing words   | `--v` teal    | hand-over |
 | `--glue` grey     | small words        | `--z` lilac   | blend     |
-
-Text on any pastel fill is always `--ink` or `--on-mark`, never white.
 
 ## Type
 
@@ -60,22 +71,34 @@ All three are self-hosted. Labels are sentence case. There are no all-caps eyebr
 
 ## Layout
 
-- One reading column, 680px at most. Figures may be marked `wide` to grow past it on large screens.
-- Phone first: 390px is the reference. Every page is also checked on a foldable, closed and open and both ways up (iPhone Duo: 466×678 closed, 626×890 open; and a 760×640 open size), and on a laptop.
-- A closed foldable is short and wide. Below 700px of height the headlines shrink so the first thing to touch is on the first screen.
-- The intro and the live model sit side by side from 760px of width; an open foldable held upright (626px) keeps them stacked so neither column is cramped.
+Nothing scrolls. The screen is three rows: the top bar, one stage, and a pager with Back, a row of dots and Continue.
+
+- A lesson is a row of **steps**, one on screen at a time, each with its own address (`#learn/4`). A step is a few sentences, a figure, or both.
+- When the stage is at least 960px wide and 600px high, words sit on the left and their figure on the right. Everywhere else a step has two **faces**: the words, then the figure alone on the whole stage. Continue goes through both.
+- A figure marked `wide: true` keeps its faces on a laptop too, so it gets the whole stage.
+- Every lesson has the same order: headline, lead and where-you-are row; the body; "In one line"; one question. "The maths, gently" and "In real LLMs" are optional steps that hang off "In one line" and lead on to the question.
+- Continue is also the right arrow, Page Down and a swipe to the left; Back is the reverse, and the browser's own Back button works.
+- Phone first: 390px is the reference. Every screen is checked at every size in `playwright.config.ts`: a phone, the same phone in Safari with its toolbars (390×664), a foldable closed and open and both ways up, and a laptop. `tests/e2e/fit.spec.ts` fails if anything scrolls or is cut off.
+- A closed foldable is short and wide. Type steps down when the stage is short, and on a short, wide stage the question and its answers sit side by side.
+- The start page is one screen: the intro and the live model, stacked on a phone and side by side when there is width. The longer words are in an "About" popover.
 - Side gutters grow to clear the camera cut-out when a phone is on its side.
-- From 1180px a lesson list sits on the left. Below that it is a sheet opened from the top bar.
-- The strip under the top bar has one segment per lesson: filled when done, yellow for the one you are on.
-- Every lesson has the same skeleton: headline, lead, where-you-are row, body with figures, "In one line", folded extras, one question, back and next.
+- The lesson list is opened from the top bar at every width: a full sheet on a phone, a centred panel on larger screens.
+- The strip under the top bar has one segment per lesson: filled when done, yellow for the one you are on. The pager's dots do the same for the steps of this lesson.
+- Without JavaScript there are no steps: the whole course is one long article that scrolls.
 
 ## Figures
 
 - Header: an instruction that starts with a verb on the left, an honesty label on the right ("Real model" with a filled dot, "Illustration" with a dotted ring, or a specific label such as "Published sizes").
-- Controls first, result below, and a sentence at the bottom that says what just happened in words and numbers.
-- Controls are real buttons and inputs, at least 44px tall on touch screens, with visible focus rings in `--deep`.
+- Three parts below it: the body (controls), the side (the result), and a sentence that says what just happened in words and numbers. They stack in a tall pane and sit in two columns in a short, wide one.
+- A figure fits its pane at every tested size, before and after its controls are used. Make it fit by layout, by showing one panel at a time, or by saying less, never by scaling it down or hiding parts.
+- Controls are real buttons and inputs, comfortable to touch, with visible focus rings in `--deep`.
 - Nothing is told by colour alone: bars have numbers, right and wrong have words.
-- Motion is short (about 200ms) and only confirms a change. It is switched off for people who ask for reduced motion.
+
+## Motion
+
+- Motion follows something the learner did and shows that change: the next step slides in from the side you are going to, a bar glides to its new length, a right answer draws its tick.
+- 200 to 600ms. Anything longer is stepped by the learner or has a Pause.
+- It is all switched off for people who ask for reduced motion, in CSS and in code.
 
 ## Not here
 

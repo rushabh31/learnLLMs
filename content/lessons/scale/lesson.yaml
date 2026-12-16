@@ -8,7 +8,7 @@ lead: Here is the surprising part of the story. The models people use today are 
   They are this same next-word machine with more numbers, more text and more computing power.
 focus: scale up
 body:
-  - visual: ladder
+  - visual: { name: ladder, wide: true }
   - heading: Two dials that must grow together
   - text: "Researchers trained hundreds of models of different sizes on different amounts of text and found that
       the final loss follows a simple curve. It has two penalties: one for a model that is too small, one for

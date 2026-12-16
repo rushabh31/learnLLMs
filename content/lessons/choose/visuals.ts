@@ -1,6 +1,6 @@
 /* Visuals for the lesson "choose" (choosing the next word: temperature, top-p, and what they do to stories). */
 import * as LM from '@/model/engine';
-import { UI, h, set, pct } from '@/ui';
+import { UI, h, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model } from '@/visuals/shared';
 
@@ -23,9 +23,21 @@ export default defineVisuals({
     // the six favourites at temperature 1; the bars keep this order
     const order = LM.top(fw.probs[fw.T - 1], 6).map((x) => x.i);
     let T = 1;
-    const bx = h('div.mt2');
-    const bars = UI.bars(bx, { lw: '4.2em' });
-    const tally = h('div.row.mt');
+    const bars = UI.bars(f.side, { lw: '4.2em' });
+    const tally = h('p.note.mt');
+    let run: Loop | null = null;
+
+    // the rolls so far: tally marks on the bars, and the same counts in words
+    const show = (rolls: readonly number[]): void => {
+      order.forEach((id, k) => (bars.el.children[k] as HTMLElement).style.setProperty('--n', String(rolls.filter((x) => x === id).length)));
+      const count: Record<string, number> = {};
+      for (const i of rolls) count[LM.vocab[i]] = (count[LM.vocab[i]] || 0) + 1;
+      tally.textContent = Object.keys(count)
+        .sort((a, b) => count[b] - count[a])
+        .map((w) => w + '\u00a0×' + count[w])
+        .join('  ·  ');
+      tally.hidden = !rolls.length;
+    };
 
     const draw = (): void => {
       const p = LM.softmax(z, T);
@@ -47,28 +59,10 @@ export default defineVisuals({
 
     const roll = (): void => {
       const p = LM.softmax(z, T);
-      const count: Record<string, number> = {};
-      for (let i = 0; i < 20; i++) {
-        const w = LM.vocab[LM.sample(p)];
-        count[w] = (count[w] || 0) + 1;
-      }
-      set(
-        tally,
-        Object.keys(count)
-          .sort((a, b) => count[b] - count[a])
-          .map((w) =>
-            h(
-              'span.chip',
-              {
-                style: {
-                  display: 'inline-flex',
-                  'align-items': 'center',
-                },
-              },
-              w + ' ×' + count[w],
-            ),
-          ),
-      );
+      const rolls = Array.from({ length: 20 }, () => LM.sample(p));
+      run?.stop();
+      // undo the tween's easing, so the rolls land 40 ms apart
+      run = UI.tween(host, 800, (t) => show(rolls.slice(0, Math.max(1, Math.round((1 - Math.cbrt(1 - t)) * 20)))));
     };
 
     const sl = UI.slider({
@@ -82,12 +76,15 @@ export default defineVisuals({
       hi: 'hot, adventurous',
       on: (v) => {
         T = v;
-        set(tally);
+        run?.stop();
+        show([]);
         draw();
       },
     });
-    UI.add(f.body, [UI.toks(ctx, { blank: '?' }), h('div.mt2', sl.el), bx, h('div.row.mt', UI.btn('Roll 20 times', roll, 'go')), tally]);
+    UI.add(f.body, [UI.toks(ctx, { blank: '?' }), h('div.mt', sl.el)]);
+    UI.add(f.side, [h('div.row.mt', UI.btn('Roll 20 times', roll, 'go')), tally]);
     draw();
+    show([]);
   },
 
   topp: (host) => {
@@ -98,10 +95,12 @@ export default defineVisuals({
     const M = model();
     const fw = M.forward(LM.context('the'));
     const p = fw.probs[fw.T - 1];
-    const top = LM.top(p, 10);
+    const top = LM.top(p, LM.V);
     let P = 0.9;
-    const bx = h('div.mt2');
-    const bars = UI.bars(bx, { lw: '4.2em' });
+    const bars = UI.bars(f.side, { lw: '4.2em' });
+    /** where the cut line is drawn: the number of rows above it */
+    let at = -1;
+    let run: Loop | null = null;
 
     const draw = (): void => {
       // keep words, most likely first, until their chances add up to P
@@ -111,24 +110,36 @@ export default defineVisuals({
         cum += top[n].p;
         n++;
       }
-      bars.set(
-        top.map((x, i) => ({
-          t: x.w,
-          p: x.p,
-          v: i < n ? pct(x.p / cum) : 'cut',
-          cls: i < n ? 'hot' : 'off',
-        })),
-        { max: top[0].p * 1.25 },
-      );
+      // nine rows are shown; the line sweeps to its new place and rows switch as it passes
+      const paint = (m: number): void =>
+        bars.set(
+          top.slice(0, 9).map((x, i) => ({
+            t: x.w,
+            p: x.p,
+            v: i < m ? pct(x.p / cum) : 'cut',
+            cls: i < m ? 'hot' : 'off',
+          })),
+          { max: top[0].p * 1.25 },
+        );
+      const from = at;
+      const move = (m: number): void => {
+        at = m;
+        paint(m);
+        bars.el.style.setProperty('--cut', String(Math.min(m, 9)));
+        bars.el.classList.toggle('all', m >= 9);
+      };
+      run?.stop();
+      if (from < 0) move(n);
+      else run = UI.tween(host, 350, (t) => move(Math.round(from + (n - from) * t)));
       f.say(
-        'Keep the most likely words until their chances add up to <b>' +
+        (from < 0 ? 'After “the” come seven animals and people, then a tail of unlikely starts. ' : '') +
+          'Keep the likeliest words until they add up to <b>' +
           Math.round(P * 100) +
-          '%</b>. That is <b>' +
+          '%</b>: <b>' +
           n +
           '</b> ' +
           (n === 1 ? 'word' : 'words') +
-          ' here. Everything else is cut, and the dice are rolled among the keepers only. ' +
-          'This lets you run hot without the truly silly picks.',
+          ' here. The dice roll among these only.',
       );
     };
 
@@ -146,12 +157,7 @@ export default defineVisuals({
         draw();
       },
     });
-    UI.add(f.body, [
-      UI.toks(['the'], { blank: '?' }),
-      h('p.note.mt', 'The first word after “the”: seven animals and people, then a tail of unlikely starts.'),
-      h('div.mt', sl.el),
-      bx,
-    ]);
+    UI.add(f.body, [UI.toks(['the'], { blank: '?' }), h('div.mt', sl.el)]);
     draw();
   },
 
@@ -166,19 +172,12 @@ export default defineVisuals({
       { temp: 1, title: 'Neutral, 1.0' },
       { temp: 2.2, title: 'Hot, 2.2' },
     ];
-    const pads = temps.map(() =>
-      h('div.story', {
-        style: {
-          'font-size': '15px',
-          'min-height': '5.2em',
-        },
-      }),
-    );
+    const pads = temps.map(() => h('div.story'));
 
     const write = (): void => {
       temps.forEach((t, i) => {
         const lines: string[] = [];
-        for (let n = 0; n < 3; n++) {
+        for (let n = 0; n < 2; n++) {
           const ids = M.write([], 9, { temp: t.temp, stop: true });
           lines.push(
             ids
@@ -200,7 +199,7 @@ export default defineVisuals({
 
     UI.add(f.body, [
       h(
-        'div.stack',
+        'div.three',
         temps.map((t, i) => h('div.pad', h('div.pad-h', t.title), pads[i])),
       ),
       h('div.row.mt', UI.btn('Write again', write, 'go')),

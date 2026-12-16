@@ -75,7 +75,7 @@ export default defineVisuals({
     const words = ['cat', 'dog', 'bird', 'boy'];
     let who = words[0];
     const sentence = h('div');
-    const box = h('div.pad.mt');
+    const box = h('div.pad');
     const bars = UI.bars(box, { lw: '4.2em' });
     const draw = (): void => {
       const ctx = ['the', who, 'sat', 'on', 'the'];
@@ -91,8 +91,8 @@ export default defineVisuals({
         draw();
       }),
       sentence,
-      box,
     ]);
+    f.side.appendChild(box);
     draw();
   },
 });

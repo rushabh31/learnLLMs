@@ -5,7 +5,8 @@
 heading: How a machine learns to ==finish your sentence==
 lead: "Every large language model, from the first GPT to the assistants of today, does one thing: **it guesses
   the next word**. This course opens that machine with a single sentence and a real, tiny model that runs
-  right here on your screen. No maths needed to start. It is there, gently, whenever you want it."
+  right here on your screen."
+about: No maths needed to start. It is there, gently, whenever you want it.
 start_label: Start lesson 1
 facts:
   - value: "{{params}}"

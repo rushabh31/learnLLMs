@@ -1,6 +1,6 @@
 /* Visuals for the lesson "inside" (the whole trip through the model, stacked blocks, and where the numbers live). */
 import * as LM from '@/model/engine';
-import { UI, h, set, pct, type VecRole } from '@/ui';
+import { UI, h, set, pct, type VecRole, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model, words, q, label, subjHead, subjChips } from '@/visuals/shared';
 
@@ -36,9 +36,8 @@ interface Part {
 export default defineVisuals({
   trip: (host) => {
     const f = UI.fig(host, {
-      do: 'Follow the sentence through the model. Tap each stop',
+      do: 'Follow the sentence through the model',
       tag: 'real',
-      wide: true,
     });
     const M = model();
     const sh = subjHead();
@@ -51,7 +50,7 @@ export default defineVisuals({
       { title: 'Thinking layer', note: '32 switches sharpen the mix' },
       { title: 'Score every word', note: '43 chances come out' },
     ];
-    const flow = h('div.flow');
+    const cap = h('div.cap');
     const detail = h('div.pad');
     const guess = h('div.pad');
     const gb = h('div');
@@ -67,29 +66,19 @@ export default defineVisuals({
       const r = fw.T - 1;
       const ws = ids.map(label);
       const best = LM.top(fw.probs[r], 1)[0].w;
-      set(
-        flow,
-        stops.map((st, i) => [
-          i ? h('div.jn') : null,
-          h(
-            'button.st' + (i === k ? '.on' : ''),
-            {
-              type: 'button',
-              onclick: () => {
-                k = i;
-                draw();
-              },
-            },
-            h('span.n', i + 1),
-            h('span', h('b', st.title), h('small', st.note)),
-          ),
-        ]),
-      );
+      pips.forEach((b, i) => {
+        b.classList.toggle('on', i === k);
+        b.setAttribute('aria-pressed', String(i === k));
+      });
+      set(cap, h('b', k + 1 + '. ' + stops[k].title), h('small', stops[k].note));
+      back.disabled = k === 0;
+      next.disabled = k === stops.length - 1;
+      detail.dataset.k = String(k);
       const stage = k === 1 ? fw.x0[r] : k === 2 ? fw.x1[r] : fw.x2[r];
       const p = k === 0 ? null : k >= 3 ? fw.probs[r] : LM.softmax(M.readout(stage));
       const max = Math.max(...Array.from(fw.x2[r], Math.abs));
       const strip = (v: ArrayLike<number>, role: VecRole): HTMLDivElement =>
-        UI.vrow('the', UI.vec(Array.from(v), role, { cw: 12, max }), { small: 'last word' });
+        UI.vrow('the', UI.vec(Array.from(v), role, { max }), { small: 'last word' });
 
       if (k === 0) {
         set(detail, h('div.pad-h', 'Tokens'), UI.toks(ws.slice(1), { sub: ids.slice(1) }));
@@ -133,9 +122,9 @@ export default defineVisuals({
         set(
           detail,
           h('div.pad-h', 'Compare with each word’s row'),
-          ['mat', 'sofa', 'rug', 'roof'].map((x) => {
+          ['mat', 'sofa', 'rug'].map((x) => {
             const row = U.filter((_, i) => i % LM.V === LM.id[x]);
-            return UI.vrow(x, UI.vec(row, 'ink', { cw: 12 }), { after: pct(fw.probs[r][LM.id[x]]) });
+            return UI.vrow(x, UI.vec(row, 'ink'), { after: pct(fw.probs[r][LM.id[x]]) });
           }),
           h('p.note.mt', 'The better a word’s row lines up with the finished vector, the bigger its chance.'),
         );
@@ -150,11 +139,7 @@ export default defineVisuals({
         k === 0
           ? 'Five tokens go in. From this point on, the model only handles numbers.'
           : k === 1
-            ? 'Before any looking back, the last ' +
-              q('the') +
-              ' only knows it is a ' +
-              q('the') +
-              ' in place 5. Read as a guess, that gives <b>' +
+            ? 'Before any looking back, a guess would be <b>' +
               best +
               ' ' +
               pm +
@@ -162,7 +147,7 @@ export default defineVisuals({
             : k === 2
               ? 'Attention copied the news about the <b>' +
                 sub +
-                '</b> into the last word. The very same reading now gives <b>' +
+                '</b> into the last word. Now the guess is <b>' +
                 best +
                 ' ' +
                 pm +
@@ -173,20 +158,90 @@ export default defineVisuals({
                   ' ' +
                   pm +
                   '</b>. Different animals switch on different switches.'
-                : 'Last step: the finished vector is matched against a row for each of the 43 words, and softmax turns the matches ' +
-                  'into chances. <b>' +
-                  best +
-                  ' ' +
-                  pm +
-                  '</b>, the number you have seen since lesson 1.',
+                : 'Softmax turns the 43 matches into chances: <b>' + best + ' ' + pm + '</b>, the number you have seen since lesson 1.',
       );
     };
+
+    const go = (i: number): void => {
+      k = i;
+      draw();
+    };
+    let run: Loop | null = null;
+    const pause = (): void => {
+      run?.stop();
+      run = null;
+      play.textContent = 'Play the trip';
+    };
+    const wait1 = (): void => {
+      run = UI.tween(
+        host,
+        1200,
+        () => {},
+        () => {
+          if (!UI.active(host)) return pause();
+          go(k + 1);
+          if (k === stops.length - 1) pause();
+          else wait1();
+        },
+      );
+    };
+    const pips = stops.map((st, i) =>
+      h(
+        'button.pip',
+        {
+          type: 'button',
+          'aria-label': i + 1 + '. ' + st.title,
+          onclick: () => {
+            pause();
+            go(i);
+          },
+        },
+        i + 1,
+      ),
+    );
+    const back = UI.btn(
+      'Back',
+      () => {
+        pause();
+        go(k - 1);
+      },
+      'ghost sm',
+    );
+    const next = UI.btn(
+      'Next',
+      () => {
+        pause();
+        go(k + 1);
+      },
+      'sm',
+    );
+    const play = UI.btn(
+      'Play the trip',
+      () => {
+        // with reduced motion nothing moves by itself: one press, one stop
+        if (!UI.motion()) return go((k + 1) % stops.length);
+        if (run) return pause();
+        if (k === stops.length - 1) go(0);
+        play.textContent = 'Pause';
+        wait1();
+      },
+      'go sm',
+    );
 
     const chips = subjChips(sub, (v) => {
       sub = v;
       draw();
     });
-    UI.add(f.body, [chips, h('div.cols.c2.mt', flow, h('div.stack', detail, guess))]);
+    UI.add(f.body, [chips, h('div.steps.mt', back, h('div.pips', pips), next), h('div.now.mt', cap, play)]);
+    f.side.appendChild(
+      UI.panels(
+        [
+          ['This stop', detail],
+          ['The guess', guess],
+        ],
+        { label: 'What to show' },
+      ),
+    );
     draw();
   },
 
@@ -230,12 +285,7 @@ export default defineVisuals({
       },
     };
     let cur: ModelKey = 'ours';
-    const tower = h('div.blocks', {
-      style: {
-        width: '120px',
-        margin: '0 auto',
-      },
-    });
+    const tower = h('div.blocks');
     const st = h('div.stat');
 
     const draw = (): void => {
@@ -249,6 +299,9 @@ export default defineVisuals({
         d.blocks > n ? h('i.more', '… ' + d.blocks + ' blocks') : null,
         h('i.out'),
       );
+      // the blocks land one after another, bottom first, all within 600 ms
+      const all = Array.from(tower.children as HTMLCollectionOf<HTMLElement>);
+      all.forEach((e, i) => e.style.setProperty('--d', Math.round(i * Math.min(30, 500 / all.length)) + 'ms'));
       set(
         st,
         h('div', h('b', d.blocks), h('span', d.blocks === 1 ? 'block' : 'blocks, one after another')),
@@ -268,17 +321,19 @@ export default defineVisuals({
       cur,
       (v) => {
         cur = v;
+        tower.classList.add('grow');
         draw();
       },
       { wrap: true, label: 'Model' },
     );
     const key = h(
-      'div.key.mt',
+      'div.key',
       h('span', { style: { '--c': 'var(--x)' } }, 'vectors in'),
       h('span', { style: { '--c': 'var(--z)' } }, 'block'),
       h('span', { style: { '--c': 'var(--ink)' } }, 'scores out'),
     );
-    UI.add(f.body, [modelSeg, h('div.cols.c2.mt', h('div.pad', tower, key), st)]);
+    f.body.appendChild(modelSeg);
+    f.side.appendChild(h('div.cols', h('div.pad', tower), h('div.stack', st, key)));
     draw();
   },
 
@@ -321,7 +376,7 @@ export default defineVisuals({
     ];
     let k = 2;
     const bar = h('div.split');
-    const out = h('div.pad.mt');
+    const out = h('div.pad');
 
     const draw = (): void => {
       set(
@@ -348,7 +403,8 @@ export default defineVisuals({
       );
     };
 
-    UI.add(f.body, [bar, out]);
+    f.body.appendChild(bar);
+    f.side.appendChild(out);
     draw();
   },
 });

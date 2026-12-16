@@ -1,6 +1,6 @@
 /* Visuals for the lesson "context" (attention: how a word looks back at earlier words). */
 import * as LM from '@/model/engine';
-import { UI, h, set, pct } from '@/ui';
+import { UI, h, s, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 import { model, SUBJ, words, q, label, subjHead, subjChips } from '@/visuals/shared';
 
@@ -17,8 +17,22 @@ export default defineVisuals({
     let si = 0;
     let look: Look = 'off';
     const tk = h('div');
-    const bx = h('div.mt2');
-    const bars = UI.bars(bx, { lw: '4.2em' });
+    const path = s('path', { pathLength: 1 });
+    const arc = s('svg', { class: 'arc', 'aria-hidden': 'true' }, path);
+    const wrap = h('div.look', tk, arc);
+    const bars = UI.bars(f.side, { lw: '4.2em' });
+
+    // the line from the blank back to the animal
+    const place = (): void => {
+      const t = tk.querySelectorAll<HTMLElement>('.tok');
+      const a = t[1],
+        b = t[t.length - 1];
+      const mid = (e: HTMLElement): number => e.offsetLeft + e.offsetWidth / 2;
+      const top = Math.min(a.offsetTop, b.offsetTop);
+      path.setAttribute('d', `M${mid(b)} ${b.offsetTop - 3}Q${(mid(a) + mid(b)) / 2} ${top - 30} ${mid(a)} ${a.offsetTop - 3}`);
+    };
+    new ResizeObserver(place).observe(wrap);
+    let drawing: Loop | null = null;
 
     const draw = (): void => {
       const w = words(SUBJ[si], 'sat');
@@ -34,6 +48,8 @@ export default defineVisuals({
           },
         }),
       );
+      place();
+      arc.toggleAttribute('hidden', look === 'off');
       const p = M.next(w, look === 'on' ? null : { noAttn: true });
       const top = LM.top(p, 1)[0];
       bars.set(UI.topItems(p, 6, look === 'on' ? top.w : null));
@@ -60,10 +76,12 @@ export default defineVisuals({
       (v) => {
         look = v;
         draw();
+        drawing?.stop();
+        if (v === 'on') drawing = UI.tween(host, 400, (t) => (path.style.strokeDashoffset = String(1 - t)));
       },
       { label: 'Attention' },
     );
-    UI.add(f.body, [tk, h('div.mt', lookSeg), bx]);
+    UI.add(f.body, [wrap, h('div.mt', lookSeg)]);
     draw();
   },
 
@@ -148,7 +166,8 @@ export default defineVisuals({
       },
       { label: 'Attention head' },
     );
-    UI.add(f.body, [h('div.stack', chips, h('div', headSeg)), h('div.mt2', tk)]);
+    f.body.appendChild(h('div.stack', chips, h('div', headSeg)));
+    f.side.appendChild(tk);
     draw();
   },
 
@@ -185,30 +204,29 @@ export default defineVisuals({
         pips,
         titles.map((_, i) => h('i' + (i === k ? '.on' : ''))),
       );
+      out.dataset.k = String(k);
       const head = h('div.pad-h', h('b', titles[k]));
       if (k === 0) {
         set(
           out,
           head,
-          UI.vrow('the', UI.vec(sl(fw.q[r]), 'q', { cw: 14, max: kmax }), { small: 'question', sel: true }),
-          h('p.note.mt', 'Each earlier word holds up a label:'),
-          ws.map((w, i) => UI.vrow(w, UI.vec(sl(fw.k[i]), 'k', { cw: 14, max: kmax }), { small: 'label' })),
+          UI.vrow('the', UI.vec(sl(fw.q[r]), 'q', { cw: 12, max: kmax }), { small: 'question', sel: true }),
+          h('p.note', 'Each earlier word holds up a label:'),
+          ws.map((w, i) => UI.vrow(w, UI.vec(sl(fw.k[i]), 'k', { cw: 12, max: kmax }))),
         );
         f.say(
-          'The reader, the last ' +
+          'The last ' +
             q('the') +
-            ', makes a <b>question</b> list (blue): roughly, ' +
+            ' makes a <b>question</b> list (blue): roughly, ' +
             q('who is this sentence about?') +
-            ' Every word also makes a <b>label</b> list (orange) that says what it has to offer, and a third list to hand over, ' +
-            'which we meet in step 4.',
+            ' Every word also makes a <b>label</b> list (orange) of what it offers, and a third list for step 4.',
         );
       } else if (k === 1) {
         set(
           out,
           head,
           ws.map((w, i) =>
-            UI.vrow(w, UI.vec(sl(fw.k[i]), 'k', { cw: 14, max: kmax }), {
-              small: 'label',
+            UI.vrow(w, UI.vec(sl(fw.k[i]), 'k', { cw: 12, max: kmax }), {
               after: 'score ' + S[i].toFixed(1),
               sel: i === 2,
             }),
@@ -243,21 +261,22 @@ export default defineVisuals({
           out,
           head,
           ws.map((w, i) => {
-            const row = UI.vrow(w, UI.vec(sl(fw.v[i]), 'v', { cw: 14, max: vmax }), {
-              small: pct(A[i]) + ' share',
+            const row = UI.vrow(w, UI.vec(sl(fw.v[i]), 'v', { cw: 12, max: vmax }), {
+              after: pct(A[i]) + ' share',
               sel: i === 2,
             });
-            row.style.opacity = (0.25 + 0.75 * A[i]).toFixed(2);
+            // the share fades the squares only, never the words
+            row.style.setProperty('--w', (0.25 + 0.75 * A[i]).toFixed(2));
             return row;
           }),
           h('div.op', '='),
-          UI.vrow('the', UI.vec(z, 'z', { cw: 14, max: Math.max(...z.map(Math.abs)) }), { small: 'what it gained' }),
+          UI.vrow('the', UI.vec(z, 'z', { cw: 12, max: Math.max(...z.map(Math.abs)) }), { small: 'what it gained' }),
         );
         f.say(
-          'Each word hands over its third list (teal), weighted by its share. Since cat holds almost all of the share, the blend ' +
-            'is almost exactly what <b>cat</b> handed over. It is added to the vector of ' +
+          'Each word hands over its third list (teal), weighted by its share. So the blend is almost exactly what <b>cat</b> ' +
+            'handed over. Added to ' +
             q('the') +
-            ', which now carries the news: a cat is sitting.',
+            ', it carries the news: a cat is sitting.',
         );
       }
     };
@@ -278,7 +297,8 @@ export default defineVisuals({
       },
       'sm',
     );
-    UI.add(f.body, [out, h('div.steps.mt', back, pips, next)]);
+    f.body.appendChild(h('div.steps', back, pips, next));
+    f.side.appendChild(out);
     draw();
   },
 
@@ -299,7 +319,7 @@ export default defineVisuals({
     let sel: [number, number] = [5, 2];
     const grid = h('div.grid', {
       style: {
-        'grid-template-columns': '3.4em repeat(' + T + ', minmax(0, 1fr))',
+        'grid-template-columns': 'auto repeat(' + T + ', minmax(0, 1fr))',
       },
     });
 
@@ -308,7 +328,7 @@ export default defineVisuals({
       const cell = (w: string, t: number, c: number): HTMLElement => {
         if (c > t) return h('span.gc.na');
         return h(
-          'button.gc' + (sel[0] === t && sel[1] === c ? '.sel' : ''),
+          'button.gc' + (sel[0] === t && sel[1] === c ? '.sel' : '') + (A[t][c] > 0.45 ? '.lit' : ''),
           {
             type: 'button',
             style: { '--a': A[t][c].toFixed(3) },
@@ -329,11 +349,11 @@ export default defineVisuals({
       );
       const [t, c] = sel;
       f.say(
-        'Row = the word that is reading, column = the word it looks at. When the model reads <b>' +
+        'Row = the word reading, column = the word it looks at. Reading <b>' +
           ws[t] +
-          '</b>, ' +
+          '</b>, this head gives ' +
           pct(A[t][c]) +
-          ' of this head’s attention goes to <b>' +
+          ' of its attention to <b>' +
           ws[c] +
           '</b>' +
           (t === c ? ' (itself)' : '') +
@@ -353,7 +373,8 @@ export default defineVisuals({
       },
       { label: 'Attention head' },
     );
-    UI.add(f.body, [headSeg, h('div.mt', grid)]);
+    f.body.appendChild(headSeg);
+    f.side.appendChild(h('div.sq', grid));
     draw();
   },
 });

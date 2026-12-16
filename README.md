@@ -1,4 +1,4 @@
-# learnLLMs
+# LLMs from scratch
 
 An interactive course that explains large language models to complete beginners. Sixteen short lessons follow one sentence, "The cat sat on the \_\_\_", through a real transformer with 3,643 numbers that runs and trains in the browser.
 
@@ -49,17 +49,17 @@ Try: `/add-lesson retrieval: how assistants look things up, after today`.
 
 ## Commands
 
-| Command                 | What it does                                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`           | Development server                                                                                                      |
-| `npm run build`         | Content check, type check, production build into `dist/`                                                                |
-| `npm run preview`       | Serve the built site                                                                                                    |
-| `npm run content:check` | Validate every YAML file and figure name                                                                                |
-| `npm run check`         | Content check, types, lint, unit tests                                                                                  |
-| `npm test`              | Unit tests: the model's maths, the numbers the lessons quote, content rendering                                         |
-| `npm run test:e2e`      | Opens every page in a real browser, light and dark, at phone, foldable (closed and open, both ways up) and laptop sizes |
-| `npm run format`        | Prettier                                                                                                                |
-| `npm run train`         | Retrain the tiny model in Node (reports only; `-- --write` replaces the shipped weights)                                |
+| Command                 | What it does                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Development server                                                                                                            |
+| `npm run build`         | Content check, type check, production build into `dist/`                                                                      |
+| `npm run preview`       | Serve the built site                                                                                                          |
+| `npm run content:check` | Validate every YAML file and figure name                                                                                      |
+| `npm run check`         | Content check, types, lint, unit tests                                                                                        |
+| `npm test`              | Unit tests: the model's maths, the numbers the lessons quote, content rendering                                               |
+| `npm run test:e2e`      | Walks every screen in a real browser at phone, foldable (closed and open, both ways up) and laptop sizes: fit, contrast, keys |
+| `npm run format`        | Prettier                                                                                                                      |
+| `npm run train`         | Retrain the tiny model in Node (reports only; `-- --write` replaces the shipped weights)                                      |
 
 ## How it fits together
 

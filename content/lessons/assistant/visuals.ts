@@ -2,7 +2,7 @@
  * Visuals for the lesson "assistant": from autocomplete to assistant.
  * Both are illustrations: this stage needs a model that already knows a lot.
  */
-import { UI, h, set, type Child } from '@/ui';
+import { UI, h, set, type Child, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 
 /** Text the model added, shown with the yellow marker. */
@@ -48,33 +48,37 @@ const TURNS: Turn[] = [
 const TEMPLATE_SAY: Record<View, string> = {
   you: 'What the app shows you: tidy bubbles, two speakers.',
   model:
-    'What the model receives: one line of tokens. The dark tokens are special markers that say who is speaking and where a turn ends. ' +
-    'When the model writes <b>&lt;|end|&gt;</b>, the app stops it and hands the turn back to you.',
+    'What the model receives: one line of tokens. Special markers say who is speaking and where a turn ends. ' +
+    'When it writes <b>&lt;|end|&gt;</b>, it is your turn again.',
   graded:
-    'During chat training only the yellow tokens are graded: the assistant’s words and its end marker. ' +
-    'The faded user turns are read but not graded, so the model learns to answer, not to ask.',
+    'In chat training only the yellow tokens are graded: the assistant’s words and end marker. ' +
+    'User turns are read but not graded, so the model learns to answer, not to ask.',
 };
 
 export default defineVisuals({
   'base-vs': (host) => {
     const f = UI.fig(host, { do: 'Same question, before and after chat training', tag: 'sketch' });
     let which: Stage = 'base';
-    const out = h('div.pad.mt', { style: { 'min-height': '9.5em' } });
+    let typing: Loop | null = null;
+    const out = h('div.pad', { style: { 'min-height': '9.5em' } });
 
     const draw = (): void => {
-      if (which === 'base') {
-        set(
-          out,
-          h('div.pad-h', 'The model continues the text'),
-          h('div.story', { style: { 'font-size': '15px' } }, BASE_VS.question + ' ', mark(BASE_VS.continuation)),
-        );
-      } else {
-        set(
-          out,
-          h('div.pad-h', 'The model answers'),
-          h('div.chat', h('div.bubble.u', BASE_VS.question), h('div.bubble.a', BASE_VS.answer)),
-        );
-      }
+      const base = which === 'base';
+      const full = base ? BASE_VS.continuation : BASE_VS.answer;
+      const added = base ? mark('') : h('div.bubble.a');
+      set(
+        out,
+        h('div.pad-h', base ? 'The model continues the text' : 'The model answers'),
+        base
+          ? h('div.story', { style: { 'font-size': '15px' } }, BASE_VS.question + ' ', added)
+          : h('div.chat', h('div.bubble.u', BASE_VS.question), added),
+      );
+      // the model's text arrives one token at a time, at a steady 30 ms each (the cube root undoes the tween's easing)
+      const words = full.split(' ');
+      typing?.stop();
+      typing = UI.tween(host, words.length * 30, (t) => {
+        added.textContent = words.slice(0, Math.max(1, Math.round((1 - Math.cbrt(1 - t)) * words.length))).join(' ');
+      });
       f.say(which === 'base' ? BASE_VS.sayBase : BASE_VS.sayChat);
     };
 
@@ -90,28 +94,27 @@ export default defineVisuals({
       },
       { label: 'Which model' },
     );
-    UI.add(f.body, [choose, out]);
+    f.body.appendChild(choose);
+    f.side.appendChild(out);
     draw();
   },
 
   template: (host) => {
-    const f = UI.fig(host, { do: 'Look at the same chat three ways', tag: 'sketch' });
+    const f = UI.fig(host, { do: 'Look at the same chat three ways', tag: 'sketch', cols: '1fr 1.4fr' });
     let view: View = 'you';
-    const out = h('div.pad.mt');
+    const out = h('div.pad');
+    // built once, so switching between the two token views recolours the same tokens in place
+    const raw = h('div.raw');
 
     /** One turn as raw tokens: speaker marker, words, end marker. */
-    const rawTurn = (t: Turn): Child[] => {
-      const skip = view === 'graded' && t.who === 'u';
-      const cls = skip ? '.skip' : view === 'graded' ? '.cnt' : '';
-      const endCls = skip ? '.sp.skip' : view === 'graded' ? '.cnt' : '.sp';
-      return [
-        h('span.sp' + (skip ? '.skip' : ''), t.who === 'u' ? '<|user|>' : '<|assistant|>'),
-        ' ',
-        t.text.split(' ').map((w) => [h('span' + cls, w), ' ']),
-        h('span' + endCls, '<|end|>'),
-        ' ',
-      ];
-    };
+    const rawTurn = (t: Turn): Child[] => [
+      h('span.sp.' + t.who, t.who === 'u' ? '<|user|>' : '<|assistant|>'),
+      ' ',
+      t.text.split(' ').map((w) => [h('span.g.' + t.who, w), ' ']),
+      h('span.sp.g.' + t.who, '<|end|>'),
+      ' ',
+    ];
+    set(raw, TURNS.map(rawTurn));
 
     const draw = (): void => {
       if (view === 'you') {
@@ -123,7 +126,15 @@ export default defineVisuals({
           ),
         );
       } else {
-        set(out, h('div.raw', TURNS.map(rawTurn)));
+        // coming from the bubbles, the special tokens fade in around the words
+        raw.classList.toggle('in', !raw.isConnected);
+        raw.querySelectorAll('span').forEach((e) => {
+          const user = e.classList.contains('u');
+          // not `skip`: that class is the page's skip link, which is positioned off screen
+          e.classList.toggle('ungraded', view === 'graded' && user);
+          e.classList.toggle('cnt', view === 'graded' && !user && e.classList.contains('g'));
+        });
+        if (!raw.isConnected) set(out, raw);
       }
       f.say(TEMPLATE_SAY[view]);
     };
@@ -141,7 +152,8 @@ export default defineVisuals({
       },
       { wrap: true, label: 'View' },
     );
-    UI.add(f.body, [choose, out]);
+    f.body.appendChild(choose);
+    f.side.appendChild(out);
     draw();
   },
 });

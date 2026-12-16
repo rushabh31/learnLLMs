@@ -6,6 +6,15 @@
 import { formatIssues, loadCourse } from '../src/content/load';
 
 const { course, issues } = loadCourse(process.cwd());
+// one text block is never split across two screens, so it has to fit on one
+for (const l of course?.lessons ?? [])
+  for (const b of [...l.body, ...l.more.flatMap((m) => m.body)])
+    if (b.type === 'text' && b.md.length > 900)
+      issues.push({
+        level: 'error',
+        file: `${l.dir}/lesson.yaml`,
+        message: `split this paragraph: it is ${b.md.length} characters and one screen holds about 600 ("${b.md.slice(0, 60)}...")`,
+      });
 const errors = issues.filter((i) => i.level === 'error');
 const warnings = issues.filter((i) => i.level === 'warning');
 

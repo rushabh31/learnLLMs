@@ -31,29 +31,42 @@ function fail(host: HTMLElement, name: string, err: unknown): void {
   visualErrors.push(name + ': ' + (err instanceof Error ? err.message : String(err)));
 }
 
-/** Mount every visual inside `view` that has not been mounted yet. */
-export async function mountVisuals(view: HTMLElement, done: (lessonId: string) => void): Promise<void> {
-  const hosts = $$('[data-fig]', view).filter((host) => !host.dataset.on);
+/**
+ * Mount the visuals of `step` that are on screen and not built yet. Called after every step change and face flip,
+ * so a figure is built the moment it first appears. `data-ready` is set once nothing on screen is still loading.
+ */
+export async function mountVisuals(step: HTMLElement, done: (lessonId: string) => void): Promise<void> {
+  const view = step.closest<HTMLElement>('.view');
+  const hosts = $$('[data-fig]', step).filter((host) => !host.dataset.on && host.offsetParent !== null);
+  if (hosts.length) delete step.dataset.ready;
   await Promise.all(
     hosts.map(async (host) => {
-      host.dataset.on = '1';
+      host.dataset.on = 'wait';
       const name = host.dataset.fig ?? '';
       try {
         const owner = course.visuals[name];
         if (!owner) throw new Error('no visual called ' + name);
         const build = (await load(owner))[name];
         if (!build) throw new Error(`content/${owner}/visuals.ts does not define ${name}`);
+        if (host.offsetParent === null) {
+          // the learner moved on while the code was downloading; build it when they come back
+          delete host.dataset.on;
+          return;
+        }
+        host.dataset.on = '1';
         const ctx: VisualContext = {
           props: host.dataset.props ? (JSON.parse(host.dataset.props) as Record<string, unknown>) : {},
-          lesson: view.id,
+          lesson: view?.id ?? '',
           done,
         };
         build(host, ctx);
-        if (host.hasAttribute('data-wide')) host.classList.add('wide');
       } catch (err) {
+        host.dataset.on = '1';
         fail(host, name, err);
       }
     }),
   );
-  view.dataset.ready = '1';
+  if ($$('[data-fig][data-on="wait"]', step).length) return;
+  step.dataset.ready = '1';
+  if (view) view.dataset.ready = '1';
 }

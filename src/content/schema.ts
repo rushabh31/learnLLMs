@@ -48,7 +48,7 @@ const visualRef = z.union([
   slug,
   z.strictObject({
     name: slug,
-    /** let the visual grow wider than the text column on large screens */
+    /** give the visual the whole screen, also on a laptop where it would otherwise sit beside the text */
     wide: z.boolean().optional(),
     /** free-form settings handed to the visual's code as ctx.props */
     props: z.record(z.string(), z.unknown()).optional(),
@@ -140,7 +140,7 @@ export const lessonSchema = z.strictObject({
   takeaway: text.optional(),
   /** how the lesson appears in the recap list; defaults to title + takeaway */
   recap: z.strictObject({ title: text.optional(), text: text.optional() }).optional(),
-  /** folded sections, such as "The maths, gently" */
+  /** optional side steps, such as "The maths, gently" */
   more: z
     .array(
       z.strictObject({
@@ -182,6 +182,8 @@ export type CourseFile = z.infer<typeof courseSchema>;
 export const homeSchema = z.strictObject({
   heading: text,
   lead: text,
+  /** extra words for the About panel, kept off the one-screen start page */
+  about: text.optional(),
   /** label of the main button before any lesson is done */
   start_label: text,
   facts: z.array(z.strictObject({ value: text, label: text })).default([]),

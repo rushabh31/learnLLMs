@@ -28,17 +28,20 @@ export default defineVisuals({
     let k = 0;
     if (si < 0) si = 0;
     const tk = h('div');
-    const st = h('div.stat.mt2');
+    const st = h('div.stat.mt');
+    let shown = -1;
 
     const draw = (): void => {
       const w = lib[si].split(' ');
-      set(
-        tk,
-        UI.toks(w, {
-          dimFrom: k + 1,
-          attn: w.map((_, i) => (i === k ? 1 : null)),
-        }),
-      );
+      // the tiles are kept between exercises, so the answer can un-fade instead of being redrawn
+      if (shown !== si) set(tk, UI.toks(w));
+      tk.querySelectorAll('.tok').forEach((e, i) => {
+        e.classList.toggle('dim', i > k);
+        e.classList.toggle('lit', i === k);
+        const tile = e.firstElementChild;
+        if (i === k && shown === si && tile) UI.pulse(tile);
+      });
+      shown = si;
       set(
         st,
         h('div', h('b', k + 1 + ' of ' + w.length), h('span', 'exercises in this sentence')),
@@ -53,7 +56,7 @@ export default defineVisuals({
           ', the right answer is <b>' +
           (w[k] === '.' ? 'the full stop' : w[k]) +
           '</b>. ' +
-          'The faded words are hidden from the model. No person had to prepare this: the text supplies the answer.',
+          'The faded words are hidden from the model. Nobody had to prepare this: the text supplies the answer.',
       );
     };
 
@@ -67,13 +70,14 @@ export default defineVisuals({
       draw();
     };
 
-    UI.add(f.body, [tk, h('div.row.mt2', UI.btn('Next exercise', next, 'go'), UI.btn('Another sentence', another, 'ghost sm')), st]);
+    f.body.appendChild(tk);
+    UI.add(f.side, [h('div.row', UI.btn('Next exercise', next, 'go'), UI.btn('Another sentence', another, 'ghost sm')), st]);
     draw();
   },
 
   /* The training lab: pretrain the transformer from random numbers, live. */
   lab: (host) => {
-    const f = UI.fig(host, { do: 'Train a transformer from scratch', tag: 'real', wide: true });
+    const f = UI.fig(host, { do: 'Train a transformer from scratch', tag: 'real' });
     const lib = LM.library();
     const TOTAL = 700;
     let m: LM.Model;
@@ -87,8 +91,8 @@ export default defineVisuals({
     const lrAt = (n: number): number => (n < 250 ? 0.02 : n < 450 ? 0.008 : n < 600 ? 0.003 : 0.001);
 
     const ch = UI.chart({
-      w: 340,
-      h: 150,
+      w: 320,
+      h: 120,
       x: [0, TOTAL],
       y: [0, 4],
       yt: [0, 1, 2, 3, 4],
@@ -102,6 +106,24 @@ export default defineVisuals({
     const bars = UI.bars(bx, { lw: '4.2em' });
     const story = h('div.story', { style: { 'font-size': '15px', 'min-height': '1.8em' } });
     const go = UI.btn('Start training', () => (loop && loop.on ? pause() : run()), 'go');
+    const pad = (title: string, el: Node): HTMLElement => h('div.pad', h('div.pad-h', title), el);
+    const views = UI.panels([
+      ['Loss', pad('Loss while training', ch.el)],
+      ['Where it looks', pad('Where the blank looks', tk)],
+      ['Its guess', pad('Its guess', bx)],
+      ['It writes', pad('It writes', story)],
+    ]);
+    const tabs = Array.from(views.querySelectorAll<HTMLButtonElement>(':scope > .seg button'));
+    tabs.forEach((b) => b.addEventListener('click', () => b.classList.remove('news')));
+    const found = new Set<number>();
+    /** A new discovery: flash the sentence and put a dot on the tab that shows it. */
+    const discover = (tab: number, key: number): void => {
+      if (found.has(key)) return;
+      found.add(key);
+      const say = f.el.querySelector('.fig-say');
+      if (say) UI.pulse(say);
+      if (!tabs[tab].classList.contains('on')) tabs[tab].classList.add('news');
+    };
 
     const draw = (): void => {
       const fw = m.forward(LM.context(CTX));
@@ -135,6 +157,10 @@ export default defineVisuals({
       }
       const n = tr.steps;
       const startThe = m.next([])[LM.id.the];
+      if (n >= TOTAL) discover(2, 3);
+      else if (n > 0 && a > 0.5) discover(1, 2);
+      else if (n > 0 && ema < 1.15) discover(3, 1);
+      else if (n > 0 && startThe > 0.8) discover(0, 0);
       f.say(
         n === 0
           ? '3,643 random numbers. The loss is about ' +
@@ -150,7 +176,7 @@ export default defineVisuals({
               '</b>, and the blank puts ' +
               pct(a) +
               ' of its attention on <b>cat</b>. You have just pretrained a transformer. ' +
-              'Press <b>Start again</b> and it will take a slightly different road to the same place.'
+              '<b>Start again</b> takes a slightly different road.'
             : a > 0.5
               ? 'Watch the highlighter. The blank has learned to look back at <b>cat</b> (' +
                 pct(a) +
@@ -210,22 +236,13 @@ export default defineVisuals({
       ema = hist[0];
       go.disabled = false;
       go.textContent = 'Start training';
+      found.clear();
+      tabs.forEach((b) => b.classList.remove('news'));
       draw();
     };
 
-    UI.add(f.body, [
-      h('div.row', go, UI.btn('Start again', reset, 'ghost sm')),
-      h(
-        'div.cols.c2.mt',
-        h('div.stack', st, h('div.pad', ch.el)),
-        h(
-          'div.stack',
-          h('div.pad', h('div.pad-h', 'Where the blank looks'), tk),
-          h('div.pad', h('div.pad-h', 'Its guess'), bx),
-          h('div.pad', h('div.pad-h', 'It writes'), story),
-        ),
-      ),
-    ]);
+    UI.add(f.body, [h('div.stack', h('div.row', go, UI.btn('Start again', reset, 'ghost sm')), st)]);
+    f.side.appendChild(views);
     reset();
   },
 
@@ -235,8 +252,7 @@ export default defineVisuals({
     const M = model();
     let sub: Subject = 'cat';
     const tk = h('div.mt');
-    const bx = h('div.mt2');
-    const bars = UI.bars(bx, { lw: '4.2em', max: 0.62 });
+    const bars = UI.bars(f.side, { lw: '4.2em', max: 0.62 });
 
     const draw = (): void => {
       const pl = LM.places[sub];
@@ -253,14 +269,13 @@ export default defineVisuals({
         })),
       );
       f.say(
-        'Bars are the model. The red ticks are a plain count: in the library, the ' +
+        'Bars are the model. Red ticks are a plain count: in the library, the ' +
           sub +
           ' is on the ' +
           names[0] +
           ' in ' +
           pl[names[0]] +
-          ' stories out of 10. Nobody handed the model this table. It rebuilt it from reading. ' +
-          'A language model is, in a sense, a compressed copy of the patterns in its library.',
+          ' stories out of 10. Nobody handed the model this table. It rebuilt it from reading.',
       );
     };
 
@@ -274,7 +289,7 @@ export default defineVisuals({
       { label: 'Animal' },
     );
 
-    UI.add(f.body, [pick, tk, bx]);
+    UI.add(f.body, [pick, tk]);
     draw();
   },
 });

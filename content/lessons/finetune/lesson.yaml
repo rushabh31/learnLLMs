@@ -11,7 +11,7 @@ focus: fine-tune
 body:
   - text: We have 52 new sentences about life on a ship, with new words like *deck*, *mast* and *parrot*. There
       are three ways to teach them to our pretrained model. Try each one.
-  - visual: ft
+  - visual: { name: ft, wide: true }
   - heading: Why can a plug-in be so small?
   - text: The second method is known as **LoRA**. Instead of changing a big table of numbers, it leaves the table
       frozen and trains two thin strips beside it. Multiplied together, the strips make a table-sized

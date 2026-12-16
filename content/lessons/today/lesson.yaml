@@ -11,7 +11,7 @@ body:
   - visual: recipe
   - heading: Ours, next to a real one
   - text: Llama 3.1 405B is a large model from 2024 whose details are published, which makes it a good yardstick.
-  - visual: versus
+  - visual: { name: versus, wide: true }
   - heading: Why long conversations cost more
   - text: Attention has every token look back at every earlier token. That is what makes it powerful, and also
       what makes long contexts expensive.

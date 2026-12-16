@@ -15,7 +15,7 @@ body:
   - heading: Train one yourself
   - text: This is the real thing. Press the button and your device will build the model from random numbers,
       reading our library of 344 little sentences about two dozen at a time. It takes well under a minute.
-  - visual: lab
+  - visual: { name: lab, wide: true }
   - text: Look at what happened. Nobody explained grammar, or what a cat is, or that the animal matters. Each of
       those turned up because it helped guess the next word.
   - heading: What exactly did it learn?

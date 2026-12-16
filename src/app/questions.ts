@@ -1,5 +1,29 @@
 /** The check question at the end of each lesson, and the multi-question quiz. */
-import { $, $$, h, set } from '../ui/dom';
+import { $, $$, h, s, set } from '../ui/dom';
+
+/** Mark an option as the right one, with a tick that draws itself. */
+function right(b: HTMLButtonElement): void {
+  b.classList.add('ok');
+  b.appendChild(
+    s('svg', { class: 'tick', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: 'M3 8.5l3.5 3.5L13 4.5', pathLength: 1 })),
+  );
+}
+
+/** Count an element's text up to its final number. */
+function countUp(el: HTMLElement, to: number, text: (n: number) => string): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = text(to);
+    return;
+  }
+  const t0 = performance.now();
+  const tick = (now: number): void => {
+    const x = Math.min(1, Math.max(0, (now - t0) / 600));
+    el.textContent = text(Math.round(to * (1 - (1 - x) ** 3)));
+    if (x < 1) requestAnimationFrame(tick);
+  };
+  el.textContent = text(0);
+  requestAnimationFrame(tick);
+}
 
 /** Wire up a check question that the build already wrote into the page. */
 export function wireCheck(host: HTMLElement, onRight: (lessonId: string) => void): void {
@@ -11,8 +35,9 @@ export function wireCheck(host: HTMLElement, onRight: (lessonId: string) => void
       if (!why) return;
       if (i === answer) {
         buttons.forEach((x) => (x.disabled = true));
-        b.classList.add('ok');
+        right(b);
         why.innerHTML = '<b>Yes.</b> ' + (why.dataset.why ?? '');
+        host.closest('.view')?.querySelector('.pg-next')?.classList.add('nudge');
         onRight(host.dataset.check ?? '');
       } else {
         b.classList.add('no');
@@ -51,13 +76,17 @@ export function buildQuiz(host: HTMLElement, onFinish: (lessonId: string) => voi
   };
 
   const draw = (): void => {
+    // while questions are running the quiz's own button drives, and the pager's Continue steps aside
+    host.classList.toggle('running', k < Q.length);
     if (k >= Q.length) {
       onFinish(data.completes);
       const line = score === Q.length ? data.results.perfect : score >= data.goodFrom ? data.results.good : data.results.start;
+      const total = h('p.score');
+      countUp(total, score, (n) => n + ' of ' + Q.length);
       set(
         host,
         h('p.ck', 'Your result'),
-        h('p.score', score + ' of ' + Q.length),
+        total,
         h('p.cw', { html: line }),
         h('div.quiz-next', h('button.btn', { type: 'button', onclick: start }, 'Take it again')),
       );
@@ -85,7 +114,7 @@ export function buildQuiz(host: HTMLElement, onFinish: (lessonId: string) => voi
         onclick: () => {
           if (i === q.a) {
             buttons.forEach((b) => (b.disabled = true));
-            buttons[i].classList.add('ok');
+            right(buttons[i]);
             if (first) score++;
             why.innerHTML = '<b>Yes.</b> ' + q.why;
             nextRow.hidden = false;

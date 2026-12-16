@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { loadCourse, type Lesson } from '../../src/content/load';
+import { renderCourse } from '../../src/content/render';
+import type { Block } from '../../src/content/schema';
+import { toSteps, type Step } from '../../src/content/steps';
+
+const text = (n: number): Block => ({ type: 'text', md: 'x'.repeat(n) });
+const heading: Block = { type: 'heading', md: 'H' };
+const visual = (name: string): Block => ({ type: 'visual', name, wide: false, props: null });
+
+const lesson = (body: Block[], more: Lesson['more'] = []): Lesson => ({
+  id: 'x',
+  n: 3,
+  part: 1,
+  focus: null,
+  dir: '',
+  title: 'T',
+  subtitle: 'S',
+  heading: 'H',
+  lead: 'L',
+  takeaway: 'Short.',
+  check: { question: 'Q?', options: ['a', 'b'], answer: 1, why: 'w' },
+  body,
+  more,
+});
+const at = (n: number, part: number): Lesson => ({ ...lesson([]), id: 'l' + n, n, part });
+const course = {
+  meta: {
+    title: '',
+    description: '',
+    parts: [
+      { title: 'One', pipeline: ['a', 'b'], lessons: [] },
+      { title: 'Two', pipeline: ['a', 'b'], lessons: [] },
+      { title: 'Three', pipeline: ['a', 'b'], lessons: [] },
+    ],
+  },
+  lessons: [at(1, 0), at(2, 1), at(3, 1), at(4, 2)],
+};
+const body = (blocks: Block[]): Step[] => toSteps(lesson(blocks), course).filter((s) => s.kind === 'body');
+const shape = (steps: Step[]): string[] => steps.map((s) => [...s.text.map((b) => b.type), ...(s.fig ? [s.fig.name] : [])].join(' '));
+
+describe('toSteps', () => {
+  it('starts a new step at a heading', () => {
+    expect(shape(body([text(10), heading, text(10)]))).toEqual(['text', 'heading text']);
+  });
+
+  it('ends a step at a visual, and gives a visual after a visual its own step', () => {
+    expect(shape(body([text(10), visual('a'), visual('b'), text(10)]))).toEqual(['text a', 'b', 'text']);
+  });
+
+  it('splits text over the 620 character budget, but never leaves a heading alone', () => {
+    expect(shape(body([text(310), text(310), text(1)]))).toEqual(['text text', 'text']);
+    expect(shape(body([heading, text(800), text(10)]))).toEqual(['heading text', 'text']);
+  });
+
+  it('counts list items and formula lines', () => {
+    const list: Block = { type: 'list', items: Array.from({ length: 10 }, () => 'x'.repeat(10)) };
+    expect(shape(body([text(200), list]))).toEqual(['text', 'list']);
+    expect(shape(body([text(200), { type: 'formula', md: 'a\nb\nc' }]))).toEqual(['text', 'formula']);
+  });
+
+  it('makes one step per earlier course part for a recap', () => {
+    const steps = body([{ type: 'recap' }]);
+    expect(steps.map((s) => s.solo)).toEqual([
+      { type: 'recap', part: 0 },
+      { type: 'recap', part: 1 },
+    ]);
+    expect(steps[0].text).toEqual([{ type: 'heading', md: 'Part 1: One' }]);
+  });
+
+  it('gives a quiz a step of its own, after its heading and text', () => {
+    const quiz: Block = { type: 'quiz', quiz: { questions: [], results: { perfect: '', good: '', start: '' }, good_from: 1 } };
+    const steps = body([heading, text(10), quiz, text(10)]);
+    expect(shape(steps)).toEqual(['heading text', '', 'text']);
+    expect(steps[1].solo).toBe(quiz);
+  });
+
+  it('orders intro, body, take, optional steps, check', () => {
+    const more = [
+      { title: 'Maths', body: [text(10), heading, text(10)] },
+      { title: 'Real', body: [text(10)] },
+    ];
+    const steps = toSteps(lesson([text(10)], more), course);
+    expect(steps.map((s) => s.kind)).toEqual(['intro', 'body', 'take', 'more', 'more', 'more', 'check']);
+    expect(steps.map((s) => s.optional)).toEqual([false, false, false, true, true, true, false]);
+    expect(steps.slice(3, 6).map((s) => s.label)).toEqual(['Maths', 'Maths', 'Real']);
+  });
+
+  it('leaves out the take and check steps a lesson does not have', () => {
+    const bare = { ...lesson([text(10)]), takeaway: undefined, check: undefined };
+    expect(toSteps(bare, course).map((s) => s.kind)).toEqual(['intro', 'body']);
+  });
+});
+
+describe('the rendered steps', () => {
+  const real = loadCourse(process.cwd()).course!;
+  const html = renderCourse(real).views;
+
+  it('writes every block of every lesson exactly once', () => {
+    for (const l of real.lessons) {
+      const steps = toSteps(l, real);
+      const source = [...l.body, ...l.more.flatMap((m) => m.body)].filter((b) => b.type !== 'recap');
+      // the generated "Part N" headings of a recap are blocks too
+      const placed = steps.flatMap((s) => [...s.text, ...(s.fig ? [s.fig] : []), ...(s.solo?.type === 'quiz' ? [s.solo] : [])]);
+      const recaps = steps.filter((s) => s.solo?.type === 'recap').length;
+      expect(placed.length, l.id).toBe(source.length + recaps);
+    }
+  });
+
+  it('gives every step a number and every lesson a pager', () => {
+    for (const l of real.lessons) {
+      const n = toSteps(l, real).length;
+      expect(html).toContain(`id="${l.id}" data-steps="${n}"`);
+    }
+    expect(html.match(/class="pager"/g)).toHaveLength(real.lessons.length);
+    expect(html).not.toContain('<details');
+  });
+});

@@ -22,7 +22,9 @@ if (taken) fail(`A visual called "${name}" already exists (in "${taken}"). Visua
 const file = join(dir, 'visuals.ts');
 const entry = `  '${name}': (host) => {
     const f = UI.fig(host, { do: 'Say what the learner should do here', tag: 'sketch' });
-    UI.add(f.body, [h('p.note', 'Build the visual here.')]);
+    UI.add(f.body, [h('p.note', 'Controls go here.')]);
+    // results go in f.side: beside the controls on landscape screens, below them otherwise
+    UI.add(f.side, [h('div.pad', 'What they change goes here.')]);
     f.say('One sentence that explains what is on screen.');
   },
 `;

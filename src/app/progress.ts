@@ -5,15 +5,18 @@ const KEY = 'llmj2';
 interface Saved {
   done: Record<string, 1>;
   last: string;
+  /** the step each lesson was left on */
+  step: Record<string, number>;
 }
 
-const state: Saved = { done: {}, last: '' };
+const state: Saved = { done: {}, last: '', step: {} };
 
 try {
   const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   if (raw && typeof raw === 'object' && 'done' in raw && raw.done && typeof raw.done === 'object') {
     state.done = raw.done as Record<string, 1>;
     state.last = 'last' in raw && typeof raw.last === 'string' ? raw.last : '';
+    if ('step' in raw && raw.step && typeof raw.step === 'object') state.step = raw.step as Record<string, number>;
   }
 } catch {
   /* storage may be switched off; progress then lasts for this visit only */
@@ -37,7 +40,11 @@ export function markDone(id: string): boolean {
   return true;
 }
 
-export function visit(id: string): void {
+export function visit(id: string, step: number): void {
   state.last = id;
+  state.step[id] = step;
   save();
 }
+
+/** The step to resume a lesson at, counted from 1. */
+export const stepOf = (id: string): number => Number(state.step[id]) || 1;

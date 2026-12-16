@@ -1,0 +1,572 @@
+/* Figure pieces of lessons assistant, prefer, reason, see, today and recap. Scope new rules by [data-fig='name']. */
+
+/* ---------- becoming an assistant ---------- */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bubble {
+  max-width: 86%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 15.5px;
+  line-height: 1.42;
+}
+.bubble.u {
+  align-self: flex-end;
+  background: var(--lav);
+  border-bottom-right-radius: 6px;
+}
+.bubble.a {
+  align-self: flex-start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 6px;
+}
+.raw {
+  font: 500 14px/2.05 var(--mono);
+  word-break: break-word;
+}
+.raw span {
+  padding: 0.22em 0.34em;
+  margin: 0 1px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  white-space: nowrap;
+}
+.raw span.sp {
+  background: var(--lav);
+  border-color: transparent;
+}
+.raw span.cnt {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+}
+.raw span.ungraded {
+  color: var(--ink3);
+  border-style: dashed;
+}
+
+/* ---------- preferences and reasoning ---------- */
+.pair {
+  display: grid;
+  gap: 8px;
+}
+.pair button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 13px 15px;
+  min-height: 56px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 15.5px;
+  line-height: 1.42;
+  transition:
+    border-color 0.15s,
+    transform 0.15s var(--ease);
+}
+.pair button:hover:not([disabled]) {
+  border-color: var(--fill);
+  transform: translateY(-1px);
+}
+.pair button small {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+  margin-bottom: 4px;
+}
+.tries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.try {
+  border-radius: 10px;
+  padding: 8px 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: center;
+  font: 500 12px/1.25 var(--mono);
+  min-width: 0;
+}
+.try b {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 3px;
+}
+.try.y {
+  border-color: var(--good);
+}
+.try.y b {
+  color: var(--good);
+}
+.try.n b {
+  color: var(--bad);
+}
+
+/* ---------- images ---------- */
+.px {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+}
+.px i {
+  background: var(--c);
+}
+.patches {
+  display: grid;
+  gap: var(--pg, 4px);
+  align-content: start;
+}
+.patches button {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  display: block;
+  background: var(--mark);
+  line-height: 0;
+}
+.pic {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pic .bg {
+  fill: var(--mark);
+}
+.pic .fg {
+  fill: var(--on-mark);
+}
+.patches button.sel {
+  outline: 2.5px solid var(--deep);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* ---------- today: the recipe and the comparison ---------- */
+.tl {
+  display: grid;
+  gap: 0;
+}
+.tl button {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 2px 10px;
+  text-align: left;
+  padding: 10px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0 12px 12px 0;
+  margin-left: 12px;
+  background: transparent;
+  position: relative;
+  transition: background-color 0.2s;
+}
+.tl button:hover {
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+}
+.tl button::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 15px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--fill);
+}
+.tl button.on::before {
+  background: var(--mark);
+  border-color: var(--on-mark);
+}
+.tl button b {
+  grid-column: 2;
+  font-size: 15.5px;
+}
+.tl button small {
+  grid-column: 2;
+  font-size: 13.5px;
+  color: var(--ink2);
+  line-height: 1.35;
+}
+.tl button .tn {
+  grid-row: 1 / span 2;
+  font: 600 12px/1.7 var(--mono);
+  color: var(--ink2);
+  padding-left: 10px;
+}
+.cmp {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.cmp th,
+.cmp td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.cmp th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.cmp td:not(:first-child) {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.cmp td:first-child {
+  color: var(--ink2);
+}
+.cmp td.me {
+  background: var(--mark-soft);
+}
+
+@container slot (min-width: 440px) {
+  .tries {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- per figure: fitting a step's pane, and teaching motion ---------- */
+
+[data-fig='template'] .raw span {
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s;
+}
+[data-fig='template'] .raw.in span.sp {
+  animation: tpl-in 0.4s var(--ease) backwards;
+}
+@keyframes tpl-in {
+  from {
+    opacity: 0;
+  }
+}
+/* ink3 is not allowed on lavender */
+[data-fig='template'] .raw span.sp.ungraded {
+  color: var(--ink2);
+}
+
+[data-fig='votes'] .bubble {
+  padding: 7px 12px;
+}
+[data-fig='votes'] .pair button {
+  padding: 8px 11px;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+[data-fig='votes'] .pair button small {
+  margin-bottom: 2px;
+}
+[data-fig='votes'] .pair button.won {
+  border-color: var(--deep);
+  box-shadow: var(--lift);
+  transform: translateY(-3px);
+}
+[data-fig='votes'] .pair button.lost {
+  color: var(--ink2);
+  background: transparent;
+  border-style: dashed;
+}
+[data-fig='votes'] .pad-h {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+[data-fig='votes'] .bars {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+/* two by two: the name and the number on one line, the bar under them */
+[data-fig='votes'] .bar-row {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 't v' 'tr tr';
+  gap: 4px 6px;
+  border-radius: 6px;
+}
+[data-fig='votes'] .bar-row .t {
+  grid-area: t;
+}
+[data-fig='votes'] .bar-row .v {
+  grid-area: v;
+}
+[data-fig='votes'] .bar-row .tr {
+  grid-area: tr;
+  height: 9px;
+}
+[data-fig='votes'] .delta {
+  position: absolute;
+  right: 0;
+  top: -6px;
+  padding: 3px 5px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 11px/1 var(--mono);
+  font-style: normal;
+  pointer-events: none;
+}
+
+[data-fig='scratch'] .story > .now {
+  animation: line-in 0.35s var(--ease);
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+[data-fig='rl'] .row {
+  gap: 6px;
+}
+[data-fig='rl'] .row .btn {
+  padding: 0 10px;
+  font-size: 14px;
+}
+[data-fig='rl'] .try {
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 11px;
+}
+[data-fig='rl'] .try b {
+  margin-bottom: 1px;
+}
+@container slot (min-width: 420px) {
+  [data-fig='rl'] .tries {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
+/* the strategy names are long: each gets its own line above its bar */
+[data-fig='rl'] .bar-row {
+  grid-template-columns: minmax(0, 1fr) 3.1em;
+  grid-template-areas: 't t' 'tr v';
+  gap: 3px 8px;
+  border-radius: 6px;
+}
+[data-fig='rl'] .bar-row .t {
+  grid-area: t;
+  font-size: 12.5px;
+}
+[data-fig='rl'] .bar-row .tr {
+  grid-area: tr;
+  height: 10px;
+}
+[data-fig='rl'] .bar-row .v {
+  grid-area: v;
+}
+
+[data-fig='patches'] .patches {
+  --sq: min(280px, max(136px, calc(100cqh - 390px)));
+}
+[data-fig='patches'] .pad-h {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+@container pane ((min-width: 600px) and (max-height: 560px)) or (min-width: 900px) {
+  [data-fig='patches'] .patches {
+    --sq: min(280px, calc(100cqh - 116px));
+  }
+}
+
+[data-fig='clip'] .sq {
+  --sq: max(190px, 42cqh);
+}
+[data-fig='clip'] .panels > .seg {
+  justify-self: center;
+}
+[data-fig='clip'] .grid {
+  font-size: 11px;
+  gap: 2px;
+}
+[data-fig='clip'] .grid .gh {
+  padding: 3px 0;
+}
+[data-fig='clip'] .grid .gh.l {
+  padding-right: 3px;
+}
+/* the label sits on a pastel square */
+[data-fig='clip'] .svgm {
+  fill: var(--on-mark);
+}
+@container pane ((min-width: 600px) and (max-height: 560px)) or (min-width: 900px) {
+  [data-fig='clip'] .sq {
+    --sq: 100%;
+  }
+  [data-fig='clip'] .panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  [data-fig='clip'] .panels > .seg {
+    display: none;
+  }
+  [data-fig='clip'] .panels > .panel:not(.on) {
+    display: block;
+  }
+}
+
+[data-fig='mm'] .answers,
+[data-fig='mm'] .pics,
+[data-fig='mm'] .links {
+  width: min(100%, 272px);
+  margin-inline: auto;
+}
+[data-fig='mm'] .answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+}
+[data-fig='mm'] .pics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+  gap: 0;
+}
+[data-fig='mm'] .pics .tok {
+  gap: 8px;
+}
+[data-fig='mm'] .pics .tok > .w {
+  padding: 4px !important;
+}
+[data-fig='mm'] .links {
+  display: block;
+  height: 30px;
+  margin-block: 2px 5px;
+}
+[data-fig='mm'] .links line {
+  stroke: var(--deep);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+[data-fig='mm'] .qs {
+  justify-content: center;
+  margin-top: 10px;
+}
+/* the kit's 0.68em percentage is under the 11px floor at this size */
+[data-fig='mm'] .tok > .s {
+  font-size: 11px;
+}
+
+[data-fig='recipe'] .tl button {
+  padding: 6px 10px;
+}
+[data-fig='recipe'] .tl button::before {
+  top: 10px;
+}
+[data-fig='recipe'] .tl button b {
+  line-height: 1.25;
+}
+[data-fig='recipe'] .tl {
+  position: relative;
+}
+[data-fig='recipe'] .tl-dot {
+  position: absolute;
+  left: 6px;
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--mark);
+  border: 2px solid var(--on-mark);
+  pointer-events: none;
+}
+
+[data-fig='versus'] .cmp {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+[data-fig='versus'] .cmp th,
+[data-fig='versus'] .cmp td {
+  padding: 6px 5px;
+}
+/* a sentence, not a number: the body font keeps it on one line */
+[data-fig='versus'] .cmp tr:last-child td.me {
+  font-family: var(--body);
+}
+
+[data-fig='window'] .stat {
+  gap: 6px;
+}
+[data-fig='window'] .stat b {
+  font-size: 17px;
+}
+@container slot (max-width: 359px) {
+  [data-fig='window'] .stat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-fig='window'] .stat div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  [data-fig='window'] .stat b {
+    flex: none;
+    min-width: 4.4em;
+  }
+  [data-fig='window'] .stat span {
+    margin-top: 0;
+  }
+}
+
+[data-fig='tools'] .flow .st {
+  padding: 3px 8px;
+  grid-template-columns: 26px 1fr;
+  gap: 8px;
+}
+[data-fig='tools'] .flow .st .n {
+  width: 26px;
+  height: 26px;
+}
+[data-fig='tools'] .flow .st small {
+  margin-top: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+[data-fig='tools'] .flow .jn {
+  height: 4px;
+  margin-left: 23px;
+}
+[data-fig='tools'] .steps.mt2 {
+  margin-top: 6px;
+}
+[data-fig='tools'] .steps .btn {
+  min-height: 40px;
+}
+[data-fig='tools'] .flow .st.in {
+  animation: speak 0.35s var(--ease);
+}
+@keyframes speak {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+/* the three ways to cut stay on one row beside the detail on a short landscape pane */
+[data-fig='patches'] .seg button {
+  padding: 0 9px;
+}

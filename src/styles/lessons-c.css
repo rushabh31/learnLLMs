@@ -1,0 +1,149 @@
+/* Figure pieces of lessons learn, pretrain, scale and finetune. Scope new rules by [data-fig='name']. */
+
+/* ---------- learning and pretraining ---------- */
+.lib {
+  font: 500 13.5px/1.75 var(--mono);
+  color: var(--ink2);
+  max-height: 7.2em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 60%, transparent);
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+.lib b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- scale ---------- */
+.ladder {
+  display: grid;
+  gap: 8px;
+}
+.lad-row {
+  display: grid;
+  grid-template-columns: 7.4em 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 13.5px;
+}
+.lad-row .lt {
+  color: var(--ink2);
+  line-height: 1.2;
+}
+.lad-row .lb {
+  position: relative;
+  height: 28px;
+  background: var(--line2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.lad-row .lb i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--fill);
+  border-radius: 8px;
+  transition: width 0.55s var(--ease);
+}
+.lad-row .lb span {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  bottom: 4px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  font: 600 13px/1 var(--mono);
+  color: var(--ink);
+}
+
+/* ---------- per figure ---------- */
+[data-fig='loss'] .loss-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 8px;
+}
+[data-fig='loss'] .loss-pair > .pad {
+  padding: 8px 6px;
+}
+[data-fig='loss'] .big {
+  font-size: clamp(26px, 9cqi, 40px);
+}
+[data-fig='nudge'] .row {
+  gap: 6px;
+}
+[data-fig='nudge'] .row .btn {
+  padding: 0 9px;
+}
+[data-fig='nudge'] .nudge-bars {
+  position: relative;
+}
+[data-fig='nudge'] .delta {
+  position: absolute;
+  right: 3.6em;
+  top: -2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--mark);
+  color: var(--on-mark);
+  font: 600 12px/1.2 var(--mono);
+  pointer-events: none;
+}
+[data-fig='pairs'] .tok > .w {
+  transition:
+    background-color 0.35s,
+    color 0.35s,
+    border-color 0.35s;
+}
+[data-fig='lab'] .panels > .seg button {
+  position: relative;
+  padding: 0 10px;
+}
+/* a tab with something new to see */
+[data-fig='lab'] .panels > .seg button.news::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--deep);
+}
+@container pane (min-width: 900px) and (min-height: 600px) {
+  [data-fig='lab'] .fig-main {
+    --fig-cols: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  [data-fig='lab'] .panels {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+[data-fig='law'] .law-h {
+  align-items: baseline;
+}
+[data-fig='law'] .law-n {
+  font: 500 22px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+[data-fig='lora'] .lora-pad svg {
+  display: block;
+  max-width: 480px;
+  margin-inline: auto;
+}
+[data-fig='ft'] .lib {
+  max-height: 4.4em;
+}
+@container slot (max-width: 430px) {
+  [data-fig='ft'] .stack > .seg button {
+    padding: 0 7px;
+    font-size: 13.5px;
+  }
+}
+/* attention percentages under the tiles: 0.68em would be under the 11px floor */
+[data-fig='lab'] .tok > .s {
+  font-size: 11px;
+}

@@ -1,0 +1,262 @@
+/**
+ * The promise of the layout: with JavaScript, nothing scrolls and nothing is cut off. Every screen of every
+ * page is measured at every size in playwright.config.ts, before and after its controls are used.
+ *
+ * FIT_FIGS=0 leaves the figures themselves out (the walk still passes through them).
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { course, exercise, FIGS, open, pages, press, screenKey, settle, walk } from './walk';
+
+/** Figures allowed to scroll inside their tray, as `lesson/figure`, and only on this project. Keep it short; the test fails above 4. */
+const SCROLL_OK: Record<string, string[]> = { 'duo-folded-sideways': [] };
+
+interface Screen {
+  problems: string[];
+  /** data-b of every block that is on this screen */
+  seen: string[];
+}
+
+/** Runs in the page: everything that is wrong with the screen as it is now. */
+function checkScreen({ figs, scrollOk }: { figs: boolean; scrollOk: string[] }): Screen {
+  const problems: string[] = [];
+  const view = document.querySelector<HTMLElement>('.view.on')!;
+  const stage = view.querySelector<HTMLElement>('.stage')!;
+  const step = stage.querySelector<HTMLElement>('.step.on')!;
+  const bar = document.querySelector<HTMLElement>('.bar')!;
+  const pager = view.querySelector<HTMLElement>('.pager');
+  const home = view.id === 'home';
+  const name = (e: Element): string => {
+    const cls = e.getAttribute('class');
+    const text = (e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    return e.tagName.toLowerCase() + (cls ? '.' + cls.trim().split(/\s+/).join('.') : '') + (text ? ` "${text}"` : '');
+  };
+  const shown = (e: Element): boolean => e.checkVisibility();
+
+  const pane = home ? null : step.querySelector<HTMLElement>(':scope > .step-fig');
+  const skip = !figs && pane && shown(pane) ? pane : null;
+  const judged = (e: Element): boolean => !skip?.contains(e);
+
+  const cs = getComputedStyle(stage);
+  const r = stage.getBoundingClientRect();
+  const S = {
+    left: r.left + parseFloat(cs.paddingLeft),
+    right: r.right - parseFloat(cs.paddingRight),
+    top: r.top + parseFloat(cs.paddingTop),
+    bottom: r.bottom - parseFloat(cs.paddingBottom),
+  };
+  const inside = (b: DOMRect): boolean => b.left >= S.left - 1 && b.right <= S.right + 1 && b.top >= S.top - 1 && b.bottom <= S.bottom + 1;
+
+  // a listed figure may scroll inside its tray; everything else stays strict
+  let scroller: HTMLElement | null = null;
+  const fig = pane?.querySelector<HTMLElement>('[data-fig]');
+  if (fig && shown(fig) && scrollOk.includes(`${view.id}/${fig.dataset.fig}`)) {
+    scroller = fig.querySelector<HTMLElement>('.fig-main');
+  }
+  const scrolledAway = (e: Element): boolean => !!scroller && e !== scroller && scroller.contains(e);
+
+  // 1. the document
+  const doc = document.scrollingElement!;
+  if (doc.scrollHeight > innerHeight) problems.push(`document is ${doc.scrollHeight}px tall in a ${innerHeight}px window`);
+  if (doc.scrollWidth > innerWidth) problems.push(`document is ${doc.scrollWidth}px wide in a ${innerWidth}px window`);
+  if (scrollY !== 0) problems.push(`document is scrolled to ${scrollY}`);
+
+  // 2. geometry
+  const content = 'button, a, input, svg, canvas, img, [data-b]';
+  for (const e of step.querySelectorAll('*')) {
+    if (!shown(e) || !judged(e) || scrolledAway(e)) continue;
+    const hasText = [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== '');
+    if (!hasText && !e.matches(content)) continue;
+    const b = e.getBoundingClientRect();
+    if (!b.width && !b.height) continue;
+    if (!inside(b)) {
+      problems.push(
+        `outside the stage: ${name(e)} [${Math.round(b.left)},${Math.round(b.top)} to ${Math.round(b.right)},${Math.round(b.bottom)}], stage [${Math.round(S.left)},${Math.round(S.top)} to ${Math.round(S.right)},${Math.round(S.bottom)}]`,
+      );
+    }
+  }
+  for (const e of [bar, pager]) {
+    if (!e) continue;
+    const b = e.getBoundingClientRect();
+    if (b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1)
+      problems.push(`outside the window: ${name(e)}`);
+    if (b.top < S.bottom - 1 && b.bottom > S.top + 1) problems.push(`overlaps the stage: ${name(e)}`);
+  }
+
+  // 3. nothing overflows its box, whether that box scrolls, clips or spills
+  if (document.querySelectorAll('[data-clip-ok]').length > 1) problems.push('more than one data-clip-ok in the course');
+  for (const root of [view, bar]) {
+    for (const e of [root, ...root.querySelectorAll('*')]) {
+      if (!(e instanceof HTMLElement) || e instanceof HTMLInputElement || !shown(e) || !judged(e)) continue;
+      if (e.hasAttribute('data-clip-ok') || e === scroller || scrolledAway(e)) continue;
+      // while a figure is left out, the boxes around it cannot be judged either
+      if (skip && e !== skip && e.contains(skip)) continue;
+      const s = getComputedStyle(e);
+      if (s.display === 'inline' || s.display === 'contents') continue;
+      const slack = s.overflowX === 'visible' && s.overflowY === 'visible' ? 3 : 1;
+      if (e.scrollHeight > e.clientHeight + slack) problems.push(`too tall by ${e.scrollHeight - e.clientHeight}px: ${name(e)}`);
+      if (e.scrollWidth > e.clientWidth + slack) problems.push(`too wide by ${e.scrollWidth - e.clientWidth}px: ${name(e)}`);
+    }
+  }
+  if (scroller) {
+    for (const e of view.querySelectorAll<HTMLElement>('*')) {
+      if (e !== scroller && shown(e) && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1)
+        problems.push(`a second scroller beside the allowed one: ${name(e)}`);
+    }
+    const was = scroller.scrollTop;
+    scroller.scrollTop = scroller.scrollHeight;
+    const last = [...scroller.children].filter(shown).at(-1);
+    if (last && !inside(last.getBoundingClientRect())) problems.push(`scrolling to the end does not bring ${name(last)} into the stage`);
+    scroller.scrollTop = was;
+  }
+
+  // 3b. nothing inside a figure is hidden to make it fit
+  if (figs && !home) {
+    for (const f of step.querySelectorAll('.fig')) {
+      if (!shown(f)) continue;
+      for (const e of f.querySelectorAll('*')) {
+        if (e.closest('[hidden], [data-clip-ok]') || e.matches('defs, defs *, title, desc')) continue;
+        const panel = e.closest('.panel');
+        if (panel && !panel.classList.contains('on') && getComputedStyle(panel).display === 'none') continue;
+        const s = getComputedStyle(e);
+        if (s.display === 'none') {
+          const allowed =
+            e.matches('.fig-side:empty, .fig-say:empty') ||
+            (e.matches('.panels > .seg') && [...e.parentElement!.querySelectorAll(':scope > .panel')].every(shown));
+          if (!allowed) problems.push(`hidden with display: none: ${name(e)}`);
+          continue;
+        }
+        if (!shown(e)) continue;
+        if (s.visibility === 'hidden') problems.push(`hidden with visibility: ${name(e)}`);
+        if (s.clipPath !== 'none') problems.push(`clip-path: ${name(e)}`);
+        if (s.maxHeight !== 'none' && /hidden|clip/.test(s.overflowY)) problems.push(`max-height with overflow hidden: ${name(e)}`);
+        if (parseFloat(s.fontSize) === 0) problems.push(`font-size 0: ${name(e)}`);
+      }
+    }
+  }
+
+  // 4. floors: no shrinking to fit, readable text, touchable controls
+  for (const e of [stage, ...stage.querySelectorAll('*')]) {
+    if (!(e instanceof HTMLElement) || !shown(e) || !judged(e)) continue;
+    const s = getComputedStyle(e);
+    if (s.transform !== 'none') {
+      const m = new DOMMatrix(s.transform);
+      if (Math.abs(Math.hypot(m.a, m.b) - 1) > 0.01 || Math.abs(Math.hypot(m.c, m.d) - 1) > 0.01) problems.push(`scaled: ${name(e)}`);
+    }
+    if (s.scale !== 'none' && s.scale !== '1') problems.push(`scaled: ${name(e)}`);
+    if (s.zoom !== '1') problems.push(`zoomed: ${name(e)}`);
+  }
+  for (const root of [step, pager]) {
+    if (!root) continue;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const e = n.parentElement;
+      if (!e || !n.textContent!.trim() || !shown(e) || !judged(e)) continue;
+      if (e instanceof SVGElement) {
+        const h = e.getBoundingClientRect().height;
+        if (h > 0 && h < 9) problems.push(`svg text ${h.toFixed(1)}px tall: ${name(e)}`);
+      } else if (parseFloat(getComputedStyle(e).fontSize) < 11) problems.push(`text at ${getComputedStyle(e).fontSize}: ${name(e)}`);
+    }
+    for (const e of root.querySelectorAll('button, a[href], input, summary')) {
+      if (!shown(e) || !judged(e) || e.matches(':disabled') || getComputedStyle(e).visibility === 'hidden') continue;
+      const b = e.getBoundingClientRect();
+      if (b.height < 27.5 || b.width < 23.5) problems.push(`small target ${Math.round(b.width)}x${Math.round(b.height)}: ${name(e)}`);
+    }
+  }
+
+  // 5. which blocks this screen shows
+  const seen = [...step.querySelectorAll('[data-b]')]
+    .filter((e) => shown(e) && (!judged(e) || scrolledAway(e) || inside(e.getBoundingClientRect())))
+    .map((e) => e.getAttribute('data-b')!);
+  return { problems, seen };
+}
+
+/** Measure the screen, and add what is wrong and what was seen to the running lists. */
+function checker(page: Page, project: string): { problems: Set<string>; seen: Set<string>; check: (what?: string) => Promise<void> } {
+  const problems = new Set<string>();
+  const seen = new Set<string>();
+  return {
+    problems,
+    seen,
+    check: async (what = '') => {
+      const res = await page.evaluate(checkScreen, { figs: FIGS, scrollOk: SCROLL_OK[project] ?? [] });
+      const at = (await screenKey(page)) + (what ? `, ${what}` : '');
+      for (const p of res.problems) problems.add(`${at}: ${p}`);
+      for (const b of res.seen) seen.add(b);
+    },
+  };
+}
+
+test('the scroll allowlist stays short', () => {
+  expect(Object.keys(SCROLL_OK)).toEqual(['duo-folded-sideways']);
+  expect(SCROLL_OK['duo-folded-sideways'].length).toBeLessThanOrEqual(4);
+});
+
+for (const id of pages) {
+  test(`fit ${id}`, async ({ page }, info) => {
+    test.setTimeout(FIGS ? 600_000 : 240_000);
+    const { problems, seen, check } = checker(page, info.project.name);
+
+    const main = await walk(page, id, async () => {
+      await page.mouse.move(0, 0);
+      await check();
+      await exercise(page, id, FIGS || id === 'home', check);
+    });
+
+    expect([...problems]).toEqual([]);
+    const all = await page.locator(`#${id} [data-b]`).evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-b')!))]);
+    expect([...seen].sort(), 'every block is on some reachable screen').toEqual(all.sort());
+
+    if (id !== 'home') {
+      expect(main).toBeGreaterThanOrEqual(2);
+      await open(page, id);
+      const first = await screenKey(page);
+      await press(page, 'next');
+      await press(page, 'back');
+      expect(await screenKey(page)).toBe(first);
+    }
+  });
+}
+
+test('fit home: the lesson list and the About panel', async ({ page }) => {
+  await open(page, 'home');
+
+  const fits = async (selector: string): Promise<void> => {
+    const box = await page.locator(selector).evaluate((e) => {
+      const b = e.getBoundingClientRect();
+      return {
+        inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight,
+        over: e.scrollHeight - e.clientHeight,
+      };
+    });
+    expect(box.inside, `${selector} is inside the window`).toBe(true);
+    expect(box.over, `${selector} does not scroll`).toBeLessThanOrEqual(1);
+  };
+
+  for (const opener of [page.locator('#menu-btn'), page.locator('#home [data-open-toc]')]) {
+    await opener.click();
+    await settle(page);
+    await fits('#toc');
+    for (const l of course.lessons) await expect(page.locator(`#toc a[data-id="${l.id}"]`)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#toc .toc-close')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#toc')).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+
+  await page.getByRole('button', { name: 'About' }).click();
+  await fits('#about');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#about')).toBeHidden();
+});
+
+test('fit home: with progress saved', async ({ page }, info) => {
+  await page.addInitScript(
+    (done) => localStorage.setItem('llmj2', done),
+    JSON.stringify({ done: { [course.lessons[0].id]: 1 }, last: '' }),
+  );
+  await open(page, 'home');
+  await expect(page.locator('#cta')).toContainText('Continue with lesson 2');
+  const { problems, check } = checker(page, info.project.name);
+  await check();
+  expect([...problems]).toEqual([]);
+});

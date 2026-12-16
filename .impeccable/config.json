@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles/lessons-d.css"
+        ],
+        "createdAt": "2026-12-16T02:11:49.929Z",
+        "reason": "Claude: 1px border-left is the connector line of the vertical recipe timeline (.tl button), moved verbatim from the pre-existing lessons.css; not an accent bar"
+      }
+    ]
+  }
+}

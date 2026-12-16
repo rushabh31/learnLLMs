@@ -1,0 +1,178 @@
+/* Figure pieces of lessons guess, tokens and vectors. Scope new rules by [data-fig='name']. */
+
+/* ---------- tokens: the dictionary and word pieces ---------- */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.keys button {
+  min-height: 28px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in oklab, var(--kc, var(--glue)) 50%, var(--line));
+  background: color-mix(in oklab, var(--kc, var(--glue)) 16%, var(--card));
+  font: 500 12.5px/1 var(--mono);
+  transition: transform 0.15s var(--ease);
+}
+.keys button:hover {
+  transform: translateY(-1px);
+}
+.keys button sup {
+  font-size: 11px;
+  color: var(--ink2);
+  margin-left: 3px;
+  vertical-align: 5px;
+}
+.keys button.k-who {
+  --kc: var(--who);
+}
+.keys button.k-where {
+  --kc: var(--where);
+}
+.keys button.k-does {
+  --kc: var(--does);
+}
+.keys button.k-food {
+  --kc: var(--food);
+}
+.keys button.k-how {
+  --kc: var(--how);
+}
+.keys button.sug {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+}
+.keys button.sug sup {
+  color: inherit;
+}
+.pieces {
+  font: 600 clamp(15px, 4.2cqi, 19px) / 1.6 var(--mono);
+  word-spacing: 0.2em;
+}
+.pieces span {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0.14em 0.24em;
+  margin: 0 1.5px;
+  background: var(--panel);
+  white-space: nowrap;
+  transition: background-color 0.3s;
+}
+.pieces span.new {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+}
+.pieces .gap {
+  display: inline-block;
+  width: 0.7em;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* ---------- guess ---------- */
+[data-fig='guess-loop'] .story {
+  font-size: 15px;
+  line-height: 1.55;
+}
+[data-fig='guess-loop'] .nw-w {
+  display: inline-block;
+  animation: drop 0.3s var(--ease);
+}
+@keyframes drop {
+  from {
+    transform: translateY(-8px);
+  }
+}
+[data-fig='guess-loop'] .cand {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px dashed var(--deep);
+  border-radius: 999px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+[data-fig='guess-chain'] .total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink2);
+}
+[data-fig='guess-chain'] .total b {
+  font: 500 22px/1 var(--display);
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- tokens ---------- */
+[data-fig='tok-ids'] .tok > .s {
+  border-radius: 5px;
+}
+[data-fig='tok-bpe'] .row {
+  flex-wrap: nowrap;
+}
+[data-fig='tok-bpe'] .row .btn {
+  padding: 4px 12px;
+  line-height: 1.2;
+}
+[data-fig='tok-bpe'] .row .btn.ghost {
+  flex: none;
+}
+
+/* ---------- vectors: strips of 16 squares shrink to fit their slot ---------- */
+[data-fig='vec-lookup'] {
+  --vl: 3.1em;
+}
+[data-fig='vec-compare'] {
+  --vl: 3.9em;
+}
+[data-fig='vec-pos'] {
+  --vl: 5em;
+}
+:is([data-fig='vec-lookup'], [data-fig='vec-compare'], [data-fig='vec-pos']) .vec {
+  --cw: min(12px, (100cqi - var(--vl) - 59px) / 16);
+}
+[data-fig='vec-pos'] .vrow .vl small {
+  white-space: normal;
+}
+[data-fig='vec-pos'] .tok.cap > .w {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+/* the pulled row arrives left to right, 20 ms a number */
+[data-fig='vec-lookup'].filling .nums span {
+  animation: fill-num 0.1s steps(1, end) calc(var(--i) * 20ms) backwards;
+}
+[data-fig='vec-lookup'].filling .vrow.sel .vec i {
+  animation: fill-sq 0.1s var(--ease) calc(var(--i) * 20ms) backwards;
+}
+@keyframes fill-num {
+  from {
+    color: transparent;
+    background-color: var(--mark);
+  }
+}
+@keyframes fill-sq {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the line under a token stays readable in a narrow slot */
+:is([data-fig='tok-ids'], [data-fig='vec-lookup'], [data-fig='vec-pos']) .tok > .s {
+  font-size: max(11px, 0.68em);
+}
+[data-fig='tok-ids'] .pad {
+  padding: 5px 6px;
+}

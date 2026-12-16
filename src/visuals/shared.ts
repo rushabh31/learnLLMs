@@ -51,14 +51,18 @@ export function embMax(): number {
 }
 
 /** The sentence with a swappable animal and verb, plus live bars. Shared by the start page and lesson 1. */
-export function swapper(body: HTMLElement, onChange?: (w: string[], top: LM.TopItem) => void, o: { cls?: string } = {}): void {
+export function swapper(
+  body: HTMLElement,
+  onChange?: (w: string[], top: LM.TopItem) => void,
+  o: { cls?: string; /** where the bars go; default: under the sentence */ side?: HTMLElement } = {},
+): void {
   const M = model();
   let si = 0,
     vi = 0;
   const tk = h('div'),
-    bx = h('div.mt2');
+    bx = h(o.side ? 'div' : 'div.mt2');
   body.appendChild(tk);
-  body.appendChild(bx);
+  (o.side ?? body).appendChild(bx);
   const bars = UI.bars(bx, { lw: '4.2em' });
   const draw = (): void => {
     const w = words(SUBJ[si], VERB[vi]);

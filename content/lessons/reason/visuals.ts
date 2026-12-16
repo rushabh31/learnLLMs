@@ -3,7 +3,7 @@
  * 'scratch' is an illustration; the reward rule inside 'rl' is computed for real.
  */
 import * as LM from '@/model/engine';
-import { UI, h, set, pct } from '@/ui';
+import { UI, h, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 
 /** Text the model just wrote, shown with the yellow marker. */
@@ -66,7 +66,7 @@ export default defineVisuals({
     const f = UI.fig(host, { do: 'One question, answered two ways', tag: 'sketch' });
     let mode: Mode = 'fast';
     let k = 0;
-    const out = h('div.pad.mt', { style: { 'min-height': '12.5em' } });
+    const out = h('div.pad');
 
     const draw = (): void => {
       if (mode === 'fast') {
@@ -92,6 +92,7 @@ export default defineVisuals({
         const underlined = uses.includes(i) ? { style: { 'box-shadow': 'inset 0 -2px 0 var(--ink)', 'font-weight': '700' } } : null;
         return h(
           'div',
+          i === k ? { cls: 'now' } : null,
           i === k ? mark(st.text) : h('span', underlined, st.text),
           i === 4 && k === 4 ? [' ', h('b', { style: { color: 'var(--good)' } }, '✓')] : null,
         );
@@ -107,7 +108,7 @@ export default defineVisuals({
       set(
         out,
         h('div.pad-h', h('span', 'The model writes its working'), h('span', k + 1 + ' of ' + WORKING.length)),
-        h('div.story', { style: { 'font-size': '15px', 'line-height': '1.9' } }, lines),
+        h('div.story', { style: { 'font-size': '14.5px', 'line-height': '1.6' } }, lines),
         k < WORKING.length - 1
           ? h('div.mt', UI.btn('Write the next step', nextStep, 'go'))
           : h('div.mt', UI.btn('Watch again', again, 'ghost sm')),
@@ -138,12 +139,15 @@ export default defineVisuals({
       },
       { label: 'How to answer' },
     );
-    UI.add(f.body, [h('div.chat', h('div.bubble.u', SCRATCH.question)), h('div.mt', choose), out]);
+    UI.add(f.body, [h('div.chat', h('div.bubble.u', SCRATCH.question)), h('div.mt', choose)]);
+    f.side.appendChild(out);
     draw();
   },
 
   rl: (host) => {
-    const f = UI.fig(host, { do: 'Let it try, mark the answers, reinforce', tag: 'Real maths' });
+    const f = UI.fig(host, { do: 'Let it try, mark the answers, reinforce', tag: 'Real maths', cols: '1.3fr 1fr' });
+    /** the attempts turning over, one by one, before the bars move */
+    let marking: Loop | null = null;
     /** one score per strategy; softmax turns them into chances */
     let z: number[] = [];
     let rng: LM.Rng = LM.rng(21);
@@ -151,8 +155,8 @@ export default defineVisuals({
     let right = 0;
     let total = 0;
     const tries = h('div.tries');
-    const bx = h('div.mt2');
-    const bars = UI.bars(bx, { lw: '10.6em' });
+    const bx = h('div.mt');
+    const bars = UI.bars(bx);
     const st = h('div.stat.mt');
 
     const probs = (): number[] => LM.softmax(z, 1);
@@ -213,10 +217,15 @@ export default defineVisuals({
       return { acts, rew };
     };
 
-    const show = (r: Round): void => {
+    /** Show the round with its first n attempts marked. */
+    const show = (r: Round, n: number): void => {
       set(
         tries,
-        r.acts.map((a, i) => h('div.try.' + (r.rew[i] ? 'y' : 'n'), h('b', r.rew[i] ? '✓' : '✗'), STRATEGIES[a].short)),
+        r.acts.map((a, i) =>
+          i < n
+            ? h('div.try.' + (r.rew[i] ? 'y' : 'n'), h('b', r.rew[i] ? '✓' : '✗'), STRATEGIES[a].short)
+            : h('div.try', h('b', '·'), STRATEGIES[a].short),
+        ),
       );
     };
 
@@ -224,11 +233,21 @@ export default defineVisuals({
     const run = (n: number): void => {
       let r = round();
       for (let i = 1; i < n; i++) r = round();
-      show(r);
-      paint(r.rew.reduce((a, b) => a + b, 0));
+      marking?.stop();
+      let shown = -1;
+      marking = UI.tween(
+        host,
+        ATTEMPTS * 80,
+        (t) => {
+          const k = Math.floor((1 - Math.cbrt(1 - t)) * ATTEMPTS);
+          if (k !== shown) show(r, (shown = k));
+        },
+        () => paint(r.rew.reduce((a, b) => a + b, 0)),
+      );
     };
 
     const reset = (): void => {
+      marking?.stop();
       z = [1.2, 0.2, -0.8];
       rng = LM.rng(21);
       rounds = 0;
@@ -244,14 +263,13 @@ export default defineVisuals({
     UI.add(f.body, [
       h(
         'div.row',
-        UI.btn('Run 8 attempts', () => run(1), 'go'),
+        UI.btn('Run 8 attempts', () => run(1), 'go sm'),
         UI.btn('Run 10 rounds', () => run(10), 'ghost sm'),
         UI.btn('Start again', reset, 'ghost sm'),
       ),
-      h('div.mt', tries),
-      bx,
       st,
     ]);
+    UI.add(f.side, [tries, bx]);
     reset();
   },
 });

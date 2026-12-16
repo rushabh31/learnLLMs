@@ -2,7 +2,7 @@
  * Visuals for the lesson "prefer": teaching the model what people prefer.
  * The scenes are illustrations, but the maths inside them (the scorer and the leash) is computed for real.
  */
-import { UI, h, set, pct } from '@/ui';
+import { UI, h, set, pct, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 
 /** Squash any number into a chance between 0 and 1. */
@@ -119,17 +119,24 @@ const STYLES: Style[] = [
 
 export default defineVisuals({
   votes: (host) => {
-    const f = UI.fig(host, { do: 'Tap the answer you prefer', tag: 'Real maths' });
+    const f = UI.fig(host, { do: 'Tap the answer you prefer', tag: 'Real maths', say: 'right', cols: '1.45fr 1fr' });
     /** the scorer: one weight per feature */
     let w: number[] = [0, 0, 0, 0];
     /** index of the round being voted on */
     let k = 0;
+    /** the short pause after a vote, while the two answers show which one won */
+    let settling: Loop | null = null;
     const stage = h('div');
-    const bx = h('div.pad.mt');
-    UI.add(bx, [h('div.pad-h', 'What the scorer thinks you like')]);
-    const bars = UI.bars(bx, { lw: '4.4em', max: 1.2 });
+    const head = h('div.pad-h');
+    const bx = h('div.pad', head);
+    const bars = UI.bars(bx, { max: 1.2 });
 
     const paint = (): void => {
+      set(
+        head,
+        h('span', 'What the scorer thinks you like'),
+        k < ROUNDS.length ? h('span.round', 'Round ' + (k + 1) + ' of ' + ROUNDS.length) : UI.btn('Vote again', reset, 'ghost sm'),
+      );
       bars.set(
         FEATURES.map((n, i) => ({
           t: n,
@@ -142,6 +149,7 @@ export default defineVisuals({
 
     /** The learner chose answer c (0 = A, 1 = B): move the scorer toward what that answer was like. */
     const pick = (c: number): void => {
+      if (settling?.on) return;
       const r = ROUNDS[k];
       const win = r.answers[c].traits;
       const lose = r.answers[1 - c].traits;
@@ -151,10 +159,35 @@ export default defineVisuals({
         w[i] += VOTE_RATE * (1 - p) * v;
       });
       k++;
-      draw();
+      [...stage.querySelectorAll('.pair button')].forEach((b, i) => b.classList.add(i === c ? 'won' : 'lost'));
+      settling = UI.tween(
+        host,
+        350,
+        () => {},
+        () => {
+          draw();
+          if (!UI.motion()) return;
+          // how far this vote moved each quality, rising off its bar
+          d.forEach((v, i) => {
+            if (!v) return;
+            const step = VOTE_RATE * (1 - p) * v;
+            const chip = h('i.delta', { 'aria-hidden': 'true' }, (step > 0 ? '+' : '−') + Math.abs(step).toFixed(2));
+            bars.el.children[i].appendChild(chip);
+            UI.tween(
+              host,
+              500,
+              (t) => {
+                chip.style.transform = 'translateY(' + -12 * t + 'px)';
+              },
+              () => chip.remove(),
+            );
+          });
+        },
+      );
     };
 
     const reset = (): void => {
+      settling?.stop();
       w = [0, 0, 0, 0];
       k = 0;
       draw();
@@ -166,8 +199,7 @@ export default defineVisuals({
         const r = ROUNDS[k];
         set(
           stage,
-          h('div.row.sp', h('span.note', 'Round ' + (k + 1) + ' of ' + ROUNDS.length)),
-          h('div.chat.mt', h('div.bubble.u', r.question)),
+          h('div.chat', h('div.bubble.u', r.question)),
           h(
             'div.pair.mt',
             [0, 1].map((c) => h('button', { type: 'button', onclick: () => pick(c) }, h('small', 'Answer ' + 'AB'[c]), r.answers[c].text)),
@@ -175,7 +207,7 @@ export default defineVisuals({
         );
         f.say(
           k === 0
-            ? 'You never have to say <i>why</i>. Just pick. The scorer below starts knowing nothing.'
+            ? 'You never have to say <i>why</i>. Just pick. The scorer starts knowing nothing.'
             : 'One vote, one small update. The scorer compares what the two answers were like and moves toward the kind you chose.',
         );
       } else {
@@ -184,8 +216,7 @@ export default defineVisuals({
         const first = p >= 0.5;
         set(
           stage,
-          h('div.row.sp', h('span.note', 'A question it has never seen'), UI.btn('Vote again', reset, 'ghost sm')),
-          h('div.chat.mt', h('div.bubble.u', TEST.question)),
+          h('div.chat', h('div.bubble.u', TEST.question)),
           h(
             'div.pair.mt',
             [0, 1].map((c) => {
@@ -195,7 +226,7 @@ export default defineVisuals({
                 {
                   type: 'button',
                   disabled: true,
-                  style: picked ? { 'border-color': 'var(--ink)', background: 'rgb(var(--mark-rgb) / .45)' } : undefined,
+                  style: picked ? { 'border-color': 'var(--ink)', background: 'var(--mark-soft)' } : undefined,
                 },
                 h('small', 'Answer ' + 'AB'[c] + (picked ? ' · scorer’s pick' : '')),
                 TEST.answers[c].text,
@@ -205,29 +236,29 @@ export default defineVisuals({
         );
         f.say(
           Math.abs(p - 0.5) < 0.02
-            ? 'From your four votes the scorer cannot tell these two apart. With thousands of votes it could.'
-            : 'From only four votes, the scorer predicts you would prefer <b>answer ' +
+            ? 'A question it has never seen. From your four votes the scorer cannot tell these two apart. With thousands of votes it could.'
+            : 'A question it has never seen. After four votes it predicts you would prefer <b>answer ' +
                 (first ? 'A' : 'B') +
                 '</b>, ' +
                 pct(first ? p : 1 - p) +
                 ' sure. ' +
                 (first
                   ? 'It has picked up that you value care and honesty.'
-                  : 'Your votes taught it to prefer the breezy answer, even though it could get someone hurt. ' +
-                    'A scorer learns the taste of whoever votes, good or bad.') +
-                ' Real scorers learn from a great many votes by a great many people.',
+                  : 'You taught it a breezy answer that could get someone hurt.'),
         );
       }
     };
 
-    UI.add(f.body, [stage, bx]);
+    f.body.appendChild(stage);
+    f.side.appendChild(bx);
     reset();
   },
 
   leash: (host) => {
     const f = UI.fig(host, { do: 'Push the model toward high scores', tag: 'Real maths' });
-    const bx = h('div.mt2');
+    const bx = h('div');
     const bars = UI.bars(bx, { lw: '7.4em', max: 0.8 });
+    let lead = 0;
 
     const draw = (push: number): void => {
       // each starting chance is multiplied by e^(push × score), then everything is rescaled to add up to 1
@@ -242,6 +273,10 @@ export default defineVisuals({
           cls: i === 0 ? 'c-good' : i === 3 ? 'c-bad' : '',
         })),
       );
+      // the bar that overtakes the others points at itself
+      const top = p.indexOf(Math.max(...p));
+      if (top !== lead) UI.pulse(bars.el.children[top]);
+      lead = top;
       f.say(
         push < 0.25
           ? 'No push: the model answers the way it did after chat training. The ticks mark these starting chances. ' +
@@ -272,7 +307,8 @@ export default defineVisuals({
       hi: 'no leash',
       on: draw,
     });
-    UI.add(f.body, [sl.el, bx, h('div.key.mt', h('span', { style: { '--c': 'var(--bad)' } }, 'tick = before the push'))]);
+    f.body.appendChild(sl.el);
+    UI.add(f.side, [bx, h('div.key.mt', h('span', { style: { '--c': 'var(--bad)' } }, 'tick = before the push'))]);
     draw(0);
   },
 });

@@ -16,8 +16,8 @@ interface Method {
 }
 
 const METHODS: Record<Mode, Method> = {
-  full: { label: 'Train every number', trained: 3643 },
-  lora: { label: 'Add a small plug-in', trained: 118 },
+  full: { label: 'Every number', trained: 3643 },
+  lora: { label: 'Small plug-in', trained: 118 },
   mix: { label: 'Mix in old stories', trained: 3643 },
 };
 
@@ -26,7 +26,7 @@ const MODES: readonly Mode[] = ['full', 'lora', 'mix'];
 export default defineVisuals({
   /* Fine-tune the pretrained model on ship stories, three ways, and watch what it forgets. */
   ft: (host) => {
-    const f = UI.fig(host, { do: 'Fine-tune the pretrained model on ship stories', tag: 'real', wide: true });
+    const f = UI.fig(host, { do: 'Fine-tune the pretrained model on ship stories', tag: 'real', say: 'right' });
     const base = model();
     const ship = LM.shipLibrary();
     const lib = LM.library();
@@ -36,10 +36,12 @@ export default defineVisuals({
     let tr: LM.Trainer | null;
     let loop: Loop | null = null;
     let plugged = true;
+    /** whether the dog's bar has already flashed in this run */
+    let crossed = false;
     const bx = h('div');
     const bars = UI.bars(bx, { lw: '8.6em' });
     const st = h('div.stat');
-    const plug = h('div.mt', { hidden: true });
+    const plug = h('div', { hidden: true });
     const go = UI.btn('Fine-tune', () => run(), 'go');
 
     /** The chance of `w` after "the <sub> sat on the". */
@@ -65,43 +67,47 @@ export default defineVisuals({
         { t: 'parrot → mast', p: mast, cls: 'c-where' },
         { t: 'dog → rug', p: rug, mark: 0.5, cls: rug < 0.25 ? 'c-bad' : 'c-good' },
       ]);
+      // the dog starts on its tick, so "crossed" means clearly off it. The track pulses: bars.set rewrites the row's classes.
+      const track = bx.querySelectorAll('.bar-row .tr')[2];
+      if (!crossed && tr && Math.abs(rug - 0.5) > 0.05) {
+        crossed = true;
+        if (UI.active(track)) UI.pulse(track);
+      }
       set(
         st,
         h('div', h('b', tr ? tr.steps : 0), h('span', 'nudges of ' + STEPS)),
-        h('div', h('b', UI.num(METHODS[mode].trained)), h('span', 'numbers being trained')),
-        h('div', h('b', mode === 'mix' ? '104' : '52'), h('span', 'sentences in the training set')),
+        h('div', h('b', UI.num(METHODS[mode].trained)), h('span', 'numbers trained')),
+        h('div', h('b', mode === 'mix' ? '104' : '52'), h('span', 'training sentences')),
       );
       const done = !!tr && tr.steps >= STEPS;
       plug.hidden = !(mode === 'lora' && done);
+      // the plug-in switch takes the place of the finished Fine-tune button
+      go.hidden = !plug.hidden;
       f.say(
         !tr || tr.steps === 0
-          ? 'Before fine-tuning: the model has never seen a deck or a parrot, and it knows the dog is on the rug half the time ' +
-              '(the red tick). Pick a method and press <b>Fine-tune</b>.'
+          ? 'Before: it has never seen a deck or a parrot, and knows the dog is on the rug half the time (the red tick). ' +
+              'Pick a method and press <b>Fine-tune</b>.'
           : !done
             ? 'Training on the ship stories…'
             : mode === 'full'
-              ? 'The cat is now on the deck (' +
+              ? 'The cat is on the deck (' +
                 pct(deck) +
-                ') and the model has learned about parrots. But look at the dog: ' +
-                '<b>rug has dropped to ' +
+                '), parrots are known, but the dog’s <b>rug is down to ' +
                 pct(rug) +
-                '</b>. With only ship stories to learn from, the model overwrote what it knew. ' +
-                'This is called forgetting.'
+                '</b>: it overwrote what it knew. This is forgetting.'
               : mode === 'lora' && plugged
-                ? 'Only 118 new numbers were trained, and the original 3,643 never moved. ' +
-                  'With the plug-in attached the model behaves like a sailor, and the dog is forgotten here too (' +
+                ? 'Only 118 new numbers were trained, and the original 3,643 never moved. The dog is forgotten here too (' +
                   pct(rug) +
-                  '). The difference: switch the plug-in off below.'
+                  '), until you unplug.'
                 : mode === 'lora'
                   ? '<b>Unplugged.</b> The original model is back, untouched: dog on the rug ' +
                     pct(rug) +
-                    '. One base model can carry many small plug-ins and swap between them in an instant.'
-                  : 'Old and new together: the cat has moved to the deck (' +
+                    '. One base model can carry many plug-ins and swap them in an instant.'
+                  : 'The cat is on the deck (' +
                     pct(deck) +
-                    '), parrots are known, and the dog still has its rug (' +
+                    '), parrots are known, and the dog keeps its rug (' +
                     pct(rug) +
-                    '). The 52 old stories kept reminding the model of what it knew. ' +
-                    'The price: you need to keep some of the old data around.',
+                    '): 52 old stories kept reminding it. The price: keep some old data.',
       );
     };
 
@@ -110,6 +116,7 @@ export default defineVisuals({
       m = base.clone();
       tr = null;
       plugged = true;
+      crossed = false;
       go.disabled = false;
       go.textContent = 'Fine-tune';
       draw();
@@ -117,6 +124,8 @@ export default defineVisuals({
 
     const run = (): void => {
       reset();
+      // show the tests while they move
+      views.querySelector<HTMLButtonElement>(':scope > .seg button')?.click();
       if (mode === 'lora') m.addLoRA(2, 5);
       const trainer = new LM.Trainer(m, mode === 'mix' ? ship.concat(lib.slice(0, 52)) : ship, {
         mode: mode === 'lora' ? 'lora' : 'full',
@@ -150,7 +159,7 @@ export default defineVisuals({
     UI.add(plug, [
       UI.seg<number>(
         [
-          [1, 'Plug-in attached'],
+          [1, 'Plugged in'],
           [0, 'Unplugged'],
         ],
         1,
@@ -172,15 +181,24 @@ export default defineVisuals({
       { wrap: true, label: 'Method' },
     );
 
-    UI.add(f.body, [
-      h(
-        'div.lib.pad',
-        ship.slice(0, 9).map((x) => [h('b', x.replace(' .', '.')), '   ']),
-      ),
-      h('div.mt', pick),
-      h('div.row.mt', go, UI.btn('Reset', reset, 'ghost sm')),
-      h('div.cols.c2.mt', h('div.pad', h('div.pad-h', 'Three tests: who sits where?'), bx, plug), st),
+    const views = UI.panels([
+      ['Three tests', h('div.pad', h('div.pad-h', 'Three tests: who sits where?'), bx)],
+      [
+        'Training text',
+        h(
+          'div.pad',
+          h('div.pad-h', 'Ship stories it trains on'),
+          h(
+            'div.lib',
+            { 'data-clip-ok': '' },
+            ship.slice(0, 9).map((x) => [h('b', x.replace(' .', '.')), '   ']),
+          ),
+        ),
+      ],
     ]);
+
+    UI.add(f.body, [h('div.stack', pick, h('div.row', go, plug, UI.btn('Reset', reset, 'ghost sm')), st)]);
+    f.side.appendChild(views);
     reset();
   },
 
@@ -188,63 +206,53 @@ export default defineVisuals({
   lora: (host) => {
     const f = UI.fig(host, { do: 'Slide the rank: how thin are the strips?', tag: 'Real sizes' });
     let r = 2;
-    const W = 340;
-    const H = 170;
+    /** the thickness drawn now, in ranks; it glides to r */
+    let drawn = r;
+    let glide: Loop | null = null;
     // pixels per number
-    const u = 5;
-    const svg = s('svg', {
-      viewBox: `0 0 ${W} ${H}`,
-      width: '100%',
-      role: 'img',
-      'aria-label': 'A big frozen table and two thin trainable strips',
-    });
+    const u = 4.5;
+    const tw = 43 * u;
+    const th = 16 * u;
+    const x0 = 70;
+    const y0 = 6;
+    const y1 = y0 + th + 22;
+    const ink = { stroke: 'var(--ink)', 'stroke-width': 1.5 };
+    const tall = s('rect', { y: y0, height: th, rx: 2, fill: 'var(--mark)', ...ink });
+    const wide = s('rect', { x: x0, y: y1, width: tw, rx: 2, fill: 'var(--mark)', ...ink });
+    const tallT = s('text', { class: 'svgm', y: y0 + th + 14, 'text-anchor': 'middle' });
+    const wideT = s('text', { class: 'svgm', x: x0 + tw + 6 });
+    const svg = s(
+      'svg',
+      { viewBox: '0 0 320 140', width: '100%', role: 'img', 'aria-label': 'A big frozen table and two thin trainable strips' },
+      s('rect', { x: x0, y: y0, width: tw, height: th, rx: 4, fill: 'var(--line2)', ...ink, 'stroke-dasharray': '5 4' }),
+      s(
+        'text',
+        { class: 'svgt', x: x0 + tw / 2, y: y0 + th / 2 + 4, 'text-anchor': 'middle', style: 'font-size: 11px' },
+        'frozen table: 688 numbers',
+      ),
+      tall,
+      wide,
+      tallT,
+      wideT,
+    );
     const st = h('div.stat.mt');
 
+    const strips = (k: number): void => {
+      drawn = k;
+      const t = k * u;
+      tall.setAttribute('x', String(x0 - 14 - t));
+      tall.setAttribute('width', String(t));
+      tallT.setAttribute('x', String(x0 - 14 - t / 2));
+      wide.setAttribute('height', String(t));
+      wideT.setAttribute('y', String(y1 + t / 2 + 4));
+    };
+
     const draw = (): void => {
-      const tw = 43 * u;
-      const th = 16 * u;
-      const x0 = 70;
-      const y0 = 14;
-      set(
-        svg,
-        // the frozen table
-        s('rect', {
-          x: x0,
-          y: y0,
-          width: tw,
-          height: th,
-          rx: 4,
-          fill: 'var(--line2)',
-          stroke: 'var(--ink)',
-          'stroke-width': 1.5,
-          'stroke-dasharray': '5 4',
-        }),
-        s('text', { class: 'svgt', x: x0 + tw / 2, y: y0 + th / 2 + 4, 'text-anchor': 'middle' }, 'frozen table: 688 numbers'),
-        // the tall strip on the left
-        s('rect', {
-          x: x0 - 14 - r * u,
-          y: y0,
-          width: r * u,
-          height: th,
-          rx: 2,
-          fill: 'var(--mark)',
-          stroke: 'var(--ink)',
-          'stroke-width': 1.5,
-        }),
-        s('text', { class: 'svgm', x: x0 - 14 - (r * u) / 2, y: y0 + th + 14, 'text-anchor': 'middle' }, '16 × ' + r),
-        // the wide strip underneath
-        s('rect', {
-          x: x0,
-          y: y0 + th + 24,
-          width: tw,
-          height: r * u,
-          rx: 2,
-          fill: 'var(--mark)',
-          stroke: 'var(--ink)',
-          'stroke-width': 1.5,
-        }),
-        s('text', { class: 'svgm', x: x0 + tw + 6, y: y0 + th + 24 + (r * u) / 2 + 4 }, r + ' × 43'),
-      );
+      tallT.textContent = '16 × ' + r;
+      wideT.textContent = r + ' × 43';
+      const from = drawn;
+      glide?.stop();
+      glide = UI.tween(host, 300, (t) => strips(from + (r - from) * t));
       // 16 × r plus r × 43
       const n = r * 59;
       set(
@@ -256,8 +264,7 @@ export default defineVisuals({
       f.say(
         'The two yellow strips multiply out to a correction as large as the whole table, but they hold only <b>' +
           n +
-          '</b> numbers. A higher rank can express richer changes and costs more. ' +
-          'In a real model one such table has 4,096 × 4,096, about 16.8 million numbers, and strips of rank 8 need just 65,536.',
+          '</b> numbers. A higher rank can express richer changes and costs more.',
       );
     };
 
@@ -273,7 +280,8 @@ export default defineVisuals({
       },
     });
 
-    UI.add(f.body, [sl.el, h('div.pad.mt', svg), st]);
+    UI.add(f.body, [sl.el, st]);
+    f.side.appendChild(h('div.pad.lora-pad', svg));
     draw();
   },
 });

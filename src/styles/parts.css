@@ -1,58 +1,154 @@
 /* The shared parts of every visual: the work tray, token tiles, bars, vectors, controls, charts. */
 
-/* ---------- the work tray ---------- */
+/* ---------- the work tray ----------
+ * Layout inside a figure follows the room it is given, not the screen: `pane` is the step's figure area (size),
+ * `fig` is the tray and `slot` is its body or its side.
+ */
 .fig {
-  margin: 24px calc(var(--gut) * -1 + 6px) 0;
+  margin: 0;
   background: var(--panel);
   border: 1px solid var(--line2);
   border-radius: var(--r);
-  padding: 16px 12px 14px;
+  padding: 12px;
   box-shadow: var(--rest);
+  container: fig / inline-size;
+}
+/* in the scrolling lesson page a tray sits between paragraphs */
+.prose .fig {
+  margin-top: 24px;
 }
 [data-fig]:empty {
   min-height: 180px;
-  margin-top: 24px;
   border-radius: var(--r);
   background: var(--panel);
 }
+.prose [data-fig]:empty {
+  margin-top: 24px;
+}
 .demo [data-fig]:empty {
   background: none;
-  margin: 0;
 }
 .fig-failed {
   color: var(--ink2);
   font-size: 15px;
 }
 .fig-top {
+  flex: none;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .fig-do {
   font-weight: 700;
-  font-size: 16px;
-  line-height: 1.3;
+  font-size: 15.5px;
+  line-height: 1.25;
   text-wrap: balance;
 }
 .fig-top .live {
   margin-top: 4px;
 }
-.fig-body {
+.fig-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.fig-body,
+.fig-side {
   min-width: 0;
+  container: slot / inline-size;
+}
+.fig-side:empty {
+  display: none;
 }
 /* what just happened, in words */
 .fig-say {
-  margin-top: 14px;
-  padding: 11px 14px;
+  padding: 8px 12px;
   background: var(--card);
-  border-radius: 14px;
-  font-size: 15.5px;
-  line-height: 1.5;
+  border-radius: 12px;
+  font-size: 14.5px;
+  line-height: 1.42;
 }
 .fig-say:empty {
   display: none;
+}
+/* in a step the tray never outgrows its pane; scrolling inside it is the safety net, not the plan */
+.js .step-fig > .fig {
+  max-height: 100cqh;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.js .step-fig > .fig > .fig-main {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* room for focus rings and shadows, which a scroller would otherwise cut */
+  margin: -6px;
+  padding: 6px;
+}
+/* a landscape figure: short and wide panes, and very wide panes */
+@container pane ((min-width: 600px) and (max-height: 560px)) or (min-width: 900px) {
+  .fig-main {
+    grid-template-columns: var(--fig-cols, minmax(0, 1fr) minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'body side'
+      'say side';
+    column-gap: 14px;
+  }
+  .fig-body {
+    grid-area: body;
+  }
+  .fig-side {
+    grid-area: side;
+  }
+  .fig-say {
+    grid-area: say;
+    align-self: start;
+  }
+  .fig.say-r .fig-main {
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'body side'
+      'body say';
+  }
+  .fig .fig-main:has(> .fig-side:empty) {
+    grid-template-rows: auto;
+    grid-template-areas: 'body say';
+  }
+  :where(.sq) {
+    --sq: calc(100cqh - 96px);
+  }
+}
+/* anything square that grows with its width */
+.sq {
+  width: min(100%, var(--sq, 46cqh));
+  margin-inline: auto;
+}
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.panels > .seg {
+  justify-self: start;
+}
+.panels > .panel {
+  min-width: 0;
+}
+.panels > .panel:not(.on) {
+  display: none;
+}
+@container pane (min-width: 900px) and (min-height: 600px) {
+  .panels > .seg {
+    display: none;
+  }
+  .panels > .panel:not(.on) {
+    display: block;
+  }
 }
 .row {
   display: flex;
@@ -68,24 +164,32 @@
 }
 .stack {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 .cols {
   display: grid;
-  gap: 12px;
+  gap: 8px;
+}
+@container slot (min-width: 440px) {
+  .cols.c2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cols.c21 {
+    grid-template-columns: 1.25fr 1fr;
+  }
 }
 .pad {
   background: var(--card);
-  border-radius: 14px;
-  padding: 13px;
+  border-radius: 12px;
+  padding: 10px;
   min-width: 0;
 }
 .pad-h {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
   color: var(--ink2);
-  margin-bottom: 9px;
+  margin-bottom: 6px;
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -95,8 +199,8 @@
   font-weight: 600;
 }
 .note {
-  font-size: 14.5px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.35;
   color: var(--ink2);
 }
 .big {
@@ -104,15 +208,11 @@
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.scroll-x {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
 .mt {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 .mt2 {
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 /* ---------- token tiles ---------- */
@@ -121,13 +221,13 @@
   flex-wrap: wrap;
   gap: 0.4em 0.32em;
   align-items: flex-start;
-  font: 600 clamp(15.5px, 4.3vw, 19px) / 1 var(--mono);
+  font: 600 clamp(15px, 4cqi, 17px) / 1 var(--mono);
 }
 .tok {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   position: relative;
   padding: 0;
   border: 0;
@@ -137,12 +237,22 @@
   min-width: 0;
   --kc: var(--glue);
 }
-/* a tile: tinted with the colour of its role, with a painted lower edge so it reads as an object */
+/* a tile: tinted with the colour of its role, with a painted lower edge so it reads as an object.
+   Attention (--a, 0 to 1) is a yellow wash by day and a yellow band under the word in the evening; .lit is solid. */
 .tok > .w {
   display: block;
-  padding: 0.52em 0.56em 0.5em;
+  padding: 0.45em 0.5em 0.42em;
   background-color: color-mix(in oklab, var(--kc) 20%, var(--card));
-  background-image: linear-gradient(rgb(var(--mark-rgb) / var(--a, 0)), rgb(var(--mark-rgb) / var(--a, 0)));
+  background-image:
+    linear-gradient(light-dark(color-mix(in srgb, var(--mark) calc(var(--a, 0) * 100%), transparent), transparent) 0 0),
+    linear-gradient(light-dark(transparent, var(--mark)) 0 0);
+  background-repeat: no-repeat;
+  background-position:
+    0 0,
+    0 100%;
+  background-size:
+    100% 100%,
+    100% calc(var(--a, 0) * 0.5em);
   border: 1px solid color-mix(in oklab, var(--kc) 55%, var(--line));
   border-radius: 10px;
   box-shadow: 0 2.5px 0 color-mix(in oklab, var(--kc) 80%, var(--ink) 8%);
@@ -150,7 +260,7 @@
   transition:
     transform 0.18s var(--ease),
     background-color 0.25s,
-    opacity 0.25s;
+    background-size 0.3s var(--ease);
 }
 .tok.k-who {
   --kc: var(--who);
@@ -171,14 +281,17 @@
   --kc: var(--glue);
 }
 .tok > .s {
-  font: 500 0.68em/1 var(--mono);
+  font: 500 max(11px, 0.68em) / 1 var(--mono);
   color: var(--ink2);
   min-height: 1em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .tok.lit > .w {
+  background-image: none;
+  background-color: var(--mark);
   color: var(--on-mark);
+  border-color: transparent;
 }
 button.tok:hover > .w {
   transform: translateY(-2px);
@@ -191,7 +304,8 @@ button.tok:active > .w {
   outline-offset: 2px;
 }
 .tok.dim > .w {
-  opacity: 0.35;
+  color: var(--ink2);
+  background: transparent;
   border-style: dashed;
   box-shadow: none;
 }
@@ -230,7 +344,6 @@ button.tok:active > .w {
   display: grid;
   place-items: center;
   color: var(--on-mark);
-  opacity: 0.7;
 }
 .tok.new > .w {
   animation: pop 0.4s var(--ease);
@@ -291,8 +404,11 @@ button.tok:active > .w {
   padding: 0 26px;
   font-size: 17px;
 }
-.btn[disabled] {
-  opacity: 0.45;
+.btn[disabled],
+.chip[disabled]:not(.on) {
+  color: var(--ink3);
+  background: transparent;
+  border: 1px dashed var(--line);
 }
 .chip {
   min-height: 40px;
@@ -313,9 +429,6 @@ button.chip:hover {
   background: var(--mark);
   color: var(--on-mark);
   border-color: transparent;
-}
-.chip[disabled] {
-  opacity: 0.45;
 }
 .seg {
   display: inline-flex;
@@ -349,7 +462,7 @@ button.chip:hover {
 }
 .ctl {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 .ctl .ctl-h {
@@ -378,7 +491,7 @@ input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 36px;
+  height: 30px;
   margin: 0;
   background: transparent;
   cursor: pointer;
@@ -406,7 +519,7 @@ input[type='range']::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--card);
   border: 2px solid var(--deep);
-  box-shadow: 0 2px 6px rgb(var(--glow) / 0.3);
+  box-shadow: 0 2px 6px var(--shadow);
   transition: transform 0.15s var(--ease);
 }
 input[type='range']::-moz-range-thumb {
@@ -415,7 +528,7 @@ input[type='range']::-moz-range-thumb {
   border-radius: 50%;
   background: var(--card);
   border: 2px solid var(--deep);
-  box-shadow: 0 2px 6px rgb(var(--glow) / 0.3);
+  box-shadow: 0 2px 6px var(--shadow);
 }
 input[type='range']:active::-webkit-slider-thumb {
   transform: scale(1.12);
@@ -424,15 +537,16 @@ input[type='range']:active::-webkit-slider-thumb {
 /* ---------- chance bars ---------- */
 .bars {
   display: grid;
-  gap: 7px;
+  gap: 4px;
 }
 .bar-row {
   display: grid;
   grid-template-columns: var(--lw, 4.6em) 1fr 3.1em;
   align-items: center;
   gap: 8px;
-  font: 500 14.5px/1 var(--mono);
-  min-height: 24px;
+  font: 500 13.5px/1 var(--mono);
+  min-height: 20px;
+  border-radius: 999px;
 }
 .bar-row .t {
   overflow: hidden;
@@ -440,7 +554,7 @@ input[type='range']:active::-webkit-slider-thumb {
   white-space: nowrap;
 }
 .bar-row .tr {
-  height: 16px;
+  height: 12px;
   background: var(--line2);
   border-radius: 999px;
   position: relative;
@@ -481,14 +595,8 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .bar-row.you .t::after {
   content: ' (you)';
-  color: var(--ink3);
+  color: var(--ink2);
   font-weight: 400;
-}
-.bar-row.off {
-  opacity: 0.4;
-}
-.bar-row.off .tr i {
-  background: var(--ink3);
 }
 .bar-row.c-where .tr i {
   background: var(--where);
@@ -510,6 +618,19 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .bar-row.c-q .tr i {
   background: var(--q);
+}
+/* after the colour classes, so a cut row is grey whatever colour it had */
+.bar-row.off .t,
+.bar-row.off .v {
+  color: var(--ink3);
+}
+.bar-row.off .tr {
+  background: transparent;
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+}
+.bar-row.off .tr i {
+  background: var(--line);
 }
 
 /* ---------- vectors: a row of little squares, strength = how big the number is ---------- */
@@ -558,7 +679,7 @@ input[type='range']:active::-webkit-slider-thumb {
   grid-template-columns: var(--vl, 4.4em) 1fr;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
+  min-height: 24px;
 }
 .vrow .vl {
   font: 600 13.5px/1.1 var(--mono);
@@ -573,9 +694,14 @@ input[type='range']:active::-webkit-slider-thumb {
   margin-top: 2px;
 }
 .vrow.sel {
-  background: rgb(var(--mark-rgb) / 0.4);
+  background: var(--mark-soft);
   border-radius: 8px;
-  box-shadow: 0 0 0 4px rgb(var(--mark-rgb) / 0.4);
+  box-shadow:
+    0 0 0 4px var(--mark-soft),
+    0 0 0 5.5px var(--mark);
+}
+.vrow.sel .vl small {
+  color: var(--ink2);
 }
 .vafter {
   margin-left: 8px;
@@ -628,7 +754,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .chart text {
   font: 500 11px var(--mono);
-  fill: var(--ink3);
+  fill: var(--ink2);
 }
 .chart .ax {
   stroke: var(--line);
@@ -653,7 +779,7 @@ input[type='range']:active::-webkit-slider-thumb {
   stroke-width: 1.8;
 }
 .chart .area {
-  fill: rgb(var(--mark-rgb) / 0.4);
+  fill: var(--mark-soft);
 }
 .svgt {
   font: 600 12px var(--mono);
@@ -661,7 +787,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .svgm {
   font: 500 11px var(--mono);
-  fill: var(--ink3);
+  fill: var(--ink2);
 }
 
 /* ---------- grids (attention table) ---------- */
@@ -689,12 +815,26 @@ input[type='range']:active::-webkit-slider-thumb {
   place-items: center;
   border-radius: 6px;
   background-color: var(--card);
-  background-image: linear-gradient(rgb(var(--mark-rgb) / var(--a, 0)), rgb(var(--mark-rgb) / var(--a, 0)));
+  background-image:
+    linear-gradient(light-dark(color-mix(in srgb, var(--mark) calc(var(--a, 0) * 100%), transparent), transparent) 0 0),
+    linear-gradient(light-dark(transparent, var(--mark)) 0 0);
+  background-repeat: no-repeat;
+  background-position:
+    0 0,
+    0 100%;
+  background-size:
+    100% 100%,
+    100% calc(var(--a, 0) * 40%);
   color: var(--ink);
   border: 1px solid var(--line2);
   font-size: 11px;
   padding: 0;
   font-variant-numeric: tabular-nums;
+}
+.grid .gc.lit {
+  background-image: none;
+  background-color: var(--mark);
+  color: var(--on-mark);
 }
 .grid .gc.na {
   background: transparent;
@@ -706,22 +846,167 @@ input[type='range']:active::-webkit-slider-thumb {
   outline-offset: 1px;
 }
 
-@media (min-width: 560px) {
-  .fig {
-    margin-left: 0;
-    margin-right: 0;
-    padding: 20px;
-  }
-  .cols.c2 {
-    grid-template-columns: 1fr 1fr;
-  }
-  .cols.c21 {
-    grid-template-columns: 1.25fr 1fr;
+/* ---------- one guess: the story being written ---------- */
+.story {
+  font: 500 17px/1.7 var(--mono);
+  min-height: 3.4em;
+  word-break: break-word;
+}
+.story .nw-w,
+.nw-w {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-radius: 5px;
+  padding: 0.05em 0.25em;
+}
+.story .cur {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  background: var(--mark);
+  border-radius: 2px;
+  vertical-align: -0.18em;
+  animation: blink 1.1s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
   }
 }
-@media (min-width: 900px) {
-  .fig.wide {
-    margin-left: -60px;
-    margin-right: -60px;
+
+/* ---------- stat tiles ---------- */
+.stat {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.stat div {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.stat b {
+  display: block;
+  font: 500 20px/1 var(--display);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.stat span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--ink2);
+  margin-top: 3px;
+}
+
+/* ---------- steps and stops ---------- */
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.steps .pips {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+  justify-content: center;
+}
+.steps .pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  transition:
+    width 0.3s var(--ease),
+    background-color 0.3s;
+}
+.steps .pips i.on {
+  background: var(--deep);
+  width: 22px;
+}
+.flow {
+  display: grid;
+  gap: 0;
+}
+.flow .st {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  transition: background-color 0.2s;
+}
+.flow .st .n {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font: 600 13px/1 var(--mono);
+  background: var(--card);
+}
+.flow .st b {
+  display: block;
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.flow .st small {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink2);
+  margin-top: 2px;
+}
+.flow .st:hover:not(.on) {
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+}
+.flow .st.on {
+  background: var(--card);
+  box-shadow: var(--rest);
+}
+.flow .st.on .n {
+  background: var(--mark);
+  color: var(--on-mark);
+  border-color: transparent;
+}
+.flow .jn {
+  width: 1px;
+  height: 10px;
+  background: var(--line);
+  margin-left: 24px;
+}
+/* ---------- teaching motion: each follows something that just changed ---------- */
+.pulse {
+  animation: pulse 0.5s var(--ease);
+}
+@keyframes pulse {
+  35% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mark) 60%, transparent);
+  }
+}
+.fig-say.pulse {
+  animation: said 0.6s var(--ease);
+}
+@keyframes said {
+  from {
+    box-shadow: inset 0 0 0 2px var(--mark);
+  }
+}
+.fig.fresh :is(button.tok.swap > .w, .btn.go:not([disabled])) {
+  animation: hint 1.6s var(--ease) 0.6s 3;
+}
+@keyframes hint {
+  25% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: none;
   }
 }

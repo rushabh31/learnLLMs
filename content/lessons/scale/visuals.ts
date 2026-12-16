@@ -1,7 +1,7 @@
 /**
  * Visuals for the lesson "scale" (from our tiny model to the large ones): ladder, law.
  */
-import { UI, h } from '@/ui';
+import { UI, h, type Loop } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
 
 type RungId = 'ours' | 'gpt2' | 'gpt3' | 'llama';
@@ -52,7 +52,7 @@ const LADDER: Record<RungId, Rung> = {
     trainTokens: 1e10,
     context: 1024,
     note:
-      'It wrote fluent paragraphs, which amazed people at the time. ' +
+      'It wrote fluent paragraphs, which amazed people back then. ' +
       'Its training text was about 40 GB of web pages, roughly ten billion tokens.',
   },
   gpt3: {
@@ -80,7 +80,7 @@ const ROWS: LadderRow[] = [
 export default defineVisuals({
   /* Our model next to three published ones, on a scale where each step is ten times more. */
   ladder: (host) => {
-    const f = UI.fig(host, { do: 'Climb the ladder', tag: 'Published sizes', wide: true });
+    const f = UI.fig(host, { do: 'Climb the ladder', tag: 'Published sizes' });
     let cur: RungId = 'ours';
     const lad = h('div.ladder');
 
@@ -95,12 +95,24 @@ export default defineVisuals({
       ROWS.map((r, k) => h('div.lad-row', h('span.lt', r.label), bs[k].el)),
     );
 
+    let count: Loop | null = null;
+    /** the powers of ten on screen now */
+    let now = ROWS.map((r) => Math.log10(LADDER[cur][r.field]));
     const draw = (): void => {
       const d = LADDER[cur];
+      const from = now;
+      const to = ROWS.map((r) => Math.log10(d[r.field]));
       ROWS.forEach((r, k) => {
-        const v = d[r.field];
-        bs[k].i.style.width = ((Math.log10(v) / r.maxLog) * 100).toFixed(1) + '%';
-        bs[k].sp.textContent = v < 1e6 ? UI.num(v) : UI.big(v);
+        bs[k].i.style.width = ((to[k] / r.maxLog) * 100).toFixed(1) + '%';
+      });
+      // the numbers count up in powers of ten, like the bars
+      count?.stop();
+      count = UI.tween(host, 550, (t) => {
+        now = from.map((a, k) => a + (to[k] - a) * t);
+        ROWS.forEach((r, k) => {
+          const v = t === 1 ? d[r.field] : Math.round(10 ** now[k]);
+          bs[k].sp.textContent = v < 1e6 ? UI.num(v) : UI.big(v);
+        });
       });
       f.say(
         cur === 'ours'
@@ -129,7 +141,8 @@ export default defineVisuals({
       { wrap: true, label: 'Model' },
     );
 
-    UI.add(f.body, [pick, h('div.mt2', lad)]);
+    f.body.appendChild(pick);
+    f.side.appendChild(lad);
     draw();
   },
 
@@ -139,9 +152,11 @@ export default defineVisuals({
     // both dials are powers of ten
     let ln = 8;
     let ld = 9.5;
-    const bx = h('div.mt');
+    const bx = h('div');
     const bars = UI.bars(bx, { lw: '9.6em', max: 4 });
-    const big = h('div.big');
+    const big = h('b.law-n');
+    let count: Loop | null = null;
+    let loss: number | null = null;
 
     const draw = (): void => {
       const N = Math.pow(10, ln);
@@ -153,7 +168,12 @@ export default defineVisuals({
         { t: 'model too small', p: a, v: '+' + a.toFixed(2), cls: 'c-q' },
         { t: 'too little text', p: b, v: '+' + b.toFixed(2), cls: 'c-where' },
       ]);
-      big.textContent = (1.82 + a + b).toFixed(2);
+      const from = loss ?? 1.82 + a + b;
+      count?.stop();
+      count = UI.tween(host, 300, (t) => {
+        loss = from + (1.82 + a + b - from) * t;
+        big.textContent = loss.toFixed(2);
+      });
       const ratio = Dd / N;
       const verdict =
         a > 2 * b
@@ -163,11 +183,18 @@ export default defineVisuals({
             : '<b>Well balanced.</b> To improve from here, both dials have to grow.';
       f.say(
         verdict +
-          ' Right now there are about ' +
+          ' About ' +
           (ratio >= 1 ? UI.big(ratio) : ratio.toFixed(2)) +
-          ' tokens of text for every number in the model.',
+          ' tokens of text per number in the model.' +
+          (N > 16e9 ? ' Past 16 billion numbers, this is extrapolated.' : ''),
       );
     };
+    /** Point at the penalty a dial just changed: row 1 is the model, row 2 the text. */
+    const point = (...rows: number[]): void =>
+      rows.forEach((k) => {
+        const row = bx.querySelectorAll('.bar-row')[k];
+        if (row) UI.pulse(row);
+      });
 
     const sn = UI.slider({
       label: 'Numbers in the model',
@@ -194,7 +221,11 @@ export default defineVisuals({
       },
     });
 
+    sn.el.addEventListener('change', () => point(1));
+    sd.el.addEventListener('change', () => point(2));
+
     const preset = (a: number, b: number): void => {
+      point(...[ln !== a ? [1] : [], ld !== b ? [2] : []].flat());
       ln = a;
       ld = b;
       sn.set(a);
@@ -204,25 +235,16 @@ export default defineVisuals({
     const presetChip = (label: string, a: number, b: number): HTMLButtonElement =>
       h('button.chip', { type: 'button', onclick: () => preset(a, b) }, label);
 
-    UI.add(f.body, [
-      h('div.stack', sn.el, sd.el),
+    UI.add(f.body, [h('div.stack', sn.el, sd.el)]);
+    UI.add(f.side, [
       h(
-        'div.row.mt',
-        h('span.note', 'Try:'),
+        'div.row',
+        { role: 'group', 'aria-label': 'Try a real model' },
         presetChip('GPT-2 small', 8, 10),
         presetChip('GPT-3', 11.25, 11.5),
         presetChip('Llama 3.1', 11.5, 13.25),
       ),
-      h(
-        'div.cols.c21.mt',
-        h('div.pad', h('div.pad-h', 'What the loss is made of'), bx),
-        h(
-          'div.pad',
-          h('div.pad-h', 'Predicted loss'),
-          big,
-          h('p.note.mt', 'Lower is better. Measured on models up to 16 billion numbers, so the far right is an extrapolation.'),
-        ),
-      ),
+      h('div.pad.mt', h('div.pad-h.law-h', h('span', 'Predicted loss (lower is better)'), big), bx),
     ]);
     draw();
   },
