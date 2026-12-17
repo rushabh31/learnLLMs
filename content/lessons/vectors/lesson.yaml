@@ -15,7 +15,7 @@ body:
   - text: The interesting part is what training does to these rows. Words that are *used* alike drift toward each
       other.
   - visual: vec-compare
-  - text: Similar contexts can pull learned rows toward similar directions. The map projects 16 dimensions onto two. Tap a word to compare neighbours in all 16.
+  - text: Words used in similar places can end up with similar lists. The map squeezes 16 numbers into two, losing detail. Tap a word to compare neighbours in all 16.
   - visual: vec-map
   - heading: Where a word sits matters too
   - text: "“The cat sat on the mat” and “the mat sat on the cat” use exactly the same tokens. To keep them apart,
@@ -70,14 +70,14 @@ more:
       - text: "A famous finding from early word-vector research: take the vector for *king*, subtract *man*, add
           *woman*, and you land close to *queen*. Directions in this space carry meaning."
 check:
-  question: "Cat and kitten have different IDs. Why do their vectors point nearly the same way?"
+  question: "Cat and kitten have different IDs. Why are their lists of numbers so alike?"
   options:
     - "The IDs are close together"
     - "The spellings are similar"
     - "Training saw them in similar contexts"
   answer: 3
-  why: "An ID selects a row. Training learned similar directions for words that appeared in similar places."
+  why: "The ID only picks out a row. Training gave similar lists to words that appear in similar places."
   hints:
-    - "An ID selects a row. The numbers inside it are learned separately."
+    - "The ID only picks out a row. The numbers in the row are learned."
     - "Compare the visible letters in cat and kitten."
     - ""

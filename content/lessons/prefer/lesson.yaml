@@ -21,7 +21,7 @@ body:
   - text: Once a scorer exists, the model can be trained to write answers that score well. But a scorer learned
       from a few thousand votes is never perfect, and a model pushed too hard will find its blind spots.
   - visual: leash
-takeaway: A scorer can learn from people’s comparisons and guide training. A leash discourages drift from the original policy.
+takeaway: A scorer can learn from people’s comparisons and guide training. A leash discourages the model from wandering far from where it started.
 recap:
   text: People compare answers, a scorer learns their taste, and the model follows on a leash.
 more:
@@ -85,7 +85,7 @@ check:
     - "The scorer can learn to reward flattery"
     - "Longer answers always score higher"
   answer: 2
-  why: "The scorer learns from preferences. A constraint can discourage drift while leaving the scorer’s blind spots in place."
+  why: "The scorer learns whatever the votes reward. A leash can keep the model close to where it started, but the blind spots stay."
   hints:
     - "Think about what the votes reward."
     - ""

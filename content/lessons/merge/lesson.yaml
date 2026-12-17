@@ -19,7 +19,7 @@ body:
       wide: true
   - text: The cat’s new habit only shows when its change list is applied at close to full strength. The average applies
       each list at half. Adding both applies each in full.
-  - text: The shared start aligns the numbers in both lists. This experiment preserves both new habits when it adds both changes in full.
+  - text: Both started from the same model, so their lists line up number for number. Here, adding both in full keeps both new habits.
   - heading: When the lists disagree
   - text: For many numbers one list says up and the other says down. That is a clash, or **sign
       conflict**, and added together those changes partly cancel. Two published ideas thin the lists out first, and
@@ -28,7 +28,7 @@ body:
   - text: On our model, neither beats plain adding. Its change lists are spread over much of a very small model, so
       there is little to throw away. A model with billions of numbers has far more to spare. That is the likely
       reason the two ideas help there, though we have not tested a large one.
-takeaway: Specialists from one base have aligned change lists. The merge strength and conflicts determine which skills survive.
+takeaway: Specialists from the same start can be blended, as their changes line up. How strongly you blend, and where they clash, decides which skills survive.
 recap:
   text: Specialists from one base can be added, change list by change list.
 more:
@@ -101,11 +101,11 @@ check:
   question: "Why does averaging two specialists differ from adding both change lists in full?"
   options:
     - "Averaging applies each change at half strength"
-    - "Averaging discards weights with opposite signs"
+    - "Averaging throws away the changes that clash"
     - "Averaging trains the base again"
   answer: 1
-  why: "An average uses base + ½ × ΔA + ½ × ΔB. Adding both uses both changes at full strength."
+  why: "An average is the starting model plus half of each change list. Adding both puts in each list in full."
   hints:
     - ""
-    - "Opposing changes can cancel under either setting. Check the strength slider."
-    - "Both specialists are already trained before the slider activates."
+    - "Changes that clash can cancel either way. Check the strength slider."
+    - "Both specialists are already trained before you touch the slider."

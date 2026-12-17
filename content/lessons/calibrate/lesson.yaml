@@ -6,7 +6,7 @@ title: Careful rounding
 subtitle: Rounding with the model watching
 heading: Round the same numbers, lose far less
 lead: Can the same three marks bring “mat” back? In [Shrinking](#shrink) every table’s ruler
-  ran out to its largest number, and its predictions became diffuse. Here we choose ruler lengths using example sentences.
+  ran out to its largest number, and its guesses became vague, with no clear favourite. Here we choose ruler lengths using example sentences.
 focus: round with care
 needs: [shrink]
 body:
@@ -16,14 +16,14 @@ body:
   - text: What changed is where each ruler ends. A shorter ruler chops off the few largest numbers and spends its marks
       on the many smaller ones.
   - text: For each table we tried 15 lengths, and kept the one with the smallest miss on 32 sentences from the library.
-      **Calibration** means choosing settings using examples. The original weights were frozen.
+      Choosing settings with the help of examples is called **calibration**. Nothing was trained.
   - heading: One stray number can ruin a ruler
   - text: "Why does a full ruler waste its marks? Because it must reach the largest number. Here are eight numbers. Each
       is multiplied by an input, and the eight results are added up to make an answer. Seven inputs are 1. The last
       number’s input is only 0.1."
   - text: Push that last number away from the rest. Then try the other way out, and share its size with its input.
   - visual: cal-outlier
-takeaway: Calibration can preserve much more of the model at the same bit width.
+takeaway: Choosing the rounding with care can keep much more of the model, at the same number of bits.
 recap:
   text: Let the model’s answers decide where each ruler ends.
 more:
@@ -92,10 +92,10 @@ check:
   options:
     - "The words in the dictionary"
     - "The lengths of the rulers"
-    - "The model’s original weights through retraining"
+    - "The model’s own numbers, by training it again"
   answer: 2
   why: "Examples select how far the marks reach. Both settings still have three marks."
   hints:
     - "Both copies predict from the same dictionary. Look at the ruler."
     - ""
-    - "The examples score candidate settings. No weight updates run."
+    - "The examples only test each ruler length. Nothing is trained."

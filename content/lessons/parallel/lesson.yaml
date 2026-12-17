@@ -12,7 +12,7 @@ focus: spread the work
 needs: [learn, inside]
 body:
   - text: Start with the sentences. Give “the cat sat on the mat” to one machine and “the dog sat on the rug” to
-      another. Each finds the slopes for its own share, and the machine averages are combined by token count. Will four machines with 6 sentences
+      another. Each averages the slopes for its share. Then we combine those, counting each machine by its tokens. Will four machines with 6 sentences
       each give the same nudge as one machine with all 24? Decide, then compare the largest difference.
   - visual: par-data
   - heading: When the model itself is too big
@@ -27,7 +27,7 @@ body:
       model. All three can be shared out between machines, and that is how a model too big for one machine can still be
       trained or fine-tuned.
   - visual: par-memory
-takeaway: Combine token-weighted slopes before one update to match the unsplit calculation up to numerical precision.
+takeaway: Average the machines’ slopes, counting each by how much text it read. The nudge matches one machine’s, apart from tiny rounding.
 recap:
   text: Split the batch, the layers or the memory, and add the results back.
 more:
@@ -99,14 +99,14 @@ more:
           work the rest out again, in 2016. On an image network with 1,000 layers they cut memory from 48 GB to 7 GB. Their
           main method costs about one extra forward run for each batch."
 check:
-  question: "Three machines process different numbers of tokens. How should their mean slopes be combined before one update?"
+  question: "Three machines read different amounts of text. How should their average slopes be combined before one nudge?"
   options:
-    - "Give all three means equal weight"
-    - "Weight each mean by its share of the tokens"
-    - "Add the lengths of the three slope vectors"
+    - "Give all three averages an equal say"
+    - "Count each average by how much text that machine read"
+    - "Add up the sizes of the three slopes"
   answer: 2
-  why: "Each token gets equal weight in the full batch, so each machine contributes in proportion to its token count."
+  why: "In one big batch every token counts the same. So a machine that read twice as much counts twice as much."
   hints:
-    - "An equal vote per machine gives tokens in smaller groups more weight."
+    - "With an equal say, each token from a small share counts for too much."
     - ""
-    - "Slope vectors carry directions too. Lengths alone cannot reconstruct a direction."
+    - "A slope says which way as well as how far. Its size alone loses the way."

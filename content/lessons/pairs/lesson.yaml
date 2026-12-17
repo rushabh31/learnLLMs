@@ -7,7 +7,7 @@ subtitle: This one, not that one
 heading: Better and worse, with no score in between
 lead: The cat sat on the mat, or the cat sat on the sofa. Say you like the sofa better. In [Preferences](#prefer), using
   that took two steps. Votes trained a scorer, and the scorer trained the model. A newer method drops the middle step.
-  It uses your pair to increase the chosen ending’s gain relative to the rejected ending’s gain.
+  It uses your pair to make the sofa gain more than the mat, each measured against where it started.
 focus: learn from pairs
 needs: [prefer]
 body:
@@ -19,7 +19,7 @@ body:
       and keeping the one a judge rates best is called **rejection sampling**. Keep the worst one too, and you have a
       pair.
   - heading: Train on the pair
-  - text: Compare how much each ending gains against the starting model. The pair asks for a larger gain on the chosen ending. That starting model is the leash. An ending earns nothing for having been likely
+  - text: Compare each ending with how likely it was at the start. Your pair asks for the chosen one to gain more. The model as it started is the leash. An ending earns nothing for having been likely
       already. Before you press, guess. Your pair never mentions a dog. Will the dog’s sentence change?
   - visual: { name: pair-dpo, wide: true }
 takeaway: Pairs of chosen and rejected answers can train a model directly, with no scorer. The model it started as holds
@@ -89,11 +89,11 @@ check:
   question: "What does a single chosen and rejected pair ask of the model?"
   options:
     - "Copy the chosen answer word for word"
-    - "Give the chosen answer a larger gain than the rejected one, relative to the frozen reference"
+    - "Make the chosen answer gain more than the rejected one, measured against the starting model"
     - "Give the two answers independent ratings out of ten"
   answer: 2
-  why: "The objective compares log gains against the frozen starting model."
+  why: "Training compares how much each answer has gained on the unchanged starting model."
   hints:
-    - "Compare the two gains. The objective works with relative preference."
+    - "A pair only says which of the two is better."
     - ""
-    - "A pair supplies an ordering without any numerical rating."
+    - "A pair says which is better. It gives no marks out of ten."

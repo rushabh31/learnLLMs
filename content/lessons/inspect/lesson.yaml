@@ -12,7 +12,7 @@ focus: look inside
 needs: [inside, vectors]
 body:
   - text: "Think of a mixing desk. Halfway through [the whole trip](#inside), the model’s thinking step has 32
-      switches, each turned up or left off. Here they are at the blank of our sentence. Find a switch that responds most to cat among these four sentences. The previous height mark shows what moved."
+      switches, each turned up or left off. Here they are at the blank of our sentence. Does one respond most to cat? Try four sentences and see if you can find it."
   - visual: ins-switch
   - heading: An idea is a direction
   - text: "A switch is one number. An idea can also be spread over many numbers at once, as an arrow in the model’s
@@ -23,11 +23,11 @@ body:
       name: ins-direction
       wide: true
   - heading: No training happened
-  - text: "The weights stay fixed. Erase sets the activation’s reach to the midpoint of the cat and dog means. Add moves it along that direction."
+  - text: "Its own numbers stay the same. Erase moves the list at the blank to halfway along the arrow, so it leans neither cat nor dog. Add pushes it towards cat."
   - text: "Ours is about cats and dogs. In a large model a direction can stand for something larger, even a habit, such
       as refusing a request. Find that direction and the same kind of edit can switch the habit off, or on."
   - heading: Too many ideas for the switches
-  - text: "A switch can respond to several features. Several switches can also share a feature. That makes individual activations hard to interpret. One fix is to train a second,
+  - text: "One switch can respond to several ideas, and several switches can share one idea. That makes a single switch hard to read. One fix is to train a second,
       much wider layer that re-describes the same vector, with only a few of its switches allowed on at once."
   - visual: ins-wide
 takeaway: Ideas live inside a model as switches and directions. They can be found, read, erased and added, without
@@ -91,14 +91,14 @@ more:
           how-to article and not from the paper. It shows why this work cuts both ways. The same kind of edit that
           lets researchers understand and correct a model can take out a safeguard its makers put in."
 check:
-  question: "The dog sentence and the weights stay fixed. What did Add change halfway through the run?"
+  question: "The dog sentence and the model’s numbers stay the same. What did Add change halfway through the run?"
   options:
     - "The spelling of the input word"
-    - "The activation vector at the blank"
+    - "The model’s inner list of numbers at the blank"
     - "The weights of the output table"
   answer: 2
-  why: "Adding the direction shifts the activation before the rest of the computation."
+  why: "Adding the arrow shifts that list, and the rest of the model works from the shifted list."
   hints:
     - "Read the noun above the ruler. The sentence still says dog."
     - ""
-    - "The output table reads the edited activation with its original weights."
+    - "The output table reads the edited list with its own numbers unchanged."

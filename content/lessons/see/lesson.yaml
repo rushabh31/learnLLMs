@@ -4,12 +4,10 @@
 title: Images
 subtitle: Pictures become tokens too
 heading: Giving it eyes
-lead: "A patch-based vision model can turn pixels into a sequence of vectors. The sequence lets a transformer
-  use information from a picture alongside text."
+lead: "A model built for words can learn to read pictures. One way is to cut the picture into small squares and turn each square into a token beside the text."
 focus: add eyes
 body:
-  - text: In this architecture, a picture is cut into small squares called **patches**. A projection turns
-      each patch’s pixel values into a vector.
+  - text: In this design, a picture is cut into small squares called **patches**. One learned table turns each patch’s colours into a list of numbers.
   - visual: patches
   - heading: Putting pictures and words on one map
   - text: "For this to be useful, the vector for a photo of a cat should land near the vector for the word “cat”.
@@ -21,7 +19,7 @@ body:
       vector came from, so a word can look back at a patch. This lesson is about reading pictures. Making them
       works differently, and has its own lesson: [Making pictures](#draw)."
   - visual: mm
-takeaway: In patch-based models, projected picture patches can join text in an attention sequence.
+takeaway: In this design, a picture’s patches can join the words in one line, where attention reads them together.
 recap:
   text: Pictures are cut into patches that become vectors, just like words.
 more:
@@ -72,14 +70,14 @@ more:
           language model stayed frozen. Then the table and the language model were trained together on 158,000
           examples of questions and answers about pictures. The encoder stayed frozen throughout.
 check:
-  question: "How can a patch-based transformer take in a picture?"
+  question: "How can a Transformer that reads patches take in a picture?"
   options:
-    - "Project the pixel values in each patch into a vector"
+    - "Turn the colours in each patch into a list of numbers"
     - "Always write a description of the whole picture first"
-    - "Send the picture to a system that never shares information with the language model"
+    - "Send the picture to a system that never talks to the language model"
   answer: 1
-  why: "A learned projection maps each patch’s pixel values to a vector. Attention can then connect picture vectors with words."
+  why: "A learned table turns each patch’s colours into a list of numbers. Attention can then connect those lists with the words."
   hints:
     - ""
     - "Try following one patch from pixels to the input line."
-    - "Think about how words can attend to picture vectors."
+    - "Think about how words can look back at patches."

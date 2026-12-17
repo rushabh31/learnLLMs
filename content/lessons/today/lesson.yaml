@@ -4,8 +4,7 @@
 title: Today’s models
 subtitle: The full recipe, start to finish
 heading: One recipe behind today’s assistants
-lead: Follow one route from a library of text to an assistant that can use tools. You have seen parts of
-  this route with the course model and in illustrations.
+lead: Follow one road from a library of text to an assistant that can use tools. You have met parts of it already, in our model or in a drawing.
 focus: the full recipe
 body:
   - visual: recipe
@@ -13,8 +12,7 @@ body:
   - text: Llama 3.1 405B is a large model from 2024 whose details are published, which makes it a good yardstick.
   - visual: { name: versus, wide: true }
   - heading: Why long conversations cost more
-  - text: With full causal attention, each token can attend to itself and earlier tokens. At eight tokens,
-      one head has 8 × 9 ÷ 2 = 36 allowed pairs. At sixteen, it has 16 × 17 ÷ 2 = 136.
+  - text: With full attention, each token can look at itself and every token before it, never ahead. At eight tokens, one head makes 8 × 9 ÷ 2 = 36 looks. At sixteen, 16 × 17 ÷ 2 = 136.
   - visual: window
   - heading: "Reaching outside: tools"
   - text: A model cannot calculate reliably, look at today’s news or open a file by itself. But it can write a
@@ -42,6 +40,6 @@ check:
   answer: 3
   why: "Fluency comes from predicting likely tokens. A sequence can sound plausible even when the claim it makes is false."
   hints:
-    - "What is the model optimising when it predicts the next token?"
+    - "What is the model trying to do when it guesses the next token?"
     - "The model can spell out a false claim with ordinary tokens."
     - ""

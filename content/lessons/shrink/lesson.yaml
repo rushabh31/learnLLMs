@@ -11,7 +11,7 @@ focus: use fewer bits
 needs: [inside, finetune]
 body:
   - text: "A computer stores a number in **bits**, little on-off switches. The bits decide how fine a ruler you have.
-      Our symmetric scheme uses 255 marks at 8 bits and 15 at 4 bits. At 2 bits it uses zero and a mark each side, leaving one code spare. Before you touch anything, guess. How few bits can the model live with and still say that the
+      Our rulers have zero in the middle: 255 marks at 8 bits, 15 at 4. At 2 bits, just zero and a mark each side, with one code spare. Before you touch anything, guess. How few bits can the model live with and still say that the
       cat sat on the mat?"
   - visual: shrink-bits
   - heading: How a number is rounded
@@ -29,7 +29,7 @@ body:
       frozen. Only the plug-in’s numbers train, and those are not rounded.
   - visual: shrink-plug
 takeaway: Rounding every number to a few marks shrinks a model many times over. At 4 bits ours barely notices, at 3 it
-  still says mat, and at 2 bits its predictions spread out under this rounding scheme.
+  still says mat, and at 2, with this way of rounding, its guesses become vague.
 recap:
   text: "Fewer bits per number: a far smaller file, a slightly different model."
 more:
@@ -91,14 +91,14 @@ more:
           laptop’s ordinary processor if need be. [Its own notes](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md) warn that
           rounding may cost some accuracy."
 check:
-  question: "Packing weights at 4 bits instead of 32 bits changes which quantity by a factor of eight?"
+  question: "Storing each number in 4 bits and not 32 makes what eight times smaller?"
   options:
-    - "Dictionary size"
-    - "Raw bits per weight"
-    - "Maximum input length"
+    - "The dictionary"
+    - "The space each number takes"
+    - "The longest text it can read"
   answer: 2
-  why: "The raw weight payload uses one eighth as many bits. File settings and dictionary bytes still count toward the total."
+  why: "Each number takes an eighth of the space. The settings and the dictionary still add to the size of the file."
   hints:
     - "The same words remain in the dictionary."
     - ""
-    - "The settings still give the same maximum input length."
+    - "The settings still let it read a text just as long."
