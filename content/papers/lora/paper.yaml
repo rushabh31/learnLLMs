@@ -1,7 +1,7 @@
 title: "LoRA: Low-Rank Adaptation of Large Language Models"
 topic: LoRA
 watch: { label: Watch the plug-in go in, visual: lora-path }
-subtitle: A new skill for a large model, in a small plug-in
+subtitle: A new skill in a small plug-in
 heading: How do you teach a huge model a new job?
 lead: That used to mean saving a whole new copy of the model. LoRA trains a small plug-in instead, and one saved file shrank from 350GB to 35MB. [[file]]
 paper:
