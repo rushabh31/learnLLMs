@@ -69,7 +69,7 @@ The feel is a quiet table in morning light: one sentence, one small machine, not
 ></a>
 ```
 
-- "decode" is Newsreader, weight 600, 19px, letter-spacing −0.01em, in `--ink`.
+- "decode" is Newsreader, weight 600, 19px (15–18px below 350px to keep every control visible), letter-spacing −0.01em, in `--ink`.
 - "LLMs" is the same face in italic, weight 400, in `--ink2`.
 - The yellow block after it is the blank from the running sentence, waiting for its word: 0.95em wide, 0.62em high, radius 3px, `--mark`. It is the only decoration the mark has, and it is yellow because the blank is the thing being looked at.
 - Do not redraw the mark, recolour it, put it in capitals, add an icon, or animate the block. There is no other lockup. The tab icon is `public/favicon.svg`.

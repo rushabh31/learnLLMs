@@ -495,17 +495,28 @@ test.describe('the top bar and the papers', () => {
     expect(new URL(page.url()).hash).toBe(to);
   });
 
-  test('the bar fits a 360px phone', async ({ page }) => {
+  test('the bar fits a 360px phone and other narrow widths', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await open(page, L);
-    const over = await page.locator('.bar').evaluate((bar) => ({
-      scroll: bar.scrollWidth - bar.clientWidth,
-      menu:
-        document.querySelector('#menu-btn')!.getBoundingClientRect().right -
-        (bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight)),
-    }));
-    expect(over.scroll).toBeLessThanOrEqual(0);
-    expect(over.menu).toBeLessThanOrEqual(0.5);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [360, 320, 350, 380, 390, 410, 520]) {
+      await page.setViewportSize({ width, height: 640 });
+      const over = await page.locator('.bar').evaluate((bar) => ({
+        scroll: bar.scrollWidth - bar.clientWidth,
+        menu:
+          document.querySelector('#menu-btn')!.getBoundingClientRect().right -
+          (bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight)),
+      }));
+      expect(over.scroll, `${width}px`).toBeLessThanOrEqual(0);
+      expect(over.menu, `${width}px`).toBeLessThanOrEqual(0.5);
+    }
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await tab(page, 'Course').click({ trial: true });
+    await tab(page, 'Papers').click({ trial: true });
+    await page.locator('#theme-btn').click({ trial: true });
+    await page.getByRole('button', { name: 'Contents' }).click();
+    await expect(page.getByRole('dialog', { name: 'Contents' })).toBeVisible();
   });
 });
 

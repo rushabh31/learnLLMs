@@ -201,7 +201,7 @@ html:not(.js) .bar {
     margin-left: auto;
   }
 }
-@media (max-width: 499px) {
+@media (max-width: 519px) {
   .bar {
     gap: 6px;
   }
@@ -220,12 +220,28 @@ html:not(.js) .bar {
     display: none;
   }
 }
-@media (max-width: 379px) {
+@media (max-width: 409px) {
   .bar {
+    padding-inline: max(9px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-right));
     gap: 4px;
   }
   .tabs a {
     padding: 0 6px;
+  }
+}
+@media (max-width: 379px) {
+  .bar {
+    gap: 3px;
+  }
+  .tabs a {
+    padding-inline: 3px;
+    font-size: 13px;
+  }
+}
+/* Leave both icon buttons at their full size, including while the web fonts load. */
+@media (max-width: 349px) {
+  .brand {
+    font-size: clamp(15px, 10vw - 17px, 19px);
   }
 }
 /* The lesson count and its ticks belong to Course. */
@@ -1817,7 +1833,7 @@ html:not(.js) .pg-depth {
 .preview-bars > span {
   display: grid;
   width: 100%;
-  grid-template-columns: 3ch 1fr;
+  grid-template-columns: 4ch 1fr;
   align-items: center;
   gap: 3px;
 }
@@ -1972,9 +1988,6 @@ html:not(.js) .pg-depth {
   margin-inline: auto;
 }
 
-.preview-bars > span {
-  grid-template-columns: 4ch 1fr;
-}
 @container stage (max-width: 380px) {
   .cta-row {
     gap: 5px 9px;
@@ -2018,17 +2031,6 @@ html:not(.js) .pg-depth {
   }
   .cta-row {
     gap: 5px 4px;
-  }
-}
-
-@media (max-width: 359px) {
-  .bar {
-    padding-inline: max(9px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-right));
-    gap: 3px;
-  }
-  .bar .tabs a {
-    padding-inline: 3px;
-    font-size: 13px;
   }
 }
 
