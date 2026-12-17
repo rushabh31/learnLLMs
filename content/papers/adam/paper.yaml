@@ -27,7 +27,7 @@ sources:
     summary: The gradient average in the numerator can shrink under changing gradient signs while the average of squared gradients stays large, reducing the size of updates.
   rescale:
     where: Section 2.1
-    summary: The size of Adam's step does not change when all the gradients are multiplied by the same factor. The gradient average and the square root of the squared average both grow by that factor, which cancels out.
+    summary: The size of Adam's step does not change when all the gradients are multiplied by the same number. The gradient average and the square root of the squared average both grow by that much, so the two changes cancel out.
   tuning:
     where: Abstract
     quote: The hyper-parameters have intuitive interpretations and typically require little tuning.
@@ -76,7 +76,7 @@ more:
     hint: why an average that starts at nothing reads too low
     body:
       - heading: Why does Adam correct its averages?
-      - text: A running average has to start somewhere, and Adam starts both of its averages at nothing. Each new slope moves the average only a tenth of the way. Suppose every slope so far has said exactly the same thing. Would the average say it too? [[bias]]
+      - text: A running average has to start somewhere, and Adam starts both of its averages at nothing. Each new slope moves the average only a tenth of the way. Suppose every slope so far has said exactly the same thing. Would the average say it too? [[defaults]] [[bias]]
       - visual: adam-empty
       - text: It would say much less, and Adam’s first steps would be worked out from the wrong numbers. So Adam keeps count of how much of each average has been filled and divides by that share. After many slopes the share is nearly the whole, and the correction fades away. [[bias]]
   - title: The maths, in full

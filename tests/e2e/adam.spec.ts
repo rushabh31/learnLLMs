@@ -50,6 +50,8 @@ test('the race draws both runs and words the result for each step size', async (
   await expect(host.locator('.adam-run')).toHaveCount(2);
   await expect(host.locator('.adam-name')).toHaveCount(2);
   await expect(say).toContainText(/plain steps are at \d+\.\d\d and Adam is at \d+\.\d\d/);
+  // the longest caption is the trained one, which the shared fit test never reaches
+  expect(await host.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(3);
   const sensible = await say.innerText();
   // the run at 0.2 is unstable, so only that it gets its own verdict is checked here
   await host.getByRole('button', { name: '0.2', exact: true }).click();

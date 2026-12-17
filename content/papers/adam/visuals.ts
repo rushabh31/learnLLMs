@@ -391,7 +391,7 @@ function agree(host: HTMLElement): void {
       beat('Each number on its own', 'Every number in the model gets its own step, set from its own recent slopes.', cases.slice(0, 2)),
     ],
     draw(stage, i, from) {
-      const svg = s('svg', { viewBox: '0 0 330 258', class: 'adam-draw' });
+      const svg = s('svg', { viewBox: '0 0 330 252', class: 'adam-draw' });
       const add = (...kids: SVGElement[]): void => svg.append(...kids);
       let frame: (t: number) => void;
       if (i < 3) {
@@ -442,8 +442,8 @@ function agree(host: HTMLElement): void {
             ...slopes.map((v, n) => blockArrow('adam-slope', x - 18 * v, 36 * v, 49 + 27 * n, 6, 11.5)),
             note(x, 171, 'Step', 'mid'),
             blockArrow('adam-full', from, Math.sign(share) * 132, 199, 18, 24),
-            note(x, 235, words[0], 'mid strong'),
-            note(x, 253, words[1] ? `of ${words[1]}` : '', 'mid strong'),
+            note(x, 230, words[0], 'mid strong'),
+            note(x, 247, words[1] ? `of ${words[1]}` : '', 'mid strong'),
           );
           const el = s('path', { class: 'adam-move' });
           add(el);
@@ -509,7 +509,10 @@ function raceDemo(host: HTMLElement): void {
       lines.forEach(({ rule, name, at }, k) => {
         const y = c.sy(at[1]);
         const below = k === low && y + 24 < c.H - c.pb;
-        c.text(at[0], at[1], name, `adam-name ${rule}`, at[0] < 90 ? 'start' : 'end').setAttribute('y', String(y + (below ? 19 : -9)));
+        c.text(at[0], at[1], name, `adam-name ${rule}`, at[0] < 90 ? 'start' : 'end').setAttribute(
+          'y',
+          String(Math.max(15, y + (below ? 19 : -9))),
+        );
       });
     } else c.dot(0, plain[0], 5);
     set(box, h('p.adam-axis-name', 'How wrong (lower is better)'), c.el);
