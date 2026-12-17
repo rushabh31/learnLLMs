@@ -88,9 +88,9 @@ test('keeps the selected key through the four attention calculations', async ({ 
 
 test('counts the full grid then checks the causal triangle', async ({ page }) => {
   const grid = await figure(page, 'pairs');
-  await expect(grid.getByText('16 allowed pairs')).toBeVisible();
+  await expect(grid.getByText('16 pairs', { exact: true })).toBeVisible();
   await grid.getByRole('button', { name: '8 words' }).click();
-  await expect(grid.getByText('64 allowed pairs')).toBeVisible();
-  await grid.getByRole('button', { name: 'Causal mask' }).click();
-  await expect(grid.getByText('36 allowed pairs')).toBeVisible();
+  await expect(grid.getByText('64 pairs', { exact: true })).toBeVisible();
+  await grid.getByRole('button', { name: 'Look back only' }).click();
+  await expect(grid.getByText('36 pairs', { exact: true })).toBeVisible();
 });

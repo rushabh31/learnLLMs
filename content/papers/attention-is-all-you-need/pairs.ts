@@ -24,13 +24,15 @@ export const pairs: Visual = (host) => {
       }),
     );
     grid.setAttribute('aria-label', `${words} query rows and ${words} key columns. Row ${row + 1} sees ${causal ? row + 1 : words} keys.`);
-    total.textContent = `${count} allowed pairs`;
+    total.textContent = `${count} pairs`;
     rows.textContent = `Query ${row + 1} sees ${causal ? row + 1 : words} keys.`;
     working.textContent = causal
       ? `${Array.from({ length: words }, (_, i) => i + 1).join(' + ')} = ${count}`
       : `${words} rows × ${words} keys = ${count}`;
     f.say({
-      idea: causal ? 'Later words are blocked. The writer can look back and at itself.' : 'Every word checks every word.',
+      idea: causal
+        ? 'A word that is being written cannot look ahead, so about half the pairs go.'
+        : `Each row is one word looking, and each square is a word it checks. ${words} words make ${count} pairs.`,
       closer: 'One lit row shows the checks for one word.',
       full: causal ? 'Add up the growing row lengths.' : 'Two times the words, four times the pairs.',
     });
@@ -66,7 +68,7 @@ export const pairs: Visual = (host) => {
     UI.seg(
       [
         ['full', 'Full attention'],
-        ['causal', 'Causal mask'],
+        ['causal', 'Look back only'],
       ],
       'full',
       (next) => {
@@ -77,7 +79,8 @@ export const pairs: Visual = (host) => {
     ),
     slider.el,
   );
+  slider.el.classList.add('depth-closer');
   slider.el.querySelector('input')!.max = '4';
-  f.side.append(h('div.note', 'Query rows ↓ · Key columns →'), grid, total, rows, working);
+  f.side.append(h('div.note.depth-closer', 'Query rows ↓ · Key columns →'), grid, total, rows, working);
   draw();
 };

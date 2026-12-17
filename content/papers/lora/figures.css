@@ -150,6 +150,7 @@
   margin-top: 2px;
 }
 .lora-block h4 {
+  margin: 0;
   font: 700 15px/1.25 var(--body);
 }
 .lora-bar {

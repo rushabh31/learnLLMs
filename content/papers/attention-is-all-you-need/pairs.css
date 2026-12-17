@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: repeat(var(--pairs), 1fr);
   gap: 2px;
-  width: min(100%, 112px);
+  width: min(100%, 160px);
   margin-block: 4px;
 }
 [data-fig='aiayn-pairs'] .pairs-grid i {
