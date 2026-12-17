@@ -32,7 +32,7 @@ const captions = (ch: Chart, x: string, y: string): void => {
 export default defineVisuals({
   /* Every position of a sentence is a free exercise: hide the rest, predict the next word. */
   pairs: (host) => {
-    const f = UI.fig(host, { do: 'Hide the next token and use it as the target', tag: 'real' });
+    const f = UI.fig(host, { do: 'Hide the next token and use it as the answer', tag: 'real' });
     const lib = LM.library();
     let si = lib.indexOf('the cat sat on the mat .');
     let k = 0;
@@ -68,7 +68,7 @@ export default defineVisuals({
         h('div', h('b', UI.num(exercises)), h('span', 'exercises in total')),
       );
       f.say({
-        idea: `The next token, ${q(w[k])}, is the withheld answer.`,
+        idea: `The next token, ${q(w[k])}, is the hidden answer.`,
         closer: `Exercise ${k + 1} of ${w.length}. The model sees ${k} earlier text tokens.`,
         full: `The shipped model gives ${q(w[k])} ≈ ${(100 * model().next(w.slice(0, k))[LM.id[w[k]]]).toFixed(2)}% after this prefix.`,
       });

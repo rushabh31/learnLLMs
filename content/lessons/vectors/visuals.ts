@@ -266,7 +266,7 @@ export default defineVisuals({
             n.map((x) => `${x.w} ${x.c.toFixed(2)}`).join(' · '),
           ]);
           f.say({
-            idea: `${n[0].w} is closest to ${w} in 16 dimensions.`,
+            idea: `${n[0].w} is closest to ${w}, comparing all 16 numbers.`,
             closer: n.map((x) => `${x.w} ≈ ${x.c.toFixed(3)}`).join(' · '),
             full: `For ${n[0].w}, dot product ${LM.dot(M.emb(LM.id[w]), M.emb(LM.id[n[0].w])).toFixed(3)} ÷ product of lengths ≈ ${n[0].c.toFixed(3)}. The 2D map is a projection.`,
           });
@@ -287,7 +287,7 @@ export default defineVisuals({
     };
     const explain = (): void => {
       measureDepth(f.body, [
-        'Projected word map',
+        'Flat map of the words',
         `${ws.filter((w) => LM.kind(w) === kind).length} labelled words`,
         '2D projection of 16D rows',
       ]);

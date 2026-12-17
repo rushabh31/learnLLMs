@@ -606,7 +606,6 @@ html:not(.js) :is(.pager, .depth-pop, .maths-launch) {
       [data-fig='merge-clash'],
       [data-fig='ins-wide'],
       [data-fig='search-best'],
-      [data-fig='adam-results'],
       [data-fig='aiayn-relay'],
       [data-fig='aiayn-direct'],
       [data-fig='aiayn-order'],
@@ -625,7 +624,6 @@ html:not(.js) :is(.pager, .depth-pop, .maths-launch) {
       [data-fig='vit-transfer'],
       [data-fig='vit-projection'],
       [data-fig='vit-shape'],
-      [data-fig='word2vec-average'],
       [data-fig='word2vec-evidence']
     ) {
     --faces: 1;

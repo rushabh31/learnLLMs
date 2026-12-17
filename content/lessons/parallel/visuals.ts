@@ -54,10 +54,10 @@ export default defineVisuals({
           ),
         ),
       );
-      update.textContent = `↓ Same update to numerical precision`;
+      update.textContent = '↓ The same nudge, apart from tiny rounding';
       UI.trace(update);
       f.say({
-        idea: `${batch().length} sentences are split into ${k} groups, then reunited as one update.`,
+        idea: `${batch().length} sentences are split into ${k} groups, then joined again for one nudge.`,
         closer: `Largest difference from the unsplit calculation: ${r.diff.toExponential(2)}.`,
         full: `Token weights: [${per.join(', ')}] ÷ ${total}. Max difference: ${r.diff.toExponential(2)} across ${UI.num(M.n)} slopes.`,
       });

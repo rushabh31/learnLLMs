@@ -12,7 +12,7 @@ body:
   - text: Llama 3.1 405B is a large model from 2024 whose details are published, which makes it a good yardstick.
   - visual: { name: versus, wide: true }
   - heading: Why long conversations cost more
-  - text: With full attention, each token can look at itself and every token before it, never ahead. At eight tokens, one head makes 8 × 9 ÷ 2 = 36 looks. At sixteen, 16 × 17 ÷ 2 = 136.
+  - text: In a model that writes, each token can look at itself and every token before it, never ahead. At eight tokens, one head makes 8 × 9 ÷ 2 = 36 looks. At sixteen, 16 × 17 ÷ 2 = 136.
   - visual: window
   - heading: "Reaching outside: tools"
   - text: A model cannot calculate reliably, look at today’s news or open a file by itself. But it can write a

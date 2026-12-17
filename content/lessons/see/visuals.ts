@@ -185,7 +185,7 @@ export default defineVisuals({
         ),
         h(
           'div.patch-projection',
-          h('span', '↓ Project'),
+          h('span', '↓ Into a list'),
           UI.vec(patchVec(r0, c0, n), 'x', { cw: 12 }),
           h('span.depth-full.patch-component', 'v₁ = ' + patchVec(r0, c0, n)[0].toFixed(2)),
         ),
