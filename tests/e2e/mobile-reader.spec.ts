@@ -72,7 +72,7 @@ for (const { width, height, insets } of [
       await reach(demo.locator('.concept-equation'));
       await reach(page.locator('.pg-next'));
 
-      await open(page, 'attention-is-all-you-need/3');
+      await open(page, 'attention-is-all-you-need/8');
       const figure = page.locator('[data-fig="aiayn-architecture"]');
       await figure.getByRole('combobox', { name: 'Translation stage' }).selectOption('9');
       for (let i = 0; i < 3; i++) await figure.getByRole('button', { name: 'Write next' }).click();
