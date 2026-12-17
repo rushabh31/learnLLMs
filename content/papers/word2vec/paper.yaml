@@ -38,8 +38,8 @@ sources:
     where: Table 3
     summary: With the same training data and 640 numbers per word, CBOW scores 24% on meaning and 64% on grammar. Skip-gram scores 55% and 59%.
   learned:
-    where: Section 6
-    quote: We observed that it is possible to train high quality word vectors using very simple model architectures
+    where: Section 1.1
+    quote: show that many such regularities can be learned with high accuracy
 question:
   - heading: What would good numbers look like?
   - text: The course model keeps a [list of numbers](#vectors) for every word. Good lists put “cat” close to “kitten” and far from “deck”, so whatever the model learns about one word helps with the other.
@@ -74,7 +74,7 @@ more:
       - heading: What is to “small” as “biggest” is to “big”?
       - text: The test question can be drawn. Give each word two numbers, and the word becomes a point on a map. We made these points up. To get from “big” to “biggest” you take a step in one direction. Where do you land if you take the same step from “small”? [[test]]
       - visual: word2vec-arrow
-      - text: The same step lands on the word you wanted. The paper does this with lists of hundreds of numbers instead of two. It never lands exactly, so it takes the word whose list points most nearly in the same direction. [[test]]
+      - text: The same step lands on the word you wanted. The paper does this with lists of hundreds of numbers instead of two. Then it takes the word whose list points most nearly in the same direction as the landing point. [[test]]
   - title: The maths, in full
     hint: measure how close two directions are
     advanced: true

@@ -115,7 +115,8 @@ function windowStory(host: HTMLElement): void {
         each = 1;
         size.set(1);
       }
-      const svg = s('svg', { viewBox: '0 0 330 236' });
+      // each beat is cropped to what it draws: a taller box would shrink the type when the stage is short
+      const svg = s('svg', { viewBox: `0 0 330 ${i < 2 ? 188 : 236}` });
       const moving: ((t: number) => void)[] = [];
       const add = (...kids: Child[]): void => void UI.add(svg, kids);
       const line = (words: string[], y: number, kind: (j: number) => '' | 'look' | 'open'): void =>
@@ -123,20 +124,20 @@ function windowStory(host: HTMLElement): void {
 
       if (i === 0) {
         line(sentence, 54, (j) => (j === SAT ? 'open' : ''));
-        add(note(165, 150, 'Which word is hidden?', 'big'));
+        add(note(165, 140, 'Which word is hidden?', 'big'));
       } else if (i === 1) {
         const near = sentence.flatMap((_, j) => (j !== SAT && Math.abs(j - SAT) <= each ? [j] : []));
         line(sentence, 54, (j) => (skip ? (j === SAT ? 'look' : near.includes(j) ? 'open' : '') : j === SAT ? 'open' : ''));
         const arrows = near.map((j) => (skip ? arrow(SAT, j) : arrow(j, SAT)));
         add(arrows.map((a) => a.el));
         const answer = skip
-          ? s('g', null, note(165, 150, 'Which words are', 'big'), note(165, 178, 'next to “sat”?', 'big'))
+          ? s('g', null, note(165, 134, 'Which words are', 'big'), note(165, 162, 'next to “sat”?', 'big'))
           : s(
               'g',
               null,
-              note(165, 136, 'the model guesses'),
-              s('rect', { class: 'w2v-guess', x: 115, y: 150, width: 100, height: 42, rx: 12 }),
-              note(165, 178, 'slept', 'word'),
+              note(165, 122, 'the model guesses'),
+              s('rect', { class: 'w2v-guess', x: 115, y: 134, width: 100, height: 42, rx: 12 }),
+              note(165, 162, 'slept', 'word'),
             );
         add(answer);
         moving.push((t) => {

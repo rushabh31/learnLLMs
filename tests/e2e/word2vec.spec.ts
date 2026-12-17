@@ -149,20 +149,26 @@ test('the Idea path is short and has no credits screen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Illustration credits' })).toHaveCount(0);
 });
 
+/** Pixels per unit of the drawing. A drawing shrinks instead of spilling when room runs out, so overflow cannot catch type that got too small. */
+const scale = (fig: Locator): Promise<number> => fig.locator('.story-stage > svg').evaluate((svg: SVGSVGElement) => svg.getScreenCTM()!.a);
+
 // fit.spec.ts presses only the first few buttons of a figure, at Idea: the last beats and the deeper controls are measured here.
 for (const viewport of [
-  { width: 390, height: 664 },
-  { width: 678, height: 466 },
+  // 15-unit labels stay about 14px on a phone and 13px on its side, with room for a CI runner's taller fonts
+  { width: 390, height: 664, least: 0.88 },
+  { width: 678, height: 466, least: 0.82 },
 ]) {
   test(`nothing scrolls at ${viewport.width}×${viewport.height}, on any beat at any depth`, async ({ page }) => {
     test.setTimeout(120_000);
-    await page.setViewportSize(viewport);
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
     for (const name of ['word2vec-window', 'word2vec-arrow']) {
       const fig = await show(page, name);
       for (const level of [1, 2, 3] as const) {
         await depth(page, level);
         for (;;) {
-          expect(await overflows(page), `${name} at depth ${level}, ${await fig.locator('.story-title').innerText()}`).toEqual([]);
+          const where = `${name} at depth ${level}, ${await fig.locator('.story-title').innerText()}`;
+          expect(await overflows(page), where).toEqual([]);
+          expect(await scale(fig), where).toBeGreaterThan(viewport.least);
           if (!(await next(fig).count())) break;
           await next(fig).click();
         }
