@@ -1,28 +1,25 @@
 title: Neural Machine Translation of Rare Words with Subword Units
 topic: Subwords and BPE
-watch: { label: Build a tiny vocabulary, visual: bpe-case }
+watch: { label: Watch the pieces being built, visual: bpe-case }
 subtitle: The paper that taught translators to reuse pieces of words
 heading: Can a translator read a word it never saw?
 lead: A cat can take a **catnap**. A translator trained on “cat” might never have seen “catnap”.
-  Try building a vocabulary that can spell both [[method]].
+  This paper lets it read the new word as smaller pieces it already knows, so a new word is no longer a blank. [[method]]
 paper:
   authors: [Rico Sennrich, Barry Haddow, Alexandra Birch]
   year: 2016
   venue: ACL 2016
   url: https://arxiv.org/abs/1508.07909v5
   version: arXiv version 5, 10 June 2016
-  checked: '2026-12-16'
+  checked: '2026-12-17'
 needs: [tokens]
 sources:
   vocabulary:
     where: Section 1
-    summary: Word-level systems use a finite vocabulary, while compounds and other word formations create an open-ended set.
-  examples:
-    where: Section 3.1
-    summary: Names, compounds and loanwords often have smaller parts that travel between languages by different mechanisms.
+    summary: Neural translation models are typically limited to a vocabulary of 30,000 to 50,000 words, while compounding and other word formation keep producing new words.
   method:
     where: Section 3.2
-    summary: Begin with characters and a word-end symbol, replace frequent adjacent pairs and reuse the learned merge sequence on test words.
+    summary: Begin with characters and a word-end symbol, repeatedly merge the most frequent adjacent pair, and apply the learned merges to test words. The number of merges is the only setting.
   algorithm:
     where: Algorithm 1
     summary: Add each word frequency to the counts of its adjacent pairs, then replace the highest-count pair throughout the vocabulary.
@@ -32,86 +29,64 @@ sources:
   test:
     where: Table 2
     summary: On English-to-German newstest2015, joint BPE raises rare-word unigram F1 from 36.8 to 41.8 but lowers unseen-word F1 from 36.8 to 33.6 against WDict.
-  bleu:
-    where: Table 2
-    summary: The word-level dictionary baseline scores 24.2 ensemble BLEU, joint BPE scores 24.7 and the character-bigram shortlist system scores 25.3.
   copying:
-    where: Section 4.2
-    summary: Copying unseen words can work for English-to-German; the authors discuss how differences in writing systems make copying less helpful for English-to-Russian.
+    where: Section 5.1
+    summary: A high proportion of unseen words are names, for which copying works well from English to German. Every unseen word the back-off dictionary produces is copied from the source, usually a name.
   compact:
     where: Table 1
     summary: On the German training corpus, character segmentation produces 550 million tokens and joint BPE produces 111 million.
 question:
   - heading: How do you read “catnap”?
-  - text: Imagine you can look up “cat” but have never seen “catnap”. You can still read the letters.
-      What would give a translator the same starting point?
+  - text: Suppose you know “cat” and have never met “catnap”. You are not stuck. You see “cat”, you see “nap”, and you can make a fair guess. What would give a translation model the same chance?
 obstacle:
-  - heading: A whole-word slot can run out
-  - text: A word-level model keeps slots for a fixed list of words. A new compound may have no slot even
-      when both of its parts are familiar. A dictionary fallback can miss it too [[vocabulary]].
-  - text: The authors argue that names, compounds and loanwords can often be handled piece by piece.
-      A name might need a new spelling in the target alphabet. A compound might need its pieces translated [[examples]].
+  - heading: A list of whole words runs out
+  - text: Earlier translation models kept a fixed list of whole words, usually the most common ones. Language keeps making new words by joining old ones, so the list is never complete. A word that is not on it becomes a blank, however familiar its parts are. [[vocabulary]]
 idea:
-  - heading: Learn which neighbours to join
-  - text: The paper adapts **byte pair encoding**, or BPE, to character spellings. Start with letters and
-      a tile that marks the end of a word. Count neighbours within each word and join the most frequent pair [[method]].
+  - heading: Glue the most common neighbours together
+  - text: Start by spelling every word in the training text as single letters. Look for the two pieces that sit side by side most often, and glue them into one piece. Then look again, and glue again.
+  - text: Common words soon become a single piece. Rare words stay as a few smaller pieces. The list of joins, in the order they were made, is all the model has to keep. The method is called **byte pair encoding**, or BPE. [[method]]
   - visual: bpe-case
-  - text: Our toy corpus has five copies of “cat”, three of “cats”, two of “cap” and one of “nap”.
-      The first pair is c beside a. Raise the count for “cap” to see a different piece emerge after the first join.
+  - text: Nobody chose these pieces. The text did, by how often letters sit together. You decide only how many joins to make. More joins give longer pieces and a longer list of them.
 works:
-  - heading: Freeze the rules, then read a new spelling
-  - text: Training gives us an ordered recipe. At test time we start with the letters again and try each learned join in order.
-      The word-end tile makes the final “cat” and the start of “cats” different patterns [[method]].
+  - heading: Now read a word that was never there
+  - text: The joins are fixed once training ends. To read any word, spell it as letters and apply the same joins in the same order. Try it on “catnap”, which was not in the training text at all. [[method]]
   - visual: bpe-read
-  - text: “Catnap” uses known characters and can reuse the same “cat” tile as “cats”.
-      The tiles preserve its spelling. Their counts come from neighbouring letters and give us no direct evidence of what the word means.
+  - text: “Catnap” comes out as known pieces, with “cat” among them. A model with whole-word slots would have had a blank. The pieces come from spelling alone, though. They carry no promise about what the word means.
 found:
-  - heading: Did the pieces help the translation?
-  - text: The authors compared eight-model ensembles translating English to German on newstest2015. WDict
-      used a word-level model and a fallback dictionary. BPE-J90k learned a shared set of joins for both languages [[test]] [[copying]].
+  - heading: Did the pieces translate better?
+  - text: Take two of the authors’ English-to-German systems. One used whole words and looked unknown words up in a dictionary. The other used BPE pieces. The authors checked how many rare words each system got right. Which one got more? [[test]]
   - visual: bpe-results
-  - text: Rare words were outside the 50,000 most frequent training words. Unseen words were absent
-      from training. Unigram F1 balances how often a system gets a reference word and how often the
-      words it produces match the reference. Joint BPE helped the rare group and scored lower on the unseen group [[test]].
-  - text: In full, switch to BLEU for a score across the whole test set. The character-bigram shortlist system has the highest ensemble BLEU in this table [[bleu]].
+  - text: On rare words the pieces won, with a score of 41.8 out of 100 against 36.8. On words that never appeared in training the pieces did worse, 33.6 against 36.8, because the dictionary could often copy a name across unchanged. [[test]] [[copying]]
 limits:
-  - heading: Spelling can work while translation fails
-  - text: Copying a name can work in German. A different alphabet makes copying less useful in Russian [[copying]].
-  - text: Our BPE example uses familiar letters. In the paper, some jointly learned pieces were unknown on one side [[unknown]].
-  - text: Frequent joins can cross meaningful boundaries. A [token](#tokens) preserves spelling for the translator.
-  - heading: Illustration credits
-  - text: "Hugging Face LLM Course, [Byte-Pair Encoding tokenization](https://huggingface.co/learn/llm-course/en/chapter6/5). Its example tallies pairs across copies and counts them again after a join."
-takeaway: Learn joins from frequent neighbours, then reuse those joins to spell new words from smaller pieces.
+  - heading: Pieces follow spelling, not meaning
+  - text: A join can cut across the parts of a word that carry its meaning, because it only counts letters. And in the paper's full setup, with two languages sharing one set of joins, a few pieces could still turn up that one side had never seen. [[unknown]]
+  - text: "**Illustrations.** The tally of neighbours across copies of a word follows the Hugging Face LLM Course chapter on [Byte-Pair Encoding tokenization](https://huggingface.co/learn/llm-course/en/chapter6/5)."
+takeaway: Break rare words into common pieces and a new word is no longer a blank. BPE finds the pieces by gluing the most common neighbours together, again and again.
 more:
   - title: The maths, gently
-    hint: change the number of joins and count the tiles
+    hint: add joins and count the tiles
     body:
-      - heading: Count copies and neighbours
-      - text: In our tiny corpus, c and a touch in every copy of “cat”, “cats” and “cap”.
-          Their joint count is 5 + 3 + 2 = 10. Each replacement saves one tile [[algorithm]].
+      - heading: How much shorter does the text get?
+      - text: In our tiny corpus, c and a touch in every copy of “cat”, “cats” and “cap”, which is 5 + 3 + 2 = 10 places. Gluing two tiles into one saves a tile each time. How many tiles does each new join save? [[algorithm]]
       - visual: bpe-budget
-      - text: Including word ends, the tiny corpus shrinks from 47 tiles to 24 in three merges.
-          The paper also reports a size trade-off on real training data. Joint BPE uses far fewer tokens than individual characters [[compact]].
+      - text: Counting the end marks, three joins take the tiny corpus from 47 tiles to 24. The same thing happens at full size. In the paper’s German training text, joint BPE needs about a fifth as many tokens as spelling every letter. [[compact]]
   - title: The maths, in full
     hint: trace why counts change after a join
     advanced: true
     body:
       - heading: Which neighbours touch most often?
-      - text: Choose any two current tiles, called a and b. Within each spelling w, count every place the two touch in that order. Multiply those hits by the number of copies of that spelling [[algorithm]].
+      - text: Choose any two current tiles, called a and b. Within each spelling w, count every place the two touch in that order. Then multiply those hits by the number of copies of that spelling. [[algorithm]]
       - formula: C(a, b) = Σ<sub>w</sub> copies(w) × hits(w)
       - heading: Read the sum one word at a time
       - text: The sum sign Σ means add the contributions from all spellings. For c + a, “cat” adds five, “cats” adds three, “cap” adds two and “nap” adds zero. Predict which pair still touches after you join c + a.
       - visual: bpe-tally
-      - text: In “aaa”, the two pairs share the middle a. Counting sees both. Joining left to right can use the middle tile once, leaving “aa”, “a” and the end tile [[algorithm]].
+      - text: In “aaa”, the two pairs share the middle a. Counting sees both. Joining left to right can use the middle tile only once, so it leaves “aa”, “a” and the end mark. [[algorithm]]
 check:
-  question: You learned a rule that joins “sun”, then one that joins “sun” to the end tile. What can “sunspot” reuse?
-  options:
-    - Both joins, since “sun” starts the word
-    - The first join, since the end tile comes after the last t
-    - Neither join, since “sunspot” never appeared in training
-  answer: 2
+  question: A model trained with BPE meets a word it has never seen. What happens?
+  options: [It reads the word as smaller known pieces, It replaces the word with a blank, It asks for the word to be added to its list]
+  answer: 1
   hints:
-    - Where is the end tile in “sunspot”?
     - ""
-    - Check the neighbours of s, u and n at the start of the new spelling.
-  why: The spelling starts with “sun” but has no end tile next to it. The first join still applies to an unseen word.
+    - That is what the whole-word list did, and what this paper set out to fix.
+    - The joins are fixed after training. Nothing is added later.
+  why: The word is spelled as letters and the learned joins are applied in order, so it becomes smaller pieces, down to single letters if need be.

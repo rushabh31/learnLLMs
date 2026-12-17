@@ -13,6 +13,16 @@ test('counts frequency-weighted neighbours and shortens the corpus', () => {
   expect(train(2, 50).frames.at(-1)?.candidates).toEqual([]);
 });
 
+test('the joins the storyboard shows, in order', () => {
+  expect(train(2).rules.map(({ pair }) => pair.join(''))).toEqual(['ca', 'cat', 'cat' + end]);
+  expect(train(2).frames[0].candidates[1]).toEqual({ pair: ['a', 't'], count: 8 });
+  expect(train(9).rules.map(({ pair }) => pair)).toEqual([
+    ['c', 'a'],
+    ['p', end],
+    ['ca', 'p' + end],
+  ]);
+});
+
 test('applies frozen rules with the word-end boundary and skips absent pairs', () => {
   const { rules } = train(2);
   expect(read('cat', rules).at(-1)).toEqual(['cat' + end]);

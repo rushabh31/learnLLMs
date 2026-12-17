@@ -1,4 +1,5 @@
-export const end = '▮';
+/** The end-of-word symbol, as in Section 3.2 of the paper. Figures draw it as a grey dot, never as this character. */
+export const end = '·';
 export const words = ['cat', 'cats', 'cap', 'nap'] as const;
 export type Pair = readonly [string, string];
 export type Row = { word: string; count: number; tiles: string[] };
@@ -51,9 +52,9 @@ export function read(word: string, rules: readonly Rule[]): string[][] {
 }
 
 export const measured = {
-  rare: { label: 'Rare', unit: 'Unigram F1 (%)', sample: '2,900 reference words', values: [36.8, 41.8] },
-  unseen: { label: 'Unseen', unit: 'Unigram F1 (%)', sample: '1,168 reference words', values: [36.8, 33.6] },
-  bleu: { label: 'BLEU', unit: 'Corpus BLEU', sample: 'Entire test set', values: [24.2, 24.7] },
+  rare: { label: 'Rare words', unit: 'Rare words right (score out of 100)', values: [36.8, 41.8] },
+  unseen: { label: 'Never-seen words', unit: 'Never-seen words right (score out of 100)', values: [36.8, 33.6] },
+  bleu: { label: 'Whole test', unit: 'Whole test set (BLEU score)', values: [24.2, 24.7] },
 };
 
 export function contributions(rows: readonly Row[], pair: Pair) {

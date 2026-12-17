@@ -55,7 +55,7 @@
   {
     "title": "Count tiles after a join",
     "ask": "How many tiles remain after the first join?",
-    "key": "C is the number of replacements. Each replacement trades two tiles for one. The whole corpus starts with 47 tiles including the end markers.",
+    "key": "C is the number of replacements. Each replacement trades two tiles for one. The whole corpus starts with 47 tiles including the end marks.",
     "rule": "tiles after one join = starting tiles − replacements",
     "unit": "tiles",
     "cases": [
