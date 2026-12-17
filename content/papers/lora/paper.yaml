@@ -1,9 +1,9 @@
 title: "LoRA: Low-Rank Adaptation of Large Language Models"
 topic: LoRA
-watch: { label: Follow both routes, visual: lora-path }
-subtitle: How a narrow update adapts a large model
-heading: Teach a model a new task with a small update
-lead: LoRA keeps the original weights fixed and learns a correction that fits into two smaller matrices [[method]]. Follow a toy cat vector down both routes.
+watch: { label: Watch the plug-in go in, visual: lora-path }
+subtitle: A new skill for a large model, in a small plug-in
+heading: How do you teach a huge model a new job?
+lead: That used to mean saving a whole new copy of the model. LoRA trains a small plug-in instead, and one saved file shrank from 350GB to 35MB. [[file]]
 paper:
   authors:
     - Edward Hu
@@ -18,7 +18,7 @@ paper:
   venue: ICLR 2022
   url: https://arxiv.org/abs/2106.09685v2
   version: arXiv version 2, 16 October 2021
-  checked: "2026-12-16"
+  checked: "2026-12-17"
 needs: [finetune, vectors]
 sources:
   copies:
@@ -39,79 +39,83 @@ sources:
   batching:
     where: Section 4.2
     summary: A merged weight matrix is specific to an adapter. Batching requests for different tasks together becomes harder when each uses a different merged matrix.
+  saving:
+    where: Abstract
+    quote: LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.
+  file:
+    where: Section 4.2
+    quote: the checkpoint size is reduced by roughly 10,000× (from 350GB to 35MB)
   scores:
     where: Table 4
-    summary: GPT-3 175B LoRA variants use fewer trainable weights than full tuning and give different validation accuracy trade-offs on WikiSQL and MultiNLI-matched.
+    summary: GPT-3 175B LoRA variants use fewer trainable weights than full tuning and give different validation accuracy trade-offs on WikiSQL (questions to SQL database queries) and MultiNLI-matched.
   uncertainty:
     where: Section 5.5
-    summary: Because GPT-3 training is expensive, typical variability over seeds is reported by task rather than per model entry.
+    summary: Because GPT-3 training is expensive, the authors report typical variation over random seeds per task. Table 4 gives about ±0.5 points on WikiSQL, the database task, and about ±0.1 on MNLI-matched.
   rank:
     where: Section 7.2
     summary: The effect of rank depends on the chosen projections and the task. Low ranks are competitive in several tested settings.
 question:
-  - heading: How much of the model needs to change?
-  - text: Imagine adapting a language model to turn adoption notes about cats into database queries. You may want the original model for another task tomorrow. How can you teach the new task and share the same starting model?
+  - heading: One model, many jobs
+  - text: The course model knows about cats and mats. Suppose you want it to tell ship stories as well. Tomorrow you will want pirate stories, and you still want the original for everything else. How do you teach each new job without wrecking the old model?
 obstacle:
-  - heading: A full copy for every task adds up
-  - text: With full [fine-tuning](#finetune), every weight can change. Saving the resulting weights for several tasks takes several whole models’ worth of storage [[copies]]. Which part could we share?
+  - heading: A full copy for every job adds up
+  - text: Ordinary [fine-tuning](#finetune) lets every number in the model change. So every job leaves you with another complete model to store and to load. For a model with billions of numbers, a handful of jobs is already more than most people can keep. [[copies]]
 idea:
-  - heading: Freeze the original and learn an adjustment
-  - text: LoRA keeps the original matrix W fixed. The new route reads the same input, squeezes it through A, expands it through B and adds the correction to the original output. Training changes only A and B for that adapted matrix. A starts with random values and B with zeros, so the model starts with zero correction [[method]] [[add]].
-  - text: The authors applied LoRA to attention projections in the Transformer while leaving its feed-forward weights frozen [[attention]].
-works:
-  - heading: Follow one input along both routes
-  - text: We invented a two-number [vector](#vectors) for “cat”. Here W copies the input as-is, A takes the difference, and the learned preset sends twice the difference to the first output and subtracts the difference from the second. Use Next or Play to follow the sum. Loading the preset replaces B with fixed example numbers.
+  - heading: Freeze the model and train a plug-in
+  - text: LoRA leaves every original number exactly as it is. Beside one of the model’s big tables of numbers it adds two thin **strips** of new numbers. The input goes through the frozen table as before. It also goes through the strips, which work out a small correction. The two results are added together.
+  - text: Only the strips are trained. They start out adding nothing, so at first the model behaves exactly as before. Take the strips away at any time and the original model is back. [[method]] [[add]]
   - visual: lora-path
-  - text: With the preset loaded, compare Adapter on and Merged. The latter folds the correction into a copy of W before reading the input [[merge]].
-  - heading: Count the weights the new route learns
-  - text: For a square projection of width 64, full tuning learns 64 × 64 numbers. With LoRA, A and B each contain 64 × r. A can pass only r numbers to B, so their combined update has rank at most r. Compare rank limits and counts below. The frozen W still supplies the full base computation [[method]].
+works:
+  - heading: Teach the course model ship stories
+  - text: Here is the real course model, with its {{params}} numbers frozen. Add a plug-in and train only that, on stories about ships. Then take the plug-in out again and see what is left. [[ours]]
+  - visual: lora-ship
+  - text: A plug-in a small fraction of the model’s size was enough to teach the new stories. While it is in, the model has shifted to ships and guesses “mat” less. Take it out and the old guesses return exactly, because the original numbers were never touched. [[ours]]
+  - heading: How thin can the strips be?
+  - text: The thickness of the strips is called the **rank**. Thin strips hold very few numbers and can only express simple corrections. Thicker strips can express more and cost more to train and store. The paper’s surprise is how thin they can be. [[rank]]
   - visual: lora-rank
 found:
-  - heading: Less to train, different results by task
-  - text: Compare GPT-3 175B on two validation sets. WikiSQL checks the logical form of generated database queries. MNLI-matched checks sentence relationships in familiar genres. Table 4 reports accuracy and trainable counts for each setup [[scores]].
+  - heading: A sliver of the numbers, about the same score
+  - text: The authors adapted GPT-3, which has 175 billion numbers, to turn questions into database queries. Ordinary fine-tuning trained all of them. LoRA trained 4.7 million, about one in every 37,000. LoRA’s score was 0.4 points lower, which is within the usual wobble between two runs. [[scores]] [[uncertainty]]
   - visual: lora-results
-  - text: With 4.7M trainable weights, LoRA is 0.4 points below full tuning on WikiSQL and 2.2 points above it on MNLI-matched [[scores]]. The paper reports typical fluctuation of around ±0.5 and ±0.1 points, respectively, across random seeds [[scores]] [[uncertainty]]. A single small gap should be read in that context.
 limits:
-  - heading: The budget and the deployment both matter
-  - text: Low ranks worked well in several of the authors’ tests. Rank and which projections you adapt can both affect results [[rank]]. The count above tells you how many weights can learn, while the benchmark measures quality for particular choices.
-  - text: A merged copy can use the original single multiplication at inference [[merge]]. Requests that need different merged adapters use different weight matrices, which complicates putting them in the same batch [[batching]].
-  - heading: Illustration credits
-  - text: "Sebastian Raschka, [Improving LoRA: Implementing Weight-Decomposed Low-Rank Adaptation (DoRA) from Scratch](https://magazine.sebastianraschka.com/p/lora-and-dora-from-scratch). The opening LoRA example shows how to add the correction and fold it into the base."
-takeaway: LoRA learns a thin correction beside a shared base. The correction’s size controls the trainable budget, and it can be folded into the base for one task at inference.
+  - heading: Thin is not always enough
+  - text: How thin the strips can be depends on the job and on which tables get a plug-in. The authors found very thin strips worked in the cases they tried. That is a finding about those cases and not a rule. [[rank]]
+  - text: "**Illustrations.** The picture of a correction added beside the frozen table follows Sebastian Raschka’s [LoRA and DoRA from scratch](https://magazine.sebastianraschka.com/p/lora-and-dora-from-scratch)."
+takeaway: Freeze the big model and train a small plug-in beside it. The new skill fits in a file thousands of times smaller, and the original model stays intact.
 more:
   - title: The maths, gently
-    hint: change the cat vector and check both outputs
+    hint: run a plug-in on two numbers
     body:
       - heading: When does the correction vanish?
-      - text: Our two cat numbers are 2 and 1. A takes the difference, which is 1. B sends twice that to the first output and its negative to the second. Add those to the unchanged inputs to get 4 and 0. Predict what happens when both inputs are equal. [[ours]]
+      - text: Our two cat numbers are 2 and 1, and the frozen table hands them on unchanged. The first strip boils them down to one number, their difference. The second strip turns that into a correction, adding twice the difference to the first number and taking the difference off the second. What if the two numbers were equal? [[ours]]
       - visual: lora-worked
-      - text: At rank one this two-by-two toy has four base weights and four adapter weights. A larger projection leaves more room for a thin update to save trainable weights. [[ours]]
+      - text: Equal numbers have no difference, so there is nothing for the strips to pass on and nothing is added. A plug-in only reacts to what its first strip picks out. That is a strong restriction, and it is why the numbers to train can fall by as much as 10,000 times. [[ours]] [[saving]]
   - title: The maths, in full
-    hint: fold the correction into the original weights
+    hint: fold the plug-in into the table
     advanced: true
     body:
       - heading: Can we do the addition earlier?
-      - text: Call the unchanged table W and the input column x. A squeezes the input and B expands it. The number r is the squeeze width. The paper scales the correction by α divided by r. Our toy sets both to one [[method]].
+      - text: Call the frozen table W and the input column x. The first strip, A, squeezes the input down to r numbers and the second strip, B, spreads them back out, where r is the rank. The paper also scales the correction by α divided by r. Our example sets both to one. [[method]]
       - formula: |-
           h = W · x + (α/r) B · (A · x)
             = (W + (α/r) B · A) · x
       - heading: Follow one output through both routes
-      - text: The output column h has the same values either way. In the first row, pair the first B entry with each A column to get [2, −2]. Add [1, 0] from W, then multiply the merged row by x to get 3 × 2 − 2 × 1 = 4. [[ours]]
+      - text: The output column h has the same values either way. For the first output, pair the first entry of B with each entry of A to get [2, −2]. Add [1, 0] from W, then multiply the result by x to get 3 × 2 − 2 × 1 = 4. [[ours]]
       - visual: lora-merge
+      - heading: What folding in gains and costs
+      - text: Once a job is settled, the plug-in can be folded into the table, and then answering takes no longer than with the original model. But a folded table belongs to one job. Requests for different jobs become harder to answer together in one batch. [[merge]] [[batching]]
+      - text: The authors put plug-ins only on the tables of the attention step, and froze the tables of the thinking layers along with everything else. [[attention]]
       - heading: When do the trainable counts tie?
-      - text: A has r rows of k entries. B has d rows of r entries. Add their counts to get r × k + d × r. Full tuning of W uses d rows of k entries. The counts tie when d × k divided by (d + k) equals r [[method]].
-      - text: In the width-64 exercise, that is 4,096 ÷ (64 + 64) = 32. Try rank 32 and rank 64. Each additional projection multiplies both counts by the same factor. [[ours]]
+      - text: A has r rows of k entries. B has d rows of r entries. Add their counts to get r × k + d × r. Full tuning of W uses d rows of k entries. The counts tie when d × k divided by (d + k) equals r. [[method]]
+      - text: For a table of 64 by 64, that is 4,096 ÷ (64 + 64) = 32. Strips of rank 32 hold as many numbers as the table, and strips of rank 64 hold twice as many. [[ours]]
       - heading: Why the correction has a rank limit
-      - text: The d outputs of B are formed from just r incoming numbers. Each column of the correction is a combination of at most r columns of B, so its rank can be at most r [[method]].
+      - text: The d outputs of B are formed from just r incoming numbers. Each column of the correction is a combination of at most r columns of B, so its rank can be at most r. [[method]]
 check:
-  question: What changes when you double the rank?
-  options:
-    - Twice the trainable weights. W stays frozen.
-    - Four times the trainable weights.
-    - The original path goes away.
+  question: You trained a LoRA plug-in for ship stories. What happens to the original model’s numbers?
+  options: [They stay exactly as they were, They are all changed a little, The ones for ships are replaced]
   answer: 1
   hints:
     - ""
-    - Each factor doubles its own entry count. Add the two counts.
-    - The factors contribute a correction. Which path supplies the base output?
-  why: Each factor has 64 × r entries, and their combined count is 128r. The original path supplies the base output at both ranks. [[ours]]
+    - That is ordinary fine-tuning. LoRA freezes the original.
+    - Nothing is replaced. The plug-in sits beside the model and adds a correction.
+  why: Only the strips are trained. The original numbers are frozen, so removing the plug-in gives the old model back.

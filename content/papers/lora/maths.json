@@ -15,7 +15,7 @@
             "Ax = [1, −1] · [2, 1] = 1 × 2 − 1 × 1 = 1",
             null,
             {
-              "label": "Squeezed input",
+              "label": "The difference",
               "value": 1,
               "unit": "difference"
             }
@@ -26,13 +26,13 @@
             "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 1) = 4",
             null,
             {
-              "label": "Separate path",
+              "label": "Beside the table",
               "value": 4,
               "unit": "first output"
             }
           ],
           [
-            "Fold [2, −2] into [1, 0] first. The new row gives 6 minus 2, the same 4 as the separate path.",
+            "Fold [2, −2] into [1, 0] first. Multiplying by the input then gives 6 minus 2, the same 4 as with the plug-in beside the table.",
             "3 × 2 − 2 × 1 = 4",
             "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2], h₁ = [3, −2] · [2, 1] = 4",
             4
@@ -48,7 +48,7 @@
             "Ax = [1, −1] · [2, 2] = 1 × 2 − 1 × 2 = 0",
             null,
             {
-              "label": "Squeezed input",
+              "label": "The difference",
               "value": 0,
               "unit": "difference"
             }
@@ -59,13 +59,13 @@
             "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 2) = 2",
             null,
             {
-              "label": "Separate path",
+              "label": "Beside the table",
               "value": 2,
               "unit": "first output"
             }
           ],
           [
-            "Fold [2, −2] into [1, 0] first. The new row gives 6 minus 4, the same 2 as the separate path.",
+            "Fold [2, −2] into [1, 0] first. Multiplying by the input then gives 6 minus 4, the same 2 as with the plug-in beside the table.",
             "3 × 2 − 2 × 2 = 2",
             "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2], h₁ = [3, −2] · [2, 2] = 2",
             2
@@ -77,8 +77,8 @@
   },
   {
     "title": "Count trainable weights",
-    "ask": "When does rank tuning use as many weights as full tuning?",
-    "key": "k and d are the input and output widths. r is the squeeze width.",
+    "ask": "When does a plug-in use as many weights as full tuning?",
+    "key": "k numbers go into the table and d come out. r is the rank, the thickness of the strips.",
     "rule": "update = r × k + d × r; full = d × k",
     "unit": "trainable weights",
     "cases": [
@@ -102,7 +102,7 @@
             "|A| + |B| = rk + dr = (32 × 64) + (64 × 32) = 4096",
             null,
             {
-              "label": "Both factors",
+              "label": "Both strips",
               "value": 4096,
               "unit": "weights"
             }
@@ -135,7 +135,7 @@
             "|A| + |B| = rk + dr = (64 × 64) + (64 × 64) = 8192",
             null,
             {
-              "label": "Both factors",
+              "label": "Both strips",
               "value": 8192,
               "unit": "weights"
             }
