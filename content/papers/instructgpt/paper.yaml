@@ -1,24 +1,30 @@
 title: Training language models to follow instructions with human feedback
 topic: InstructGPT
 watch: { label: Follow one instruction, visual: ig-route }
-subtitle: From a person's example to a score a writer can learn from
-heading: Who teaches a language model to follow the instruction?
-lead: A person writes one good answer, then ranks answers from a model. InstructGPT turns rankings into scores and uses those scores to train a writer. [[route]]
+subtitle: How people's rankings taught a model to do what it is asked
+heading: How do you teach a model to do what it is asked?
+lead: A model trained to continue text often rambles when you want an answer. InstructGPT trained it on what people preferred. Readers then chose a model 100 times smaller over the old one. [[smaller]]
 paper:
   authors: [Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, Pamela Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Ray, John Schulman, Jacob Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda Askell, Peter Welinder, Paul Christiano, Jan Leike, Ryan Lowe]
   year: 2022
   venue: NeurIPS 2022
   url: https://arxiv.org/abs/2203.02155v1
   version: arXiv version 1, 4 March 2022
-  checked: "2026-12-16"
+  checked: "2026-12-17"
 needs: [prefer]
 sources:
+  smaller:
+    where: Abstract
+    quote: outputs from the 1.3B parameter InstructGPT model are preferred to outputs from the 175B GPT-3, despite having 100x fewer parameters
   goal:
     where: Section 1
     summary: Training to guess the next piece of internet text gives a different signal from asking a model to follow the user's intent.
   route:
     where: Figure 2
-    summary: Train on written demonstrations, train a scorer on ranked answers, then use the trained scorer to guide changes to the writer.
+    summary: Train on written demonstrations, train a scorer on ranked answers, then use the trained scorer to guide changes to the model that writes.
+  demos:
+    where: Section 3.2
+    quote: The SFT dataset contains about 13k training prompts (from the API and labeler-written)
   loss:
     where: Equation 1
     summary: Take the scorer's gap between the preferred and rejected answers, turn the gap into a chance and take its negative natural log. Average unique pairs within each prompt.
@@ -27,85 +33,89 @@ sources:
     summary: A labeller ranked groups of four to nine answers. The scorer trained on all answer pairs from each ranked group, kept together for one prompt.
   objective:
     where: Equation 2
-    summary: The writer aims for high reward while paying for drift from the supervised model. The PPO-ptx variant adds an objective on pretraining text.
+    summary: The model aims for high reward while paying for drift from the supervised model. The PPO-ptx variant adds an objective on pretraining text.
+  leash:
+    where: Section 3.5
+    quote: we add a per-token KL penalty from the SFT model at each token to mitigate over-optimization of the reward model
   evidence:
     where: Section 4.1
     summary: In direct comparisons, 175B InstructGPT won 85 ± 3% against plain GPT-3 and 71 ± 4% against GPT-3 given a few-shot prefix.
-  figure:
-    where: Figure 1
-    summary: The graph compares models to the 175B supervised model. Error bars are 95% confidence intervals. The 1.3B InstructGPT comparison with 175B GPT-3 is a separate result.
   evaluation:
     where: Section 3.6
     summary: The main measure is how labellers rate answers. Labellers can interpret an instruction differently from the customer who wrote it.
   test-set:
     where: Section 1
     summary: The main human evaluation uses API prompts from customers who were held out of training.
+  raters:
+    where: Section 5.3
+    quote: Some of the labeling tasks rely on value judgments that may be impacted by the identity of our contractors, their beliefs, cultural backgrounds, and personal history.
   limits:
-    where: Section 5.2
-    summary: The setup learns preferences from particular people and prompts, and instructions may still lead the model towards harmful output.
+    where: Section 5.5
+    quote: making language models better at following user intentions also makes them easier to misuse
 question:
   - heading: Describe the sleeping cat in exactly three words
-  - text: “The cat sleeps.” “A cat is asleep.” Both describe the scene. Which follows the whole request? Keep that example in mind as you follow a person's feedback into the writer.
+  - text: Here are two replies. “The cat sleeps.” “A cat is asleep on the mat.” Both are true and both read well. Only the first does what was asked. How would a model learn to care about that difference?
 obstacle:
-  - heading: Plausible text can miss the request
-  - text: Guessing what text comes next teaches a model a lot about language. Following the request needs a different signal. Here the second answer describes the cat accurately and misses the word limit. [[goal]]
+  - heading: Good text is not the same as a good answer
+  - text: The model learned by guessing the next word of text from the internet. That teaches it a great deal about language. It does not directly teach the model to do what someone asks, because that training only rewards guessing the next word. [[goal]]
 idea:
-  - heading: A person can show and compare
-  - text: First collect a demonstration. Then ask a person to rank several model answers. Three ranked answers give three comparisons, because each answer meets each other answer once. Try reordering them below. Real groups in the study were larger. [[route]] [[groups]]
+  - heading: People show, people rank, a scorer learns their taste
+  - text: First, people write good answers to about 13,000 requests, and the model is trained to imitate them. Next, the model writes several answers to a request and a person ranks them from best to worst. [[demos]]
+  - text: A second model, the **scorer**, is trained on those rankings until it can predict which answer a person would prefer. Then the first model practises. It writes, the scorer marks, and the model is nudged towards answers that score higher. [[route]]
   - visual: ig-route
+  - text: People cannot mark every answer a model will ever write. They can mark enough to teach a scorer their taste, and the scorer never gets tired. A [leash](#prefer) keeps the model from wandering far from where it started while it chases a higher mark. [[objective]]
 works:
-  - heading: How wrong is the scorer about this pair?
-  - text: Say the higher-ranked answer gets two points and its rival gets one. That's a gap of one point. Should a tie cost the scorer more? Change the scores and follow that gap all the way to a training cost. These scores are invented. [[loss]]
-  - visual: ig-loss
+  - heading: How the scorer learns from one pair
+  - text: Take two answers a person has ranked. If the scorer already marks the preferred one well above the other, it has little to learn from them. If it marks them level, or the wrong way round, it is nudged hard. Move the gap and see how wrong the scorer counts as being. [[loss]]
+  - visual: ig-pair
 found:
-  - heading: Who did the comparison use?
-  - text: Labellers compared answers to API prompts from customers held out of training. Keep the 175B InstructGPT writer fixed and change what GPT-3 sees. A few-shot prefix shows GPT-3 examples before the new instruction. [[test-set]] [[evidence]]
+  - heading: Readers preferred it, most of the time
+  - text: The authors gave readers the same request answered by two models and asked which answer was better. The requests came from customers and had not been used in training. Readers chose InstructGPT over plain GPT-3 in 85 of every 100 comparisons. [[test-set]] [[evidence]]
   - visual: ig-results
-  - text: The ruler shows the direct comparisons in the text. Figure 1 uses the supervised model as its common baseline. The preference for the 1.3B InstructGPT over the 175B GPT-3 comes from a separate comparison. [[evidence]] [[figure]]
+  - text: Even when GPT-3 was first shown a few worked examples in its prompt, a trick that usually helps, readers still chose InstructGPT in 71 of every 100. [[evidence]]
 limits:
-  - heading: A preference tells you who chose what
-  - text: The raters judged which answer worked better for these prompts. A preference percentage measures those choices. Accuracy needs its own measure. A user may interpret the request differently from a rater. [[evaluation]] [[limits]]
-  - heading: Illustration credits
-  - text: "Nathan Lambert, Louis Castricato, Leandro von Werra and Alex Havrilla, [Illustrating Reinforcement Learning from Human Feedback (RLHF)](https://huggingface.co/blog/rlhf). The walkthrough separates the initial writer, the scorer and the updated writer."
-takeaway: People show and rank answers. The rankings teach a scorer, whose feedback guides a separate writer.
+  - heading: It learns the taste of the people who marked it
+  - text: The scorer copies the preferences of the particular people hired to rank answers. Someone else might have ranked them differently, and the person who wrote a request may have meant something the marker did not see. [[raters]] [[evaluation]]
+  - text: Doing what it is asked also cuts both ways. A model that follows instructions better can follow a harmful instruction better too. [[limits]]
+  - text: "**Illustrations.** The separation of the first model, the scorer and the updated model follows [Illustrating Reinforcement Learning from Human Feedback](https://huggingface.co/blog/rlhf) by Nathan Lambert, Louis Castricato, Leandro von Werra and Alex Havrilla."
+takeaway: People show good answers and rank the model's own. A scorer learns their taste, and the model practises until the scorer rates it higher. The result does what it is asked far more often.
 more:
   - title: The maths, gently
-    hint: balance reward against drift
+    hint: how tight should the leash be?
     body:
-      - heading: Balance reward and drift
-      - text: Imagine the writer has just two one-token answers. It favours one, while the fixed reference gives them equal chances. Will making the writer more confident help once it has to pay for drifting away? Change the chances or the cost of drift. The values are invented. [[objective]]
+      - heading: Why keep the model on a leash?
+      - text: The scorer, which the paper calls the **reward model**, has only seen so many rankings. It will sometimes give a high mark to writing that no person would like, and a model that chases marks without limit can find those mistakes. So the paper takes marks off as the model drifts from where it started. What do you give up as you tighten that leash? [[leash]]
       - visual: ig-drift
-      - text: The paper averages over prompts and responses. Its extra branch uses a separate batch of pretraining text. The figure uses one made-up example for each batch so you can see what is added. Read [Preferences](#prefer) for the broader training method. [[objective]]
+      - text: A leash is a trade. Too loose, and the model learns to please the scorer instead of people. Too tight, and practice changes almost nothing. The strength of the leash is a setting the authors choose. [[objective]]
   - title: The maths, in full
     hint: rebuild the paper’s two objectives
     advanced: true
     body:
       - heading: From a gap to a cost
-      - text: In the ranking figure, r_w and r_l are the scorer’s points for the preferred answer and its rival. Subtract to get the gap d. To grow the winner’s odds strip, raise e (about 2.718) to that gap. The rival gets one unit. Divide the winner’s units by their total to get its share p. [[loss]]
-      - text: At scores two and one the gap is one and the odds are about 2.718 to 1. The share is about 0.731. Find the power of e that gives that share. This reverse operation is the natural log, ln. Reverse its sign so a smaller share costs more. [[loss]]
+      - text: The scorer gives each answer a mark. Write r<sub>w</sub> for the mark of the answer the person preferred and r<sub>l</sub> for the mark of the other. Their difference is the gap, d. The paper turns the gap into p, the chance that the preferred answer is the better one, and charges the scorer more when that chance is small. [[loss]]
       - formula: |-
-          d = r_w − r_l
+          d = r<sub>w</sub> − r<sub>l</sub>
           p = exp(d) / (1 + exp(d))
           pair cost = −ln(p)
+      - text: The last line takes the **natural log**, ln, which is the power you raise e (about 2.718) to in order to get p. A chance below one needs a negative power, so the minus sign makes the cost positive. A person ranked four to nine answers at once, and the cost is averaged over every pair in the ranking. [[loss]] [[groups]]
+      - visual: ig-loss
       - heading: From several outcomes to one objective
-      - text: In the drift figure, p is the writer’s chance of an answer and q is the fixed reference’s chance of the same answer. A chance of three quarters against one half is one and a half times as large. Take ln of each such ratio, multiply by the writer’s chance and add. This is the average drift, KL. [[objective]]
-      - heading: Add the average rewards
-      - text: E means an average. For the new replies, multiply each reward r by its chance and add. The figure gives an expected reward of about 1.500 and a drift of about 0.131. At drift weight β equal to one, the writer keeps about 1.369. [[objective]]
-      - text: For the old text, average log chances on that separate batch. In this example there is one old text with chance 0.5. At pretraining weight γ equal to 0.1, it contributes about −0.069. With the extra branch on, the total is about 1.300. This is the objective PPO trains towards. [[objective]]
+      - text: The model being trained is scored on two things at once. It gains the scorer’s mark r, averaged over the answers it writes. It loses β times its drift from the starting model. To measure drift, take each answer’s chance now, p, and its chance in the starting model, q. Take ln of p divided by q and average that using p. This average is called **KL**. [[objective]]
+      - text: Suppose there are two answers, marked 2 and 0, which the starting model wrote half the time each. If the model now writes the first three times in four, its average mark is 1.5 and its drift is about 0.131. With β at one, it keeps about 1.369. A version called PPO-ptx also adds γ times its log chance of ordinary pretraining text. [[objective]]
       - formula: |-
           KL = Σ p × ln(p / q)
           objective = E[r] − β × KL
             + γ × E[ln chance of old text]
-      - text: The sum sign Σ says to add the contributions for all the possible answers. Try equal writer and reference chances in the drift figure. Every ratio becomes one, so every log contribution is zero. [[objective]]
+      - text: E means an average, and the sum sign Σ says to add one term for each possible answer. If the model has not moved at all, p equals q for every answer, every log is zero and the leash costs nothing. [[objective]]
 check:
-  question: A person ranks three replies to a request for a short recipe. What does that ranking teach directly?
+  question: Why train a scorer, when people could mark the model's answers themselves?
   options:
-    - Which reply should score higher in each pair.
-    - The exact score each reply deserves.
-    - Which recipe claims are true.
+    - People cannot mark every answer, so the scorer stands in for them
+    - The scorer writes better answers than people
+    - People's rankings are not used at all
   answer: 1
   hints:
     - ""
-    - Could you add the same amount to every score and keep the same order?
-    - The label gives a preference. What separate evidence would check the claims?
-  why: The ranking supplies the ordering for each pair. The scorer learns from those comparisons, and the writer can then use scores for new replies. [[loss]] [[route]]
+    - The scorer does not write. It only gives a mark.
+    - The rankings are exactly what the scorer is trained on.
+  why: People rank a limited number of answers. The scorer learns from those rankings and can then mark as many answers as training needs.

@@ -1,3 +1,5 @@
+// Published results: Section 4.1. Everything else here is computed on invented inputs.
+
 /** Every ranked pair, with the earlier item as the human winner. */
 export function pairs<T>(rank: readonly T[]): [T, T][] {
   return rank.flatMap((winner, i) => rank.slice(i + 1).map((loser): [T, T] => [winner, loser]));
@@ -49,6 +51,6 @@ export function objective(share: number, beta: number, mix: boolean) {
 }
 
 export const results = [
-  { baseline: 'GPT-3', score: 85, error: 3, setup: 'User instruction alone' },
-  { baseline: 'Few-shot GPT-3', score: 71, error: 4, setup: 'Example instructions and answers first' },
+  { against: 'Against plain GPT-3', score: 85, error: 3 },
+  { against: 'Against GPT-3 shown a few examples first', score: 71, error: 4 },
 ] as const;

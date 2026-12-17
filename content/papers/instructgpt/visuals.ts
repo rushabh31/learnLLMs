@@ -1,241 +1,202 @@
-import { UI, h, set } from '@/ui';
+import { UI, h, s, set, type Child } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
-import { comparison, objective, pairs, promptLoss, results } from './numbers';
-import './visuals.css';
+import { depth, story, type Beat } from '@/visuals/story';
+import { comparison, objective, promptLoss, results } from './model';
+import './figures.css';
 
 const fmt = (n: number): string => String(+n.toFixed(3)).replace('-', '−');
 const pct = (n: number): string => (100 * n).toFixed(1) + '%';
 const chanceDigits = (n: number): string => Number(n.toPrecision(5)).toString();
 
-function walk(size: number, render: (step: number, moving: boolean) => void, host?: HTMLElement) {
+/** Back, Next and Restart for the two arithmetic steppers of the deeper depths. */
+function walk(size: number, render: (step: number, moving: boolean) => void) {
   let step = 0;
-  let player: ReturnType<typeof UI.loop> | undefined;
-  const stop = (): void => {
-    player?.stop();
-    player = undefined;
-    play.textContent = 'Play';
-  };
-  const play = UI.btn(
-    'Play',
-    () => {
-      if (!host || player?.on || step === size - 1) {
-        stop();
-        return;
-      }
-      let last = performance.now();
-      play.textContent = 'Pause';
-      player = UI.loop(host, () => {
-        const now = performance.now();
-        if (now - last < 1600) return;
-        last = now;
-        go(step + 1);
-        if (step === size - 1) stop();
-      });
-      player.stopped = stop;
-    },
-    'sm',
-  );
   const count = h('output.ig-count', { 'aria-live': 'polite' });
-  const go = (n: number): void => {
-    step = n;
-    const focused = document.activeElement;
+  const show = (moving: boolean): void => {
     back.disabled = step === 0;
-    next.disabled = play.disabled = step === size - 1;
+    next.disabled = step === size - 1;
+    count.textContent = `Step ${step + 1} of ${size}`;
+    render(step, moving);
+  };
+  const go = (n: number): void => {
+    const focused = document.activeElement;
+    step = n;
+    show(true);
     if (focused === back && back.disabled) next.focus();
     if (focused === next && next.disabled) back.focus();
-    count.textContent = `Step ${step + 1} of ${size}`;
-    render(step, true);
   };
-  const back = UI.btn(
-    'Back',
-    () => {
-      stop();
-      go(step - 1);
-    },
-    'sm',
-  );
-  const next = UI.btn(
-    'Next',
-    () => {
-      stop();
-      go(step + 1);
-    },
-    'sm',
-  );
-  const restart = UI.btn(
-    'Restart',
-    () => {
-      stop();
-      go(0);
-    },
-    'sm',
-  );
-  const bar = h('div.ig-toolbar', back, next, host ? play : null, restart, count);
+  const back = UI.btn('Back', () => go(step - 1), 'sm');
+  const next = UI.btn('Next', () => go(step + 1), 'sm');
   return {
-    bar,
-    stop,
+    bar: h(
+      'div.ig-toolbar',
+      back,
+      next,
+      UI.btn('Restart', () => go(0), 'sm'),
+      count,
+    ),
     refresh: () => render(step, true),
-    start: () => {
-      back.disabled = true;
-      count.textContent = `Step 1 of ${size}`;
-      render(0, false);
-    },
+    start: () => show(false),
   };
+}
+
+/* ---------- the idea: one instruction, from a rambling reply to a good one ---------- */
+
+// Every reply and every mark below is invented.
+const ramble = 'The cat is sleeping peacefully on the soft mat.';
+const shown = 'Curled, warm, asleep.';
+const practised = 'Soft, still, dreaming.';
+const replies = ['Small sleepy cat.', 'The cat sleeps soundly.', 'A cat is asleep on the mat.'];
+/** The scorer's mark for first, second and third place, out of 100. */
+const marks = [90, 56, 24];
+const words = (reply: string): string => `${reply.split(' ').length} words`;
+
+const bar = (value: number): HTMLElement => h('span.ig-mark', h('i', { style: { width: value + '%' } }));
+const card = (reply: string, ...rest: Child[]): HTMLElement => h('div.ig-card', h('span', reply), rest);
+const who = (label: string, person = false): HTMLElement =>
+  h(
+    'div.ig-who',
+    person
+      ? s(
+          'svg',
+          { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+          s('circle', { cx: 12, cy: 7, r: 5 }),
+          s('path', { d: 'M2 23c0-6 4-9 10-9s10 3 10 9z' }),
+        )
+      : null,
+    label,
+  );
+
+function route(host: HTMLElement): void {
+  const f = UI.fig(host, { do: 'Step through one instruction', tag: 'sketch' });
+  let order = [0, 1, 2];
+  const swap = UI.btn(
+    'Swap first two',
+    () => {
+      order = [order[1], order[0], order[2]];
+      board.go(board.at);
+    },
+    'sm',
+  );
+  const beat = (title: string, idea: string, closer = idea, full = closer): Beat => ({ title, say: { idea, closer, full } });
+  const follow = 'Change the person’s order and the scorer’s marks follow.';
+  const board = story(f, {
+    label: 'One instruction, from a first reply to a better one',
+    beats: [
+      beat('The model rambles', 'Trained only to continue text, the model writes something true and ignores the request.'),
+      beat(
+        'A person shows',
+        'A person writes a good answer. The model is trained to imitate answers like it.',
+        undefined,
+        'A person writes a good answer. Training on such answers gives the paper’s <b>supervised model</b>.',
+      ),
+      beat('A person ranks', 'The model answers several ways. A person puts them in order, best first.', follow),
+      beat(
+        'A scorer learns the order',
+        'A second model learns to give marks that agree with the person’s order.',
+        follow,
+        follow + ' The paper calls the scorer a <b>reward model</b>.',
+      ),
+      beat(
+        'The model practises',
+        'The model writes, the scorer marks, and the model is nudged towards higher marks. Now it does as asked.',
+        undefined,
+        'The model writes, the scorer marks, and a method called <b>PPO</b> nudges the model towards higher marks.',
+      ),
+    ],
+    draw(stage, i, from) {
+      if (depth() < 2) order = [0, 1, 2];
+      swap.disabled = i !== 2 && i !== 3;
+      const ranked = order.map((id, place) =>
+        h(
+          'div.ig-card.ig-ranked',
+          h('b', { cls: i === 2 && !place ? 'ig-look' : '' }, place + 1),
+          h('span', replies[id]),
+          i === 3 ? bar(marks[place]) : null,
+        ),
+      );
+      const scenes: Child[][] = [
+        [who('The model writes'), card(ramble), h('b.ig-pill.ig-look', words(ramble))],
+        [
+          who('A person writes', true),
+          h('div.ig-card.ig-ring', h('span', shown)),
+          h('div.ig-arrow', '↓ the model learns to imitate it'),
+          h('div.ig-card.ig-model', 'The model'),
+        ],
+        [who('A person ranks them, best first', true), ranked],
+        [who('The scorer gives each one a mark'), ranked],
+        [
+          h(
+            'div.ig-duo',
+            card(ramble, h('small', 'Before · scorer’s mark'), bar(22)),
+            h('div.ig-arrow', h('span', 'practice')),
+            h('div.ig-card.ig-ring', h('span', practised), h('small', 'After · ', h('b.ig-look', words(practised))), bar(94)),
+          ),
+        ],
+      ];
+      const scene = h('div.ig-beat', h('p.ig-ask', 'Asked: “Describe the sleeping cat in exactly three words”'), scenes[i]);
+      stage.append(scene);
+      if (i < 3 || i !== from + 1 || !UI.motion()) return;
+      const fills = [...scene.querySelectorAll<HTMLElement>('.ig-mark i')].map((el) => [el, parseFloat(el.style.width)] as const);
+      UI.tween(stage, 600, (t) => fills.forEach(([el, to]) => (el.style.width = to * t + '%')));
+    },
+  });
+  board.extra.append(h('div.ig-swap.depth-closer', swap));
+}
+
+/* ---------- see it happen: how wrong the scorer counts as being ---------- */
+
+function pair(host: HTMLElement): void {
+  const f = UI.fig(host, { do: 'Move the gap between the two marks', tag: 'Paper’s formula, invented marks' });
+  const first = bar(50);
+  const last = bar(50);
+  const wrong = bar(0);
+  const line = h('code.ig-formula.depth-full');
+  const fill = (el: HTMLElement, value: number): void => {
+    (el.firstElementChild as HTMLElement).style.width = value + '%';
+  };
+  const draw = (gap: number): void => {
+    const c = comparison(gap, 0);
+    fill(first, 50 + 13 * gap);
+    fill(last, 50 - 13 * gap);
+    // the longest bar is the cost at the far left of the slider
+    fill(wrong, (100 * c.loss) / comparison(-3, 0).loss);
+    line.textContent = `−ln( chance ) = ${c.loss.toFixed(2)}`;
+    const idea =
+      gap < 0
+        ? 'The scorer has them the <b>wrong way round</b>. This counts as very wrong, and the nudge is large.'
+        : gap === 0
+          ? 'The scorer <b>cannot tell them apart</b>. That counts as wrong, and it is nudged.'
+          : gap < 1.5
+            ? 'The scorer <b>leans the right way</b>, but it is not sure. It still gets a small nudge.'
+            : 'The scorer <b>agrees with the person</b>. Almost nothing to fix.';
+    const closer = `${idea} It gives the preferred answer a <b>${Math.round(100 * c.chance)}%</b> chance of being better.`;
+    f.say({ idea, closer, full: closer });
+  };
+  const slider = UI.slider({
+    label: 'Scorer’s mark for the preferred answer, minus its mark for the other',
+    min: -3,
+    max: 3,
+    step: 0.5,
+    value: 0,
+    fmt: (v) => (v > 0 ? '+' : '') + fmt(v),
+    on: draw,
+  });
+  f.body.append(slider.el);
+  f.side.append(
+    h(
+      'div.ig-pairfig',
+      card(replies[0], h('small', 'Person’s choice · scorer’s mark'), first),
+      card(replies[2], h('small', 'The other · scorer’s mark'), last),
+      h('div.ig-wrong', h('b', 'How wrong the scorer is'), wrong),
+      line,
+    ),
+  );
+  draw(0);
 }
 
 function tile(label: string, value: string, cls = ''): HTMLElement {
   return h('div.ig-tile', { class: 'ig-tile ' + cls }, h('small', label), h('b', value));
-}
-
-function route(host: HTMLElement): void {
-  const f = UI.fig(host, { do: 'Follow one instruction.', tag: 'sketch', say: 'right' });
-  const answer = ['The cat sleeps.', 'A cat is asleep.', 'The dog sleeps.'];
-  const labels = ['A', 'B', 'C'];
-  let rank = [0, 1, 2];
-  const scene = h('div');
-  let redraw: () => void;
-  const up = UI.btn(
-    'Swap first two',
-    () => {
-      rank = [rank[1], rank[0], rank[2]];
-      redraw();
-    },
-    'sm',
-  );
-  const down = UI.btn(
-    'Swap last two',
-    () => {
-      rank = [rank[0], rank[2], rank[1]];
-      redraw();
-    },
-    'sm',
-  );
-  const choices = h('div.ig-toolbar', up, down);
-  const steps = walk(
-    5,
-    (i, moving) => {
-      redraw = () => {
-        steps.stop();
-        draw(i, true);
-      };
-      draw(i, moving);
-    },
-    host,
-  );
-
-  function draw(i: number, moving: boolean): void {
-    const order = pairs(rank);
-    const previous = new Map(
-      [...scene.querySelectorAll<HTMLElement>('[data-reply]')].map((el) => [el.dataset.reply, el.getBoundingClientRect()]),
-    );
-    const oldWins = [...scene.querySelectorAll<HTMLElement>('.ig-wins i')];
-    const previousDots = new Map(oldWins.map((dot) => [dot.dataset.win, dot.getBoundingClientRect()]));
-    const slips = rank.map((id, index) =>
-      h(
-        'div.ig-slip',
-        {
-          'data-reply': labels[id],
-          cls: index === 0 ? 'ig-active' : '',
-        },
-        h('b', labels[id]),
-        h('span', answer[id]),
-        i >= 2
-          ? h(
-              'span.ig-wins',
-              {
-                'aria-label': `${order.filter(([win]) => win === id).length} ranking wins`,
-              },
-              ...order.filter(([win]) => win === id).map(([, lose]) => h('i', { 'data-win': [id, lose].sort().join('-') }, '●')),
-            )
-          : null,
-      ),
-    );
-    const scenes = [
-      [tile('Person shows an answer', answer[0]), tile('Writer learns from examples', 'Supervised writer', 'ig-active')],
-      [],
-      order.map(([win, lose]) =>
-        h('div.ig-pair', { 'data-pair': [win, lose].sort().join('-') }, h('b', labels[win]), h('span', 'beats →'), h('b', labels[lose])),
-      ),
-      [
-        tile('Scorer learns from comparison pairs', 'Reward model'),
-        tile('Fresh reply goes through the scorer', '“The cat snoozes.” → score', 'ig-active'),
-      ],
-      [
-        h(
-          'div.ig-writer-shift',
-          h('small', 'Fixed scorer and reference'),
-          h('b', 'Writer becomes more likely to say “The cat snoozes.”'),
-          h('small', 'Illustration · give a reply with a positive score a larger share'),
-          h('div.ig-chance', h('i'), h('span', { title: 'Old chance' })),
-          h('small.depth-closer', 'Old chance 40% → new chance 60%'),
-          h('small.depth-closer', 'PPO-ptx also uses extra pretraining text.'),
-        ),
-      ],
-    ];
-    const closer = [
-      'Demonstration data → model',
-      'Candidate answers → ranked data',
-      'Ranked data → paired data',
-      'Paired data → scorer → new score',
-      'Fixed models → writer update',
-    ][i];
-    const notation = [
-      'SFT means supervised fine-tuning. It updates the writer using demonstrations.',
-      'Each letter names one candidate. The human decides their order.',
-      `Each answer meets two others. Count each pair once: 3 × 2 ÷ 2 = ${order.length}.`,
-      `For an example scorer, ${labels[order[0][0]]} scores 2 and ${labels[order[0][1]]} scores 1.
-      Gap 2 − 1 = 1 → e¹ ÷ (1 + e¹) ≈ ${pct(comparison(2, 1).chance)} chance of the preferred reply in the scorer’s comparison model.`,
-      'PPO means proximal policy optimisation. It updates the writer. PPO-ptx adds a pretraining update.',
-    ][i];
-    choices.hidden = i !== 1 && i !== 2;
-    set(
-      scene,
-      h('b.ig-prompt', 'Describe the sleeping cat in exactly three words.'),
-      i > 0 && i < 4 ? h('div.ig-slips', slips) : null,
-      h('div.ig-route', scenes[i]),
-      i < 3 ? h('div.depth-closer.ig-key', closer) : null,
-      h('div.depth-full.ig-note', notation),
-    );
-    if (moving) {
-      for (const slip of slips) {
-        const prior = previous.get(slip.dataset.reply);
-        const target = slip.getBoundingClientRect();
-        if (prior)
-          UI.tween(host, 380, (t) => {
-            slip.style.translate = `${(prior.left - target.left) * (1 - t)}px ${(prior.top - target.top) * (1 - t)}px`;
-          });
-        for (const dot of slip.querySelectorAll<HTMLElement>('.ig-wins i')) {
-          const source =
-            previousDots.get(dot.dataset.win) ?? scene.querySelector(`[data-pair="${dot.dataset.win}"] b`)?.getBoundingClientRect();
-          if (!source) continue;
-          const at = dot.getBoundingClientRect();
-          UI.tween(host, 450, (t) => {
-            dot.style.translate = `${(source.left + source.width / 2 - at.left) * (1 - t)}px ${(source.top - at.top) * (1 - t)}px`;
-          });
-        }
-      }
-      const chance = scene.querySelector<HTMLElement>('.ig-chance i');
-      if (chance)
-        UI.tween(host, 420, (t) => {
-          chance.style.width = `${40 + 20 * t}%`;
-        });
-    }
-    const story = [
-      'An example shows the writer what a good reply looks like.',
-      'Swap answers to give your own ranking. This local choice trains no model.',
-      `The left reply wins each comparison.`,
-      'The scorer can read a fresh reply.',
-      'The writer uses scorer feedback and pays for drift.',
-    ][i];
-    f.say({
-      idea: story,
-      closer: i === 2 ? 'Each answer appears in two pairs, once for each rival.' : story,
-      full: i === 4 ? 'The scorer and reference stay fixed.' : story,
-    });
-  }
-  f.body.append(choices, steps.bar);
-  f.side.append(scene);
-  steps.start();
 }
 
 type Shape = 'add' | 'subtract' | 'share' | 'growth' | 'weight' | 'divide';
@@ -450,11 +411,11 @@ function loss(host: HTMLElement): void {
         `p = ${fmt(c.odds)} ÷ ${fmt(c.total)}. Turning a gap into this share is called the sigmoid, σ(d).`,
       ),
       row(
-        'Run the growth table backwards',
+        'Take the natural log',
         fmt(c.log),
         'growth',
         [['Winner’s share', c.chance]],
-        'Find the growth input that lands on the winner’s share. A share below one needs a negative input.',
+        'The natural log of the share is the power you raise e to in order to get it. Below one, the power is negative.',
         `ln(p) means the power of e that gives p. For p ≈ ${chanceDigits(c.chance)}, ln(p) ≈ ${fmt(c.log)}.`,
       ),
       row(
@@ -463,7 +424,7 @@ function loss(host: HTMLElement): void {
         'subtract',
         [
           ['Start', 0],
-          ['Backward growth', c.log],
+          ['Natural log', c.log],
         ],
         'A miss should cost a positive amount. At a tie the cost is about 0.693.',
         `Pair loss = −ln(σ(r_w − r_l)) ≈ −(${fmt(c.log)}).`,
@@ -524,70 +485,70 @@ function loss(host: HTMLElement): void {
 }
 
 function evidence(host: HTMLElement): void {
-  const f = UI.fig(host, { do: 'Change the GPT-3 baseline.', tag: 'Published results' });
-  const scene = h('div');
-  let selected = 0;
-  const draw = (): void => {
-    const current = results[selected];
-    const gap = results[0].score - results[1].score;
-    const row = (item: (typeof results)[number], cls: string): HTMLElement =>
-      h(
-        'div.ig-result',
-        { class: 'ig-result ' + cls },
-        h('span', item.baseline),
-        h(
-          'div.ig-ruler',
-          h('i', { style: { width: item.score + '%' } }),
-          h('b.depth-closer.ig-whisker', {
-            style: { left: item.score - item.error + '%', width: 2 * item.error + '%' },
-            'aria-hidden': 'true',
-          }),
-        ),
-        h('b', `${item.score}%`),
-        h('small.depth-closer', `${item.setup} · ±${item.error} points`),
-      );
-    set(
-      scene,
-      h('b', '175B InstructGPT preferred'),
-      row(current, 'ig-chosen'),
-      row(results[1 - selected], 'depth-closer'),
-      h('div.ig-ticks', h('span', '0%'), h('span', '100%')),
-      h('div.depth-full.ig-ticks.ig-gap', h('span', { style: { width: gap + '%', 'margin-left': results[1].score + '%' } })),
-      h('div.depth-full.ig-note', `${results[0].score} − ${results[1].score} = ${gap} percentage points between estimates.`),
+  const f = UI.fig(host, { do: 'Which answer did readers prefer?', tag: 'Paper’s numbers' });
+  const split = ({ against, score }: (typeof results)[number]): HTMLElement =>
+    h(
+      'div.ig-split',
+      h('span', `${against}: `, h('b', `${score} in 100`)),
+      bar(score),
+      h('small', h('span', `InstructGPT ${score}`), h('span', `GPT-3 ${100 - score}`)),
     );
-    f.say({
-      idea: `Labellers preferred InstructGPT in ${current.score}% of these comparisons.`,
-      closer: `The paper reports ±${current.error} percentage points for this estimate.`,
-      full: 'The bracket compares the two point estimates on the same 0–100% scale.',
-    });
-  };
-  f.body.append(
-    UI.seg(
-      [
-        [0, 'Plain GPT-3'],
-        [1, 'Few-shot GPT-3'],
-      ],
-      0,
-      (v) => {
-        selected = v;
-        draw();
-      },
-      { label: 'GPT-3 baseline' },
-    ),
-  );
-  f.side.append(scene);
-  draw();
+  f.side.append(h('div.ig-results', results.map(split), h('p.note', 'Section 4.1 of the paper.')));
+  const [plain, few] = results;
+  f.say({
+    idea: 'Readers chose InstructGPT more often both times. The worked examples helped GPT-3, but not enough to catch up.',
+    closer:
+      'These are the two models compared directly. Figure 1 of the paper compares every model with a different one, so its numbers differ.',
+    full: `The paper reports <b>${plain.score} ± ${plain.error}%</b> and <b>${few.score} ± ${few.error}%</b> for its largest InstructGPT model, compared directly.`,
+  });
 }
 
 function drift(host: HTMLElement): void {
-  const f = UI.fig(host, { do: 'Move the writer’s chances.', tag: 'Real maths' });
+  const f = UI.fig(host);
+  f.el
+    .querySelector('.fig-do')
+    ?.append(h('span.depth-before-full', 'Move the leash from loose to tight'), h('span.depth-full', 'Step through the paper’s objective'));
+  f.el
+    .querySelector('.fig-top')
+    ?.append(h('span.live.sketch.depth-before-full', 'Illustration'), h('span.live.sketch.depth-full', 'Real maths'));
+  const mark = bar(0);
+  const far = bar(0);
+  let loose = '';
+  let full = '';
+  const say = (): void => f.say({ idea: loose, closer: loose, full });
+  const tie = (v: number): void => {
+    // invented: a tighter leash costs some of the mark and saves much more of the distance
+    for (const [el, value] of [
+      [mark, 92 - 4.5 * v],
+      [far, 94 - 8.4 * v],
+    ] as const)
+      (el.firstElementChild as HTMLElement).style.width = value + '%';
+    loose =
+      v < 4
+        ? 'With almost no leash the model <b>chases marks</b> and may drift into odd writing the scorer happens to like.'
+        : v < 7
+          ? 'In between, the model <b>earns a good mark</b> without wandering far from the model it was.'
+          : 'A tight leash <b>keeps it close</b> to the model it was, and it gains less.';
+    say();
+  };
+  const leash = UI.slider({
+    label: 'Leash',
+    min: 0,
+    max: 10,
+    value: 0,
+    lo: 'loose',
+    hi: 'tight',
+    fmt: (v) => (v < 4 ? 'loose' : v < 7 ? 'medium' : 'tight'),
+    on: tie,
+  });
+  tie(0);
   const scene = h('div');
   let share = 0.75;
   let beta = 1;
   let mix = false;
   const steps = walk(12, draw);
   const shareSlider = UI.slider({
-    label: 'Writer’s chance of A',
+    label: 'Chance of A',
     min: 0.1,
     max: 0.9,
     step: 0.05,
@@ -619,7 +580,7 @@ function drift(host: HTMLElement): void {
       mix = Boolean(v);
       steps.refresh();
     },
-    { label: 'Writer training objective' },
+    { label: 'Training objective' },
   );
   function draw(i: number, animate: boolean): void {
     const o = objective(share, beta, mix);
@@ -641,23 +602,23 @@ function drift(host: HTMLElement): void {
         o.ratios.map(fmt).join(' and ') + ' times',
         'share',
         per(o.chances),
-        'Compare each writer chance with the fixed reference’s half share.',
-        `Ratio = p ÷ q. Writer chance p is ${o.chances.map(fmt).join(' or ')}. Reference q is 0.5 for each.`,
+        'Compare each of the model’s chances with the starting model’s half share.',
+        `Ratio = p ÷ q. The model’s chance p is ${o.chances.map(fmt).join(' or ')}. Reference q is 0.5 for each.`,
       ),
       row(
-        'Run the growth table backwards',
+        'Take the natural log',
         o.logs.map(fmt).join(' and '),
         'growth',
         per(o.ratios),
-        'Find the growth input for each ratio. Less than one gives a negative result.',
+        'The natural log of a ratio is the power you raise e to in order to get it. Below one, the power is negative.',
         `ln reverses e’s growth. ln(${fmt(o.ratios[0])}) and ln(${fmt(o.ratios[1])}).`,
       ),
       row(
-        'Take each writer’s share',
+        'Weight each log by its chance',
         o.weightedLogs.map(fmt).join(' and '),
         'weight',
         per(o.logs),
-        'Each outcome’s log counts in proportion to how often the writer picks it.',
+        'Each outcome’s log counts in proportion to how often the model picks it.',
         `p × ln(p ÷ q) = ${fmt(o.chances[0])} × (${fmt(o.logs[0])}) for A, ${fmt(o.chances[1])} × (${fmt(o.logs[1])}) for B.`,
       ),
       row(
@@ -666,7 +627,7 @@ function drift(host: HTMLElement): void {
         'add',
         per(o.weightedLogs),
         'Individual contributions can be negative. Their sum is at least zero and vanishes when the chances agree.',
-        'This average log ratio is the KL divergence from the fixed reference.',
+        'This average log ratio is the KL divergence from the starting model.',
       ),
       row(
         'Set the price of drift',
@@ -693,7 +654,7 @@ function drift(host: HTMLElement): void {
         'add',
         per(o.weightedRewards),
         'Add the weighted scores for the average reward you would get over many draws.',
-        'E[r] means the reward averaged over answers drawn from the writer.',
+        'E[r] means the reward averaged over answers drawn from the model.',
       ),
       row(
         'Subtract the drift penalty',
@@ -715,14 +676,14 @@ function drift(host: HTMLElement): void {
           ['Equal parts', 2],
         ],
         'This separate example represents a piece of the original training text.',
-        'The writer gives this piece chance 0.5.',
+        'The model gives this piece chance 0.5.',
       ),
       row(
-        'Read its growth input',
+        'Take its natural log',
         fmt(o.pretrainLog),
         'growth',
         [['Pretraining chance', 0.5]],
-        'Go backwards in the growth table from one half.',
+        'One half is below one, so the power of e that gives it is negative.',
         'ln(0.5) is the natural log of the chance of that text.',
       ),
       row(
@@ -744,7 +705,7 @@ function drift(host: HTMLElement): void {
           ['After penalty', o.subtotal],
           ['Extra part', o.pretrain],
         ],
-        'The writer aims to make this total larger. The optional branch rewards assigning more chance to the old text.',
+        'The model aims to make this total larger. The optional branch rewards assigning more chance to the old text.',
         `E[r] − β × KL + γ × E[ln chance] ≈ ${fmt(o.subtotal)} + (${fmt(o.pretrain)}). The second E averages over old text.`,
       ),
     ];
@@ -755,22 +716,23 @@ function drift(host: HTMLElement): void {
       [0, 0],
     ];
     set(scene, moveDrawing(moves[i], animate));
-    f.say({
-      idea: moves[i].caption,
-      closer: i < 8 ? 'Fixed reference · 50% A, 50% B.' : 'The pretraining text is a separate example.',
-      full:
-        i < 8
-          ? 'These are two possible answers, each one token long.'
-          : 'The extra branch changes the objective when its weight is positive.',
-    });
+    full = moves[i].caption;
+    say();
   }
-  f.body.append(h('div.ig-controls', shareSlider.el, betaSlider.el), branch, steps.bar);
-  f.side.append(scene);
+  f.body.append(
+    h('div.depth-before-full', leash.el),
+    h('div.depth-full.ig-steps', h('div.ig-controls', shareSlider.el, betaSlider.el), branch, steps.bar),
+  );
+  f.side.append(
+    h('div.depth-before-full.ig-leash', h('b', 'Scorer’s mark'), mark, h('b', 'Distance from the starting model'), far),
+    h('div.depth-full', scene),
+  );
   steps.start();
 }
 
 export default defineVisuals({
   'ig-route': route,
+  'ig-pair': pair,
   'ig-loss': loss,
   'ig-results': evidence,
   'ig-drift': drift,

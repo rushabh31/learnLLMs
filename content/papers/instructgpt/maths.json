@@ -121,7 +121,7 @@
   {
     "title": "Balance reward and drift",
     "ask": "Does favouring one answer pay after the drift charge?",
-    "key": "p is the writer’s chance and q the reference chance. E means average. ln finds the power of e that gives a ratio. KL averages these powers using p. Here drift costs β = 1 per nat and old text gets weight γ = 0.1.",
+    "key": "p is the model’s chance now and q the starting model’s chance. E means average. ln finds the power of e that gives a ratio. KL averages these powers using p. Here drift costs β = 1 per nat and old text gets weight γ = 0.1.",
     "rule": "KL = Σ p ln(p/q); objective = E[r] − β KL + γ E[ln chance of old text]",
     "unit": "objective",
     "cases": [
@@ -173,7 +173,7 @@
             }
           ],
           [
-            "Charge one point per unit of drift. The writer keeps about 1.369 of its 1.5 points.",
+            "Charge one point per unit of drift. The model keeps about 1.369 of its 1.5 points.",
             "1.5 − 0.131 ≈ 1.369",
             "E[r] − β KL ≈ 1.5 − 1 × 0.13081 ≈ 1.36919",
             null,
@@ -195,7 +195,7 @@
         "label": "50% preferred",
         "steps": [
           [
-            "Half the answers earn 2 points. The rest earn zero, so the writer averages 1 point.",
+            "Half the answers earn 2 points. The rest earn zero, so the model averages 1 point.",
             "0.5 × 2 + 0.5 × 0 = 1.000",
             "E_p[r] = (0.5 × r₁) + (0.5 × r₂) = (0.5 × 2) + (0.5 × 0) = 1",
             null,
@@ -239,7 +239,7 @@
             }
           ],
           [
-            "The writer keeps its full point because the drift charge is zero.",
+            "The model keeps its full point because the drift charge is zero.",
             "1 − 0 = 1",
             "E[r] − β KL = 1 − 1 × 0 = 1",
             null,
@@ -258,6 +258,6 @@
         ]
       }
     ],
-    "related": ["Imagine the writer has just two one-token answers"]
+    "related": ["The scorer, which the paper calls the"]
   }
 ]
