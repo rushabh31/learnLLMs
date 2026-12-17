@@ -61,7 +61,7 @@ works:
   - heading: Race plain steps against Adam
   - text: Take two fresh copies of the course model. Train both on the same sentences, in the same order, with the same step size. One follows each slope as it comes. The other uses Adam. Watch how wrong each one still is as the nudges go by. [[ours]]
   - visual: adam-race
-  - text: With a sensible step size Adam gets there many times sooner. Give it a step size that is far too big and Adam can overshoot badly. So you still have to pick a sensible size, but in general Adam needs much less fiddling to find one. [[ours]] [[tuning]]
+  - text: With a sensible step size Adam gets there many times sooner. Give it a step size that is far too big and Adam overshoots badly, while plain steps cope. So you still have to pick a sensible size. The authors report that Adam’s settings usually need little tuning. [[ours]] [[tuning]]
 found:
   - heading: What the authors measured
   - text: The authors trained several kinds of model with Adam and with earlier methods, and drew how fast the training cost fell. On a task of sorting movie reviews, Adam lowered the cost about as fast as an earlier method called AdaGrad. [[sparse]]
@@ -70,7 +70,7 @@ limits:
   - heading: Fast in practice, proved only for simple cases
   - text: The results are curves of training cost on a few tasks. The paper’s proof that Adam must settle covers a simpler kind of problem than a neural network, so for networks its success is something observed and not something proved. [[scope]]
   - text: "**Illustrations.** The split into a direction and a size follows Sebastian Ruder’s [overview of gradient descent optimization algorithms](https://www.ruder.io/optimizing-gradient-descent/)."
-takeaway: Adam remembers the last few slopes. When they agree it takes full steps, and when they flip it takes small ones. That makes training far less fussy about step size. [[tuning]]
+takeaway: Adam remembers the last few slopes. When they agree it takes full steps, and when they flip it takes small ones. Every number in the model gets a step that suits its own slopes.
 more:
   - title: The maths, gently
     hint: why an average that starts at nothing reads too low

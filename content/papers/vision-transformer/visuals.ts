@@ -244,9 +244,9 @@ function reader(host: HTMLElement): void {
 /* ---------- the obstacle: how many comparisons ---------- */
 
 const captions = {
-  32: 'Few patches, little work, but the ears are a blur.',
+  32: 'Few patches and little work. But each patch is large, so it mixes cat and background.',
   16: 'A good middle. Each patch holds a small piece of the cat.',
-  8: 'Sharp detail, and the comparisons have grown sixteen times.',
+  8: 'Small patches keep the detail apart. The comparisons are sixteen times the middle cut’s.',
 };
 
 function grid(host: HTMLElement): void {
@@ -315,8 +315,9 @@ function results(host: HTMLElement): void {
       ),
     ),
   );
+  const gain = (transfer[1].mean - transfer[0].mean).toFixed(1);
   f.say({
-    idea: 'Same model, same test. More pictures to learn from, better score.',
+    idea: `Same model, same test. More pictures gave ${gain} points more. The bars start at ${from}% so the gap shows.`,
     closer: 'Same model, same test, better score. The two collections differ in their pictures as well as their number.',
     full: 'Each score is the mean of three runs, fine-tuned at 512 pixels. The two collections differ in more than size.',
   });

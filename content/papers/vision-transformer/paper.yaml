@@ -61,7 +61,7 @@ works:
 found:
   - heading: It needs a great many pictures
   - text: The authors first trained the same model on collections of different sizes, then tested it on one standard set of photos. [[collections]]
-  - text: With the smallest collection, about 1.3 million pictures, it fell behind the older kind of image model. With about 300 million it scored higher than with 14 million. [[training]] [[scores]]
+  - text: With the smallest collection, about 1.3 million pictures, it fell behind the older kind of image model. With about 300 million it scored higher than with 14 million, and a larger version matched the best image models of its time. [[training]] [[scores]]
   - visual: vit-transfer
 limits:
   - heading: Almost nothing about pictures is built in

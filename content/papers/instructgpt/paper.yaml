@@ -70,14 +70,14 @@ works:
   - visual: ig-pair
 found:
   - heading: Readers preferred it, most of the time
-  - text: The authors gave readers the same request answered by two models and asked which answer was better. The requests came from customers and had not been used in training. Readers chose InstructGPT over plain GPT-3 in 85 of every 100 comparisons. [[test-set]] [[evidence]]
+  - text: The authors gave readers the same request answered by two models and asked which answer was better. The requests came from customers and had not been used in training. With both models the same large size, readers chose InstructGPT over plain GPT-3 in 85 of every 100 comparisons. [[test-set]] [[evidence]]
   - visual: ig-results
   - text: Even when GPT-3 was first shown a few worked examples in its prompt, a trick that usually helps, readers still chose InstructGPT in 71 of every 100. [[evidence]]
 limits:
   - heading: It learns the taste of the people who marked it
-  - text: The scorer copies the preferences of the particular people hired to rank answers. Someone else might have ranked them differently, and the person who wrote a request may have meant something the marker did not see. [[raters]] [[evaluation]]
-  - text: Doing what it is asked also cuts both ways. A model that follows instructions better can follow a harmful instruction better too. [[limits]]
-  - text: "**Illustrations.** The separation of the first model, the scorer and the updated model follows [Illustrating Reinforcement Learning from Human Feedback](https://huggingface.co/blog/rlhf) by Nathan Lambert, Louis Castricato, Leandro von Werra and Alex Havrilla."
+  - text: The scorer copies the taste of the people hired to rank answers. Others might have ranked them differently, and a marker may not see what the writer of a request meant. [[raters]] [[evaluation]]
+  - text: Doing what it is asked cuts both ways. A model that follows instructions better follows harmful ones better too. [[limits]]
+  - text: "**Illustrations.** Keeping the model, the scorer and the trained model apart follows [Illustrating Reinforcement Learning from Human Feedback](https://huggingface.co/blog/rlhf) by Nathan Lambert, Louis Castricato, Leandro von Werra and Alex Havrilla."
 takeaway: People show good answers and rank the model's own. A scorer learns their taste, and the model practises until the scorer rates it higher. The result does what it is asked far more often.
 more:
   - title: The maths, gently
