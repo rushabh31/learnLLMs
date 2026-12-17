@@ -31,7 +31,7 @@ export const pairs: Visual = (host) => {
       : `${words} rows × ${words} keys = ${count}`;
     f.say({
       idea: causal
-        ? 'A word that is being written cannot look ahead, so about half the pairs go.'
+        ? `A word that is being written cannot look ahead. That leaves ${count} of the ${words * words} pairs.`
         : `Each row is one word looking, and each square is a word it checks. ${words} words make ${count} pairs.`,
       closer: 'One lit row shows the checks for one word.',
       full: causal ? 'Add up the growing row lengths.' : 'Two times the words, four times the pairs.',

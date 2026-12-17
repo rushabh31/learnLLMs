@@ -40,9 +40,6 @@ sources:
   evidence:
     where: Section 4.1
     summary: In direct comparisons, 175B InstructGPT won 85 ± 3% against plain GPT-3 and 71 ± 4% against GPT-3 given a few-shot prefix.
-  evaluation:
-    where: Section 3.6
-    summary: The main measure is how labellers rate answers. Labellers can interpret an instruction differently from the customer who wrote it.
   test-set:
     where: Section 1
     summary: The main human evaluation uses API prompts from customers who were held out of training.
@@ -75,8 +72,8 @@ found:
   - text: Even when GPT-3 was first shown a few worked examples in its prompt, a trick that usually helps, readers still chose InstructGPT in 71 of every 100. [[evidence]]
 limits:
   - heading: It learns the taste of the people who marked it
-  - text: The scorer copies the taste of the people hired to rank answers. Others might have ranked them differently, and a marker may not see what the writer of a request meant. [[raters]] [[evaluation]]
-  - text: Doing what it is asked cuts both ways. A model that follows instructions better follows harmful ones better too. [[limits]]
+  - text: The scorer copies the taste of the people hired to rank answers, and other people might have ranked them differently. [[raters]]
+  - text: A model that follows instructions better also follows harmful ones better. [[limits]]
   - text: "**Illustrations.** Keeping the model, the scorer and the trained model apart follows [Illustrating Reinforcement Learning from Human Feedback](https://huggingface.co/blog/rlhf) by Nathan Lambert, Louis Castricato, Leandro von Werra and Alex Havrilla."
 takeaway: People show good answers and rank the model's own. A scorer learns their taste, and the model practises until the scorer rates it higher. The result does what it is asked far more often.
 more:
