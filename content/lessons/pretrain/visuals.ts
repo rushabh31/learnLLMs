@@ -55,7 +55,7 @@ export default defineVisuals({
       });
       const target = tk.querySelector('.tok.withheld') as HTMLElement;
       measureDepth(tk, [
-        `Target: ${w[k]}`,
+        `Answer: ${w[k]}`,
         k ? `${k} visible tokens → ${w[k]}` : `Start token → ${w[k]}`,
         `${w[k]} · pretrained ${pct(model().next(w.slice(0, k))[LM.id[w[k]]])}`,
       ]);
