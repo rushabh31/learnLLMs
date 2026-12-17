@@ -28,14 +28,23 @@ const tile = (x: number, word: string, what: string, cls = ''): SVGElement =>
 
 function pathStory(host: HTMLElement): void {
   const f = UI.fig(host, { tag: 'sketch', do: 'Step through the plug-in' });
-  let mode: 'off' | 'on' | 'fold' = 'on';
+  let folded = false;
   const line = h('output.lora-line.depth-before-full');
   const sums = h('output.lora-line.depth-full');
-  const say = (): void => {
-    line.textContent =
-      mode === 'off' ? '[2, 1] stays [2, 1]' : mode === 'on' ? '[2, 1] becomes [4, 0]' : '[2, 1] becomes [4, 0], with one table';
-  };
-  say();
+  // each choice is a view of a beat: trained and in is beat 4, out is beat 5
+  const plugIn = UI.seg<'off' | 'on' | 'fold'>(
+    [
+      ['off', 'Off'],
+      ['on', 'On'],
+      ['fold', 'Folded in'],
+    ],
+    'off',
+    (v) => {
+      folded = v === 'fold';
+      board.go(v !== 'off' ? 3 : board.at === 2 || board.at === 3 ? 4 : board.at);
+    },
+    { label: 'Plug-in' },
+  );
 
   const board = story(f, {
     label: 'A plug-in beside a frozen table',
@@ -50,13 +59,18 @@ function pathStory(host: HTMLElement): void {
       { title: 'Take it out again', say: 'Remove the plug-in and the original model is back, exactly.' },
     ],
     draw(stage, i, from) {
-      sums.textContent = [
-        'W · [2, 1] = [2, 1]',
-        'B starts as all zeros',
-        '[2, 1] + [0, 0] = [2, 1]',
-        '[2, 1] + [2, −1] = [4, 0]',
-        'W · [2, 1] = [2, 1], as at the start',
-      ][i];
+      folded &&= i === 3;
+      plugIn.setValue(folded ? 'fold' : i === 2 || i === 3 ? 'on' : 'off');
+      line.textContent = folded ? '[2, 1] becomes [4, 0], with one table' : i === 3 ? '[2, 1] becomes [4, 0]' : '[2, 1] stays [2, 1]';
+      sums.textContent = folded
+        ? '(W + B · A) · [2, 1] = [4, 0]'
+        : [
+            'W · [2, 1] = [2, 1]',
+            'B starts as all zeros',
+            '[2, 1] + [0, 0] = [2, 1]',
+            '[2, 1] + [2, −1] = [4, 0]',
+            'W · [2, 1] = [2, 1], as at the start',
+          ][i];
       const state = ['', 'new', 'new', 'trained', 'out'][i];
       const named = depth() > 1;
       const plug =
@@ -112,26 +126,7 @@ function pathStory(host: HTMLElement): void {
     },
   });
 
-  board.extra.append(
-    h(
-      'div.lora-extra.depth-closer',
-      UI.seg(
-        [
-          ['off', 'Off'],
-          ['on', 'On'],
-          ['fold', 'Folded in'],
-        ],
-        mode,
-        (v) => {
-          mode = v;
-          say();
-        },
-        { label: 'Plug-in' },
-      ),
-      line,
-      sums,
-    ),
-  );
+  board.extra.append(h('div.lora-extra.depth-closer', plugIn, line, sums));
 }
 
 /* ---------- see it happen: a plug-in trained on the course's own model ---------- */

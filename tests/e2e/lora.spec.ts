@@ -39,14 +39,25 @@ test('the storyboard is five beats and two buttons at Idea', async ({ page }) =>
 test('Closer adds the plug-in switch and In full the sums of the beat', async ({ page }) => {
   const fig = await figure(page, 'lora-path');
   await depth(page, 2);
-  await expect(fig.getByText('[2, 1] becomes [4, 0]', { exact: true })).toBeVisible();
-  await fig.getByRole('button', { name: 'Off', exact: true }).click();
+  // the switch and the beat always agree
+  const pick = (name: string): Promise<void> => fig.getByRole('button', { name, exact: true }).click();
   await expect(fig.getByText('[2, 1] stays [2, 1]', { exact: true })).toBeVisible();
-  await fig.getByRole('button', { name: 'Folded in', exact: true }).click();
+  await pick('On');
+  await expect(fig.locator('.story-title')).toContainText('4 of 5');
+  await expect(fig.getByText('[2, 1] becomes [4, 0]', { exact: true })).toBeVisible();
+  await pick('Folded in');
   await expect(fig.getByText('[2, 1] becomes [4, 0], with one table', { exact: true })).toBeVisible();
+  await pick('Off');
+  await expect(fig.locator('.story-title')).toContainText('5 of 5');
+  await expect(fig.getByText('[2, 1] stays [2, 1]', { exact: true })).toBeVisible();
   await depth(page, 3);
-  for (let i = 0; i < 3; i++) await fig.getByRole('button', { name: 'Next', exact: true }).click();
+  await pick('On');
   await expect(fig.getByText('[2, 1] + [2, −1] = [4, 0]', { exact: true })).toBeVisible();
+  await pick('Folded in');
+  await expect(fig.getByText('(W + B · A) · [2, 1] = [4, 0]', { exact: true })).toBeVisible();
+  await pick('Back');
+  await expect(fig.getByText('[2, 1] + [0, 0] = [2, 1]', { exact: true })).toBeVisible();
+  await expect(fig.getByRole('button', { name: 'On', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await depth(page, 1);
   await expect(fig.locator('.seg').filter({ visible: true })).toHaveCount(0);
 });
