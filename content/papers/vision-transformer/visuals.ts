@@ -1,407 +1,328 @@
-import { UI, h, s, set, type Loop } from '@/ui';
+import { UI, h, s, set, type Child, type DepthCopy } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
+import { story, type Beat } from '@/visuals/story';
 import { catPatches, catPixels, flattenCatPatch, patchShape, project, rgbShape, transfer, weights } from './maths';
-import './visuals.css';
+import './figures.css';
 
 const pixelColors = ['var(--paper)', 'var(--deep)', 'var(--ink)', 'var(--ink3)'];
+const number = (n: number): string => n.toLocaleString('en-US');
+const signed = (n: number): string => String(n).replace('-', '−');
 
 function mosaic(x = 0, y = 0, size = 100) {
   const cell = 100 / catPixels.length;
   return s(
     'svg',
     { x, y, width: size, height: size, viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+    s('rect', { width: 100, height: 100, fill: pixelColors[0] }),
     catPixels.flatMap((row, j) =>
       [...row].map((color, i) =>
-        s('rect', {
-          x: i * cell,
-          y: j * cell,
-          width: cell,
-          height: cell,
-          fill: pixelColors[+color],
-        }),
+        color === '0' ? null : s('rect', { x: i * cell, y: j * cell, width: cell, height: cell, fill: pixelColors[+color] }),
       ),
     ),
   );
 }
 
-const stages = [
-  ['Cut', 'Cut the picture into squares. Each square keeps the colours of its own pixels.', '4 × 4 picture grid'],
-  ['Flatten', 'Read each square’s pixels in order. The highlighted square becomes one row in the ribbon.', 'N × (P²C)'],
-  ['Project', 'Use the same projection for each row. The result has the width the encoder expects.', 'N × (P²C) → N × D'],
-  ['Class row', 'Put one learned row in front of all patch rows. It starts with the same learned values for every image.', '(N + 1) × D'],
-  ['Stamp', 'Add a learned position vector to each row, including the class row.', '(N + 1) × D'],
-  ['Mix', 'The class row can collect clues from any patch. Patch rows can also look at each other.', 'Normalize → mix → add old row'],
-  ['Classify', 'Send the final class row to the classifier. This drawing does not predict a label.', 'Normalize class row → classifier'],
-] as const;
-
-const number = (n: number): string => n.toLocaleString('en-US');
-const signed = (n: number): string => String(n).replace('-', '−');
-
-function reader(host: HTMLElement): void {
-  const f = UI.fig(host, { do: 'Pick a square and follow it through the reader.', tag: 'sketch' });
-  let tile: number = catPatches.ear;
-  let step = 0;
-  let play: Loop | undefined;
-  let motion: Loop | undefined;
-  const drawing = h('div.vit-reader');
-  const count = h('span.vit-count');
-  const parts = UI.seg<number>(
-    [
-      [catPatches.ear, 'Ear'],
-      [catPatches.eye, 'Eye'],
-      [catPatches.ground, 'Ground'],
-    ],
-    1,
-    choose,
-    { label: 'Track a patch' },
-  );
-  const back = UI.btn('Back', () => move(-1), 'sm');
-  const next = UI.btn('Next', () => move(1), 'sm');
-  const run = UI.btn('Play', toggle, 'sm');
-  function choose(selected: number): void {
-    stop();
-    tile = selected;
-    parts.setValue(Object.values<number>(catPatches).includes(tile) ? tile : null);
-    paint(true);
-  }
-  function stop(): void {
-    play?.stop();
-    play = undefined;
-    run.textContent = 'Play';
-  }
-  function move(delta: number): void {
-    stop();
-    step = Math.max(0, Math.min(stages.length - 1, step + delta));
-    paint(true);
-  }
-  function toggle(): void {
-    if (!UI.motion()) {
-      move(step === stages.length - 1 ? -step : 1);
-      return;
-    }
-    if (play) {
-      stop();
-      return;
-    }
-    if (step === stages.length - 1) {
-      step = 0;
-      paint();
-    }
-    run.textContent = 'Pause';
-    let time = performance.now();
-    play = UI.loop(host, () => {
-      if (performance.now() - time < 1450) return;
-      time = performance.now();
-      step++;
-      paint(true);
-      if (step === stages.length - 1) {
-        stop();
-        return false;
-      }
-    });
-    play.stopped = stop;
-  }
-  function paint(animate = false): void {
-    motion?.stop();
-    const pixels = flattenCatPatch(tile);
-    const projection = project(pixels);
-    const selected = projection.map(({ sum }) => sum);
-    const position = [((tile + 1) % 3) - 1, 1];
-    const stamp = selected.map((value, i) => value + position[i]);
-    const plot = s('svg', { viewBox: '0 0 310 148', role: 'group', 'aria-label': `Patch ${tile + 1} at the ${stages[step][0]} stage` });
-    const rect = (x: number, y: number, width: number, height: number, cls: string) =>
-      s('rect', { x, y, width, height, rx: 3, class: cls });
-    const label = (x: number, y: number, value: string, cls = '') => s('text', { x, y, class: cls }, value);
-    const line = (d: string) => s('path', { d, class: 'vit-route' });
-    const px = 9 + (tile % 4) * 22;
-    const py = 15 + Math.floor(tile / 4) * 22;
-    plot.append(mosaic(9, 15, 88));
-    for (let i = 0; i < 16; i++) {
-      const box = rect(9 + (i % 4) * 22, 15 + Math.floor(i / 4) * 22, 22, 22, i === tile ? 'vit-outline' : 'vit-cut');
-      box.setAttribute('role', 'button');
-      box.setAttribute('tabindex', '0');
-      box.setAttribute('aria-label', `Patch ${i + 1}`);
-      box.setAttribute('aria-pressed', String(i === tile));
-      box.setAttribute('data-focus-key', String(i));
-      box.addEventListener('click', () => choose(i));
-      box.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          choose(i);
-        }
-      });
-      plot.append(box);
-    }
-    const patch = s('g', {});
-    const magnified = step === 0;
-    for (let i = 0; i < 4; i++)
-      patch.append(
-        s('rect', {
-          x: magnified ? (i % 2) * 19 : i * 19,
-          y: magnified ? Math.floor(i / 2) * 19 : 0,
-          width: 19,
-          height: 19,
-          fill: pixelColors[pixels[i]],
-          class: 'vit-sample',
-        }),
-      );
-    const row = (x: number, y: number, values: number[], cls = 'vit-cell') =>
-      s(
-        'g',
-        {},
-        values.map((value, i) => [rect(x + i * 25, y, 22, 22, cls), label(x + i * 25 + 11, y + 16, signed(value), 'vit-cell-value')]),
-      );
-    const atlas = s('g', {});
-    const atlasStart = 124;
-    const atlasY = 104;
-    const classOffset = step >= 3 ? 1 : 0;
-    const atlasCell = (i: number): [number, number] => [atlasStart + (i % 9) * 19, atlasY + Math.floor(i / 9) * 18];
-    const [tileX, tileY] = atlasCell(tile + classOffset);
-    const [, classY] = atlasCell(0);
-    if (step > 0) {
-      for (let i = 0; i < 16 + classOffset; i++) {
-        const [x, y] = atlasCell(i);
-        const isClass = i === 0 && classOffset === 1;
-        const isPicked = i === tile + classOffset;
-        const cls = isClass ? 'vit-class' : isPicked ? 'vit-picked' : 'vit-cell';
-        const content = rect(x, y, 16, 15, cls);
-        atlas.append(content);
-        if (isClass || isPicked) atlas.append(label(x + 8, y + 11, isClass ? 'C' : String(tile + 1), 'vit-atlas-label'));
-        if (step >= 4) atlas.append(s('line', { x1: x + 4, x2: x + 12, y1: y - 2, y2: y - 2, class: 'vit-tab' }));
-      }
-    }
-    let moving: SVGElement | undefined;
-    let motionPath: SVGPathElement | undefined;
-    const move = (node: SVGElement, d: string): void => {
-      motionPath = line(d);
-      moving = node;
-      plot.append(motionPath, node);
-    };
-    if (step <= 1) {
-      move(patch, `M${px} ${py} Q108 ${py} 128 34`);
-      plot.append(
-        label(128, 23, magnified ? 'Picked patch' : 'Read across each row'),
-        label(128, 85, `Patch ${tile + 1} · row ${1 + Math.floor(tile / 4)}`, 'depth-closer'),
-        label(128, 100, `Pixels ${pixels.join(' · ')}`, 'depth-full'),
-      );
-    } else if (step <= 4) {
-      plot.append(label(125, 20, step === 4 ? 'Add location' : step === 3 ? 'Put class first' : 'Project four to two'));
-      if (step === 3) {
-        plot.append(row(129, 39, [0, 0], 'vit-class'), label(192, 54, 'class row'));
-        move(rect(0, 0, 16, 15, 'vit-class'), `M129 61 V${classY}`);
-      } else if (step === 4) {
-        plot.append(row(121, 36, selected), label(174, 52, '+'), label(238, 52, '='), row(251, 36, stamp, 'vit-picked'));
-        move(row(0, 0, position, 'vit-stamp'), 'M183 70 V36');
-        plot.append(label(174, 89, `Position ${tile + 1}`, 'depth-closer'));
-      } else {
-        plot.append(row(221, 39, selected, 'vit-picked'));
-        move(patch, 'M125 41 H143');
-        plot.append(line('M219 51 H224'));
-        plot.append(label(125, 81, `Patch ${tile + 1} → two features`, 'depth-closer'));
-      }
-    } else {
-      plot.append(label(124, 17, step === 5 ? 'Collect clues' : 'Read the class row'));
-      plot.append(rect(122, 37, 77, 26, 'vit-class'), label(126, 54, 'Class row'));
-      if (step === 5) {
-        const d = `M${tileX + 8} ${tileY} Q${tileX + 8} 73 157 63`;
-        move(s('circle', { r: 4, class: 'vit-clue' }), d);
-        plot.append(label(209, 45, `Patch ${tile + 1}`, 'depth-closer'));
-      } else {
-        plot.append(rect(224, 37, 80, 26, 'vit-class'), label(229, 54, 'Classifier'));
-        move(s('circle', { r: 4, class: 'vit-clue' }), 'M199 50 H224');
-      }
-      plot.append(label(124, 85, step === 5 ? 'Any row can help' : 'Use class only', 'depth-full'));
-    }
-    plot.append(atlas);
-    const terms = projection[0].terms.map((n) => (n < 0 ? `(${signed(n)})` : signed(n)));
-    const calculation =
-      step === 2
-        ? `${terms.join(' + ')} = ${signed(selected[0])} in the first cell`
-        : step === 4
-          ? `[${selected.map(signed)}] + [${position.map(signed)}] = [${stamp.map(signed)}]`
-          : stages[step][2];
-    UI.setFigure(drawing, plot, h('div.vit-shape.depth-full', calculation));
-    if (motionPath && moving) {
-      const path = motionPath;
-      const item = moving;
-      const place = (t: number): void => {
-        const point = path.getPointAtLength(path.getTotalLength() * t);
-        item.setAttribute('transform', `translate(${point.x} ${point.y})`);
-        if (step === 1) {
-          patch.querySelectorAll('rect').forEach((cell, i) => {
-            const flat = UI.clamp((t - 0.15) / 0.7, 0, 1);
-            cell.setAttribute('x', String(((i % 2) * (1 - flat) + i * flat) * 19));
-            cell.setAttribute('y', String(Math.floor(i / 2) * 19 * (1 - flat)));
-          });
-        }
-      };
-      if (animate && UI.motion() && UI.active(host)) {
-        place(0);
-        motion = UI.tween(host, 460, place);
-      } else place(1);
-    }
-    count.textContent = `${step + 1}/7 · ${stages[step][0]}`;
-    back.disabled = step === 0;
-    next.disabled = step === stages.length - 1;
-    const caption = step === 4 ? 'A separate location tab settles onto every row, including class.' : stages[step][1];
-    f.say({
-      idea: caption,
-      closer: step === 0 ? `The highlighted patch is row ${1 + Math.floor(tile / 4)}, column ${1 + (tile % 4)}.` : caption,
-      full:
-        step === 0
-          ? 'The teaching image yields 16 patches. P is the patch width, C counts channels, and D is the encoder width.'
-          : step === 4
-            ? 'This toy sum shows one position. The real model learns a position vector for every row.'
-            : caption,
-    });
-  }
-  set(
-    f.body,
-    parts,
-    drawing,
-    count,
-    h(
-      'div.vit-buttons',
-      back,
-      next,
-      UI.btn('Restart', () => move(-stages.length), 'sm'),
-      run,
-    ),
-  );
-  paint();
+/** The lines that cut a square of `size` into `side` by `side`, as one path. */
+function cuts(side: number, size: number, x = 0, y = 0): string {
+  return Array.from({ length: side + 1 }, (_, i) => {
+    const at = (size * i) / side;
+    return `M${x + at} ${y}v${size}M${x} ${y + at}h${size}`;
+  }).join('');
 }
 
+/* ---------- the idea: follow one square into the model ---------- */
+
+/** One patch of the cat: its two-by-two pixels, in a square of `size`. */
+function patchTile(index: number, x: number, y: number, size: number, cls = ''): SVGElement {
+  return s(
+    'g',
+    { transform: `translate(${x} ${y})` },
+    flattenCatPatch(index).map((color, k) =>
+      s('rect', {
+        x: ((k % 2) * size) / 2,
+        y: (Math.floor(k / 2) * size) / 2,
+        width: size / 2,
+        height: size / 2,
+        fill: pixelColors[color],
+      }),
+    ),
+    s('rect', { class: `vit-tile ${cls}`, width: size, height: size }),
+  );
+}
+
+/** A list of numbers: four shaded cells and no digits. */
+function strip(x: number, y: number, w: number, height: number, gap = 2): SVGElement[] {
+  return [0.95, 0.35, 0.65, 0.18].map((shade, k) =>
+    s('rect', { class: 'vit-num', x: x + k * (w + gap), y, width: w, height, rx: Math.min(3, w / 5), 'fill-opacity': shade }),
+  );
+}
+
+const say = (idea: string, closer: string): DepthCopy => ({ idea, closer, full: closer });
+const beats: readonly Beat[] = [
+  {
+    title: 'Cut the picture',
+    say: say(
+      'The picture is cut into equal squares. Follow the one with the ear.',
+      'The picture is cut into equal squares called patches. Follow the one with the ear.',
+    ),
+  },
+  {
+    title: 'Square to list',
+    say: say(
+      'One learned table turns the patch’s colours into a list of numbers, like a word’s.',
+      'One learned table makes a list of numbers from the patch’s colours. That list is its <b>patch embedding</b>.',
+    ),
+  },
+  {
+    title: 'Say where it was',
+    say: say(
+      'Each list also carries its place, so the model knows where every square sat.',
+      'A learned <b>position embedding</b> is added to each list, so the model knows where every square sat.',
+    ),
+  },
+  {
+    title: 'Add a summary token',
+    say: say(
+      'An extra token gathers what matters from all the patches through attention.',
+      'This extra <b>class token</b> gathers what matters from all the patches through attention.',
+    ),
+  },
+  {
+    title: 'Read the answer',
+    say: say(
+      'Only the summary token is read. Its strongest answer is “cat”.',
+      'Only the class token is read. These bars are drawn by hand. The course model does not read pictures.',
+    ),
+  },
+];
+const shapes = [
+  'N = 16 patches',
+  'P²C colour values → D numbers',
+  'N × D, plus one position each',
+  '(N + 1) × D',
+  'D numbers → one score per name',
+];
+
+/** How much the summary token takes from each patch: invented, strongest at the ears and the face. */
+const taken = [0, 1, 1, 0, 0, 0.55, 0.55, 0, 0, 0.2, 0.2, 0, 0, 0, 0, 0];
+
+function reader(host: HTMLElement): void {
+  const f = UI.fig(host, { tag: 'sketch', do: 'Follow the ear into the model' });
+  // a phone on its side gives the drawing much less height, so it is laid out wider there
+  const short = matchMedia('(max-height: 480px)');
+  const board = story(f, {
+    label: 'One square of a cat picture on its way through the model',
+    beats,
+    draw(stage, i, from) {
+      const H = short.matches ? 176 : 240;
+      const svg = s('svg', { viewBox: `0 0 330 ${H}` });
+      const add = (...kids: Child[]): void => void UI.add(svg, kids);
+      const note = (x: number, y: number, copy: string, cls = ''): SVGElement => s('text', { x, y, class: cls }, copy);
+      const ear = catPatches.ear;
+      let frame: (t: number) => void;
+      const token = (filled: boolean): SVGElement =>
+        s(
+          'g',
+          null,
+          s('rect', { class: filled ? 'vit-token full' : 'vit-token', x: 5, y: H / 2 - 48, width: 82, height: 62, rx: 12 }),
+          filled ? strip(13, H / 2 - 29, 15, 24, 2) : null,
+          note(46, H / 2 + 38, 'summary'),
+          note(46, H / 2 + 57, 'token'),
+        );
+
+      if (i === 0) {
+        const size = H - 6;
+        const x = (330 - size) / 2;
+        const lines = s('path', { class: 'vit-cutline', d: cuts(4, size, x, 3) });
+        const look = s('rect', { class: 'vit-look', x: x + size / 4, y: 3, width: size / 4, height: size / 4 });
+        add(mosaic(x, 3, size), lines, look);
+        frame = (t) => {
+          lines.style.opacity = String(Math.min(1, t * 2));
+          look.style.opacity = String(Math.max(0, t * 2 - 1));
+        };
+      } else if (i === 1) {
+        const P = 126;
+        const y = (H - P - 30) / 2 + 3;
+        const cells = strip(188, y + P / 2 - 24, 32, 48, 3);
+        add(
+          patchTile(ear, 12, y, P, 'look'),
+          s('path', { class: 'vit-arrow', d: `M${P + 20} ${y + P / 2}h38m-11 -10l11 10l-11 10` }),
+          cells,
+          note(12 + P / 2, y + P + 26, 'the patch'),
+          note(256, y + P + 26, 'its list'),
+        );
+        frame = (t) => cells.forEach((cell, k) => (cell.style.opacity = String(UI.clamp(t * 5 - k, 0, 1))));
+      } else if (i === 2) {
+        const T = 35;
+        const row = T + 35;
+        const gap = short.matches ? 14 : 34;
+        const top = (H - 2 * row - gap) / 2;
+        const tiles = Array.from({ length: 16 }, (_, k) => {
+          const picked = k === ear;
+          return s(
+            'g',
+            null,
+            patchTile(k, 0, 0, T, picked ? 'look' : ''),
+            strip(0, T + 3, 8, 9, 1),
+            picked ? s('rect', { class: 'vit-badge', x: 3, y: T + 15, width: T - 6, height: 21, rx: 8 }) : null,
+            note(T / 2, T + 31, String(k + 1), picked ? 'vit-on-mark' : 'vit-quiet'),
+          );
+        });
+        add(tiles);
+        frame = (t) =>
+          tiles.forEach((tile, k) => {
+            // from its place in the picture to its place in the line
+            const [x0, y0] = [83 + (k % 4) * 41, (H - 164) / 2 + Math.floor(k / 4) * 41];
+            const [x1, y1] = [4 + (k % 8) * 41, top + Math.floor(k / 8) * (row + gap)];
+            tile.setAttribute('transform', `translate(${x0 + (x1 - x0) * t} ${y0 + (y1 - y0) * t})`);
+          });
+      } else if (i === 3) {
+        const c = short.matches ? 39 : 48;
+        const x0 = 327 - 4 * c - 12;
+        const y0 = (H - 4 * c - 12) / 2;
+        const at = (k: number): [number, number] => [x0 + (k % 4) * (c + 4), y0 + Math.floor(k / 4) * (c + 4)];
+        const links = taken.flatMap((w, k) => {
+          if (!w) return [];
+          const [x, y] = at(k);
+          return [
+            s('line', {
+              class: 'vit-link',
+              x1: 87,
+              y1: H / 2 - 17,
+              x2: x + c / 2,
+              y2: y + c / 2,
+              'stroke-width': 1.5 + w * 4,
+              pathLength: 1,
+              'stroke-dasharray': 1,
+            }),
+            s('circle', { class: 'vit-end', cx: x + c / 2, cy: y + c / 2, r: 3 + w * 3 }),
+          ];
+        });
+        const t0 = token(false);
+        t0.classList.add('look');
+        add(
+          taken.map((_, k) => patchTile(k, ...at(k), c)),
+          links,
+          t0,
+        );
+        frame = (t) =>
+          links.forEach((link) => {
+            if (link.matches('line')) link.setAttribute('stroke-dashoffset', String(1 - t));
+            else link.style.opacity = String(t > 0.9 ? 1 : 0);
+          });
+      } else {
+        const gap = short.matches ? 50 : 64;
+        const answers = [
+          ['cat', 146],
+          ['dog', 56],
+          ['ship', 16],
+        ] as const;
+        const bars = answers.map(([, width], k) =>
+          s('rect', { class: 'vit-score', x: 178, y: H / 2 - 17 + (k - 1) * gap - 12, height: 24, width, rx: 8 }),
+        );
+        add(
+          token(true),
+          s('path', { class: 'vit-arrow', d: `M92 ${H / 2 - 17}h20m-9 -9l9 9l-9 9` }),
+          s('rect', { class: 'vit-badge', x: 116, y: H / 2 - 17 - gap - 18, width: 56, height: 36, rx: 11 }),
+          answers.map(([name], k) => note(144, H / 2 - 11 + (k - 1) * gap, name, k ? 'vit-word' : 'vit-word vit-on-mark')),
+          bars,
+        );
+        frame = (t) => bars.forEach((bar, k) => bar.setAttribute('width', String(answers[k][1] * t)));
+      }
+      stage.append(svg, h('div.vit-line.depth-full', shapes[i]));
+      if (i === from + 1 && from >= 0) UI.tween(stage, 600, frame);
+      else frame(1);
+    },
+  });
+  const turn = (): void => {
+    if (!host.isConnected) return short.removeEventListener('change', turn);
+    board.go(board.at);
+  };
+  short.addEventListener('change', turn);
+}
+
+/* ---------- the obstacle: how many comparisons ---------- */
+
+const captions = {
+  32: 'Few patches, little work, but the ears are a blur.',
+  16: 'A good middle. Each patch holds a small piece of the cat.',
+  8: 'Sharp detail, and the comparisons have grown sixteen times.',
+};
+
 function grid(host: HTMLElement): void {
-  const f = UI.fig(host, { do: 'If each patch is half as wide, how many rows reach the reader?', tag: 'Calculated shapes' });
+  const f = UI.fig(host, { do: 'Cut the cat finer or coarser', tag: 'Calculated' });
   const panel = h('div.vit-grid');
-  function paint(size: 32 | 16 | 8, animate = false): void {
-    const { side, patches, rows, entries } = patchShape(size);
-    const lines = Array.from({ length: side - 1 }, (_, i) => {
-      const offset = (100 * (i + 1)) / side;
-      return `M${offset} 0v100M0 ${offset}h100`;
-    }).join('');
-    const extent = 79;
+  function paint(size: 32 | 16 | 8): void {
+    const { side, patches, comparisons, rows, entries } = patchShape(size);
     set(
       panel,
       s(
         'svg',
-        { viewBox: '0 0 100 100', role: 'img', 'aria-label': `${side} by ${side} grid over the same cat` },
+        { viewBox: '-0.5 -0.5 101 101', role: 'img', 'aria-label': `The cat cut into ${side} squares across and ${side} down` },
         mosaic(),
-        s('rect', { x: 0, y: (Math.floor(side * 0.19) * 100) / side, width: 100, height: 100 / side, class: 'vit-strip' }),
-        s('path', { d: lines, class: 'vit-cut' }),
-        s('rect', {
-          x: (Math.floor(side * 0.34) * 100) / side,
-          y: (Math.floor(side * 0.19) * 100) / side,
-          width: 100 / side,
-          height: 100 / side,
-          class: 'vit-outline',
-        }),
+        s('path', { d: cuts(side, 100), class: side > 20 ? 'vit-cutline fine' : 'vit-cutline' }),
       ),
       h(
-        'div',
-        h('strong', `${patches} patch tokens`),
-        h(
-          'div.depth-closer',
-          h('div.vit-pair', h('span.vit-value', String(patches)), '+', h('span.vit-value.sel', '1 class row'), `= ${rows}`),
-          s(
-            'svg',
-            {
-              class: 'vit-square',
-              viewBox: '0 0 84 84',
-              role: 'img',
-              'aria-label': `Schematic attention square, ${rows} query rows by ${rows} key columns`,
-            },
-            s('rect', { x: 2, y: 2, width: extent, height: extent, class: 'vit-rgb-block' }),
-            s('path', { d: `M2 ${2 + extent / 3}h${extent} M${2 + extent / 3} 2v${extent}`, class: 'vit-route depth-full' }),
-          ),
-        ),
-        h(
-          'div.depth-full.vit-shape',
-          h('div', `224 ÷ ${size} = ${side} across`),
-          h('div', `${side} × ${side} = ${patches} patches`),
-          h('div', `${rows}² = ${number(entries)} pairs per head`),
-        ),
+        'div.vit-counts',
+        h('div', h('strong', number(patches)), ' patches'),
+        h('div', h('strong', number(comparisons)), ' comparisons'),
+        h('div.depth-closer.vit-shape', '+ 1 summary token'),
+        h('div.depth-full.vit-shape', `224 ÷ ${size} = ${side} across`),
+        h('div.depth-full.vit-shape', `${rows}² = ${number(entries)} scores per head`),
       ),
     );
-    if (animate) UI.trace(panel.querySelector('.vit-strip') ?? panel);
-    f.say({
-      idea: `${side} squares across and ${side} down. The yellow square tracks the same spot on the cat.`,
-      closer: 'Each row can compare with every row, including the class row. The square represents the score table.',
-      full: 'The marked query row and key column meet at one score. The schematic counts scores per head.',
-    });
+    f.say(captions[size]);
   }
   set(
     f.body,
     UI.seg(
       [
-        [32, '32 px'],
-        [16, '16 px'],
-        [8, '8 px'],
+        [32, 'Coarse'],
+        [16, 'Middle'],
+        [8, 'Fine'],
       ],
       16,
-      (size) => paint(size, true),
-      { label: 'Patch width' },
+      paint,
+      { label: 'Size of the cut' },
     ),
     panel,
   );
   paint(16);
 }
 
+/* ---------- what they found: more pictures, better score ---------- */
+
 function results(host: HTMLElement): void {
-  const f = UI.fig(host, { do: 'Compare pretraining sources for ViT-L/16.', tag: 'Published · Table 2' });
-  const chart = h('div.vit-chart');
-  function paint(selected: 0 | 1): void {
-    const row = transfer[selected];
-    const result = (index: 0 | 1 | 2, cls = '') => {
-      const r = transfer[index];
-      const point = (r.mean - 84) * 20;
-      return h(
-        'div.vit-result',
-        { cls: cls },
-        h('div.vit-stat', h('span', index === 2 ? r.model : r.source), h('strong', `${r.mean.toFixed(2)} ± ${r.sd.toFixed(2)}%`)),
-        h(
-          'div.vit-track',
-          { style: { '--point': `${point}%` } },
-          index === 1
-            ? h('span.vit-gap.depth-closer', {
-                style: { left: `${(transfer[0].mean - 84) * 20}%`, width: `${(transfer[1].mean - transfer[0].mean) * 20}%` },
-              })
-            : null,
-          h('span', { cls: index === selected ? 'vit-dot sel' : 'vit-dot' }),
-        ),
-      );
-    };
-    const difference = (row.mean - transfer[0].mean).toFixed(2);
-    set(
-      chart,
-      result(0, selected === 0 ? '' : 'depth-closer'),
-      result(1, selected === 1 ? '' : 'depth-closer'),
-      result(2, 'depth-full'),
-      h('div.vit-axis', h('span', '84%'), h('span', 'ImageNet top-1'), h('span', '89%')),
-      h('div.depth-closer', `Selected vs. ImageNet-21k: +${difference} points`),
-      h('div.depth-full.vit-shape', `${row.mean.toFixed(2)} − ${transfer[0].mean.toFixed(2)} = ${difference} percentage points`),
+  const f = UI.fig(host, { do: 'Compare what more pictures did to the score', tag: 'Paper’s numbers' });
+  const from = 80;
+  const bar = (row: (typeof transfer)[number], million: number) =>
+    h(
+      'div.vit-result',
+      h('div.vit-label', `Learned from ${million} million pictures`),
+      h('div.vit-track', h('span', { style: { width: `${(row.mean - from) * 10}%` } })),
+      h('div', h('strong', `${row.mean.toFixed(2)}%`), ' of test photos named correctly'),
+      h('div.vit-source', row.source, h('span.depth-closer', ` · ${row.model}`)),
     );
-    f.say({
-      idea: `${row.model} pretrained on ${row.source}, then fine-tuned on ImageNet.`,
-      closer: 'Both ViT-L/16 points use the same model variant. ImageNet-21k and JFT-300M are different training sources.',
-      full: 'Each ± value is a run spread. Fine-tuning widths were 512 px for ViT-L/16 and 518 px for ViT-H/14.',
-    });
-  }
-  set(
-    f.body,
-    UI.seg(
-      [
-        [0, 'ImageNet-21k'],
-        [1, 'JFT-300M'],
-      ],
-      0,
-      paint,
-      { label: 'Pretraining source' },
+  f.body.append(
+    h(
+      'div.vit-chart',
+      bar(transfer[0], 14),
+      bar(transfer[1], 300),
+      h('div.vit-axis', h('span', `from ${from}%`), h('span', `to ${from + 10}%`)),
+      h(
+        'div.depth-full.vit-shape',
+        `${transfer[1].mean.toFixed(2)} − ${transfer[0].mean.toFixed(2)} = ${(transfer[1].mean - transfer[0].mean).toFixed(2)} points`,
+      ),
     ),
-    chart,
   );
-  paint(0);
+  f.say({
+    idea: 'Same model, same test. More pictures to learn from, better score.',
+    closer: 'Same model, same test, better score. The two collections differ in their pictures as well as their number.',
+    full: 'Each score is the mean of three runs, fine-tuned at 512 pixels. The two collections differ in more than size.',
+  });
 }
+
+/* ---------- the maths ---------- */
 
 function projection(host: HTMLElement): void {
   const f = UI.fig(host, { do: 'Change the selected pixel. Follow it into both outputs.', tag: 'Toy projection' });
@@ -541,7 +462,7 @@ function shape(host: HTMLElement): void {
     f.say({
       idea: 'The patch unfolds. Its new row always has the same output width.',
       closer: 'Red, green and blue each supply one value per pixel. The three planes together give one input row.',
-      full: 'The projection has one weight per input and output pair. Add the class row to get the encoder input shape.',
+      full: 'The projection has one weight per input and output pair. Add the class token to get the encoder input shape.',
     });
   }
   set(

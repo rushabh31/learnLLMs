@@ -56,7 +56,7 @@
   {
     "title": "Count attention scores",
     "ask": "How many pairs does one head compare?",
-    "key": "The image is 224 pixels across and down. P is the patch width. Each of the N patches gets a row. One extra row collects information for the whole image.",
+    "key": "The image is 224 pixels across and down. P is the patch width. Each of the N patches becomes a token. One extra token collects information for the whole image.",
     "rule": "Scores per head = (number of patches + 1)²",
     "unit": "scores per head",
     "cases": [
@@ -75,18 +75,18 @@
             }
           ],
           [
-            "Give each of the 196 patches one row. The extra class row brings the total to 197.",
+            "Give each of the 196 patches one token. The extra class token brings the total to 197.",
             "196 + 1 = 197",
             "N + 1 = 196 + 1 = 197",
             null,
             {
-              "label": "With class row",
+              "label": "With class token",
               "value": 197,
-              "unit": "rows"
+              "unit": "tokens"
             }
           ],
           [
-            "Each of the 197 rows checks all 197 rows, including itself. That makes 38,809 scores per head.",
+            "Each of the 197 tokens checks all 197 tokens, including itself. That makes 38,809 scores per head.",
             "197 × 197 = 38,809",
             "S ∈ ℝ^((196+1)×(196+1)), entries = (N+1)² = 197² = 38,809",
             38809
@@ -108,18 +108,18 @@
             }
           ],
           [
-            "Give each of the 49 patches one row. The extra class row brings the total to 50.",
+            "Give each of the 49 patches one token. The extra class token brings the total to 50.",
             "49 + 1 = 50",
             "N + 1 = 49 + 1 = 50",
             null,
             {
-              "label": "With class row",
+              "label": "With class token",
               "value": 50,
-              "unit": "rows"
+              "unit": "tokens"
             }
           ],
           [
-            "Each of the 50 rows checks all 50 rows, including itself. That makes 2,500 scores per head.",
+            "Each of the 50 tokens checks all 50 tokens, including itself. That makes 2,500 scores per head.",
             "50 × 50 = 2,500",
             "S ∈ ℝ^((49+1)×(49+1)), entries = (N+1)² = 50² = 2,500",
             2500

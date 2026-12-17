@@ -1,12 +1,14 @@
 import { expect, test } from 'vitest';
 import { catPatches, flattenCatPatch, patchShape, project, rgbShape, transfer } from '../../content/papers/vision-transformer/maths';
 
-test('patch counts and dense attention entries include the class row', () => {
+test('patch counts, comparisons between patches, and dense attention entries with the class token', () => {
   expect([patchShape(32), patchShape(16), patchShape(8)]).toEqual([
-    { side: 7, patches: 49, rows: 50, entries: 2500 },
-    { side: 14, patches: 196, rows: 197, entries: 38809 },
-    { side: 28, patches: 784, rows: 785, entries: 616225 },
+    { side: 7, patches: 49, comparisons: 2401, rows: 50, entries: 2500 },
+    { side: 14, patches: 196, comparisons: 38416, rows: 197, entries: 38809 },
+    { side: 28, patches: 784, comparisons: 614656, rows: 785, entries: 616225 },
   ]);
+  // the fine cut's caption says "sixteen times"
+  expect(patchShape(8).comparisons / patchShape(16).comparisons).toBe(16);
 });
 
 test('one pixel changes both projected coordinates with their own weights', () => {

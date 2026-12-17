@@ -3,7 +3,7 @@ export function patchShape(size: 32 | 16 | 8) {
   const side = 224 / size;
   const patches = side ** 2;
   const rows = patches + 1;
-  return { side, patches, rows, entries: rows ** 2 };
+  return { side, patches, comparisons: patches ** 2, rows, entries: rows ** 2 };
 }
 
 export const weights = [
