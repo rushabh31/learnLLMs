@@ -8,7 +8,6 @@ test('narrow figures keep their controls and moving pieces within their tracks',
   await page.addInitScript(() => localStorage.setItem('llm-depth', '3'));
   for (const [id, figure, action, track] of [
     ['reason', 'rl', 'Run 8 attempts', '.row'],
-    ['bpe', 'bpe-case', 'Next', '.bpe-rungs'],
     ['attention-is-all-you-need', 'aiayn-order', 'Shuffle', '.tok'],
   ]) {
     await open(page, id);

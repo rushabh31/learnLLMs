@@ -153,6 +153,8 @@ Use the left column. The middle column appears once per lesson at most, in bold,
 | direction                  | feature direction                  | Looking inside      |
 | try                        | sample, rollout                    | Thinking longer     |
 
+On the Idea path of a paper, in text and in figure labels, these words are banned: lane, tray, row (for a list of numbers), clue, track, guard, ribbon, projection, class row, odds units, growth table, drift, preset, factor, radius, signal, moment, retention. They were invented for one page or are never explained. Use the words in the table, or say what the thing does.
+
 ### Small pieces of text
 
 | Piece                   | Rule                                                                                 | Example from the course                                                                          |
@@ -637,6 +639,7 @@ Then `takeaway`, optional `more` sections and one `check` question. No recap lis
 
 - `sources:` maps a short name to the place in the paper (`where`) and exactly one of its own words (`quote`) or a plain-language paraphrase (`summary`). Both are capped at 320 characters.
 - `[[name]]` after a claim becomes a small chip. Tapping it shows the place, whether the text is a quotation or a paraphrase, and a link to the paper.
+- Chips go at the end of the paragraph, after the final full stop, at most two to a paragraph. A chip in the middle of a sentence reads as part of the prose.
 - `[[ours]]` marks a number of our own model and shows nothing. That number is still pinned by a unit test, or comes from a `{{variable}}`.
 - `npm run content:check` refuses a paragraph, heading or list item that has a digit and no marker. It cannot see a claim without a digit, so those are yours to source.
 - Sources are written first, from the paper's text. The page is written from the sources.
@@ -648,7 +651,8 @@ Then `takeaway`, optional `more` sections and one `check` question. No recap lis
 
 ### Figures in a paper
 
-- Give the opening walkthrough its own screen. Use up to **6 other figures on the main path, at most 2 in any one part**, plus up to 2 in each `more` section. Follow the [paper authoring guide](paper-authoring.md) for the storyboard and review.
+- The idea is shown as a storyboard: one large drawing of at most five beats, stepped with Back and Next and built with `story()` from `@/visuals/story`. Then "See it work" has one experiment with one control. Arithmetic traced one operation at a time, and play or replay controls, stay off the Idea path. The pattern is in the [paper authoring guide](paper-authoring.md#the-explanation-pattern).
+- Give the opening walkthrough its own screen. Use up to **6 other figures on the main path, at most 2 in any one part**, plus up to 2 in each `more` section.
 - Our own model wherever it can show the claim: `tag: 'real'`. The paper's scores are `'Published results'`, its sizes are `'Published sizes'`. A drawing is `'sketch'`, a formula computed live is `'Real maths'`.
 - **Draw your own figures. Never copy the paper's**, neither its figures nor the look of its tables. A figure that shows the paper's numbers ends with a `.note` naming the table.
 - A number from the paper is typed once, in a constant at the top of the file, with a comment naming the table or section.

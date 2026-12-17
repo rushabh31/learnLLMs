@@ -1128,3 +1128,93 @@ input[type='range']:active::-webkit-slider-thumb {
     display: block;
   }
 }
+
+/* ---------- a paper's storyboard (src/visuals/story.ts) ----------
+ * The tray takes a set height, so the drawing gets the room that is left and Next stays put between beats. */
+.js .step-fig > .fig.story-fig {
+  height: min(100cqh, 540px);
+}
+.js .step-fig > .fig.story-fig > .fig-main {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.story-fig .fig-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+/* room for a two-line caption, so a shorter one does not move Next under the reader's thumb */
+.story-fig .fig-say {
+  min-height: calc(2.84em + 16px);
+}
+.story-title {
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.story-title span {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.story-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 180px;
+}
+.story-stage > svg {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 460px;
+}
+.story-extra:not(:has(> :not([hidden]))) {
+  position: absolute;
+}
+.story-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+/* landscape: the drawing and Next on the left, the caption and any extra controls on the right */
+@container pane ((min-width: 600px) and (max-height: 560px)) or (min-width: 900px) {
+  .js .step-fig > .fig.story-fig > .fig-main {
+    grid-template-columns: var(--fig-cols, minmax(0, 3fr) minmax(0, 2fr));
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'title say'
+      'stage say'
+      'stage extra'
+      'nav extra';
+    row-gap: 6px;
+  }
+  .story-fig .fig-body {
+    display: contents;
+  }
+  .story-title {
+    grid-area: title;
+  }
+  .story-stage {
+    grid-area: stage;
+  }
+  .story-extra {
+    grid-area: extra;
+    align-self: end;
+  }
+  .story-nav {
+    grid-area: nav;
+    align-self: end;
+  }
+  .story-fig .fig-main > .fig-say {
+    align-self: center;
+  }
+}
+@media (max-height: 480px) {
+  .story-stage {
+    min-height: 120px;
+  }
+}
