@@ -1,0 +1,267 @@
+[
+  {
+    "title": "Pick a clue and blend it",
+    "ask": "How does cat’s clue reach sat?",
+    "key": "t is the reading position and s a visible source. q is a question vector, k a key vector, v a handed-over value and d the size of a head. The dot pairs and sums features. Softmax grows scores with exp and splits the total weight.",
+    "rule": "score(t,s) = (qₜ·kₛ)/√d\nshares = softmax(scores)\nblendₜ = Σ share(t,s) vₛ",
+    "unit": "value units",
+    "cases": [
+      {
+        "label": "Cat key matches",
+        "steps": [
+          [
+            "Use a one-feature query of 1. Cat’s key is about 1.1 and sat’s key is zero. Their handed-over values are 4 and zero.",
+            "1 × 1.1 ÷ √1 ≈ 1.1",
+            "zcat = (1 × ln 3)/√1 = ln 3; zsat = (1 × 0)/√1 = 0",
+            null
+          ],
+          [
+            "Give cat 3 tickets and sat one. Cat gets 75% of the space.",
+            "3 ÷ (3 + 1) = 0.75",
+            "exp(ln 3) = 3; exp(0) = 1; sharecat = 3/(3 + 1) = 0.75",
+            null
+          ],
+          [
+            "Give the cat value that share of influence, and the zero sat value the rest. The blend is 3.",
+            "0.75 × 4 + 0.25 × 0 = 3 value units",
+            "Σ share(t,s) × vₛ = 3",
+            3.0000000000000004
+          ]
+        ]
+      },
+      {
+        "label": "Both keys tied",
+        "steps": [
+          [
+            "Keep the query at 1 and give both cat and sat a key of zero. Their handed-over values stay at 4 and zero.",
+            "1 × 0 ÷ √1 ≈ 0",
+            "zcat = zsat = (1 × 0)/√1 = 0",
+            null
+          ],
+          [
+            "Give cat one ticket and sat one ticket. Cat gets 50% of the space.",
+            "1 ÷ (1 + 1) = 0.5",
+            "exp(zcat)/(exp(zcat) + exp(0)) = 0.5",
+            null
+          ],
+          [
+            "Give the cat value that share of influence, and the zero sat value the rest. The blend is 2.",
+            "0.5 × 4 + 0.5 × 0 = 2 value units",
+            "Σ share(t,s) × vₛ = 2",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Make a question, key and value",
+    "ask": "What can two different token rows ask or hand over?",
+    "key": "xₜ is a toy token row. WQ, WK and WV are learned projection columns here. A dot multiplies corresponding entries and adds their products. ln 3 is the power of e that produces three.",
+    "rule": "qₜ = xₜ·WQ\nkₜ = xₜ·WK\nvₜ = xₜ·WV",
+    "unit": "feature units",
+    "cases": [
+      {
+        "label": "Read cat",
+        "steps": [
+          [
+            "Use our toy cat row [1, 0]. Pair it with the question column [0, 1] and add the products.",
+            "1 × 0 + 0 × 1 = 0",
+            "qₜ = xₜ·WQ = 0",
+            0
+          ],
+          [
+            "The key column [ln 3, 0] reads only the first feature. The resulting key is about 1.1.",
+            "1 × ln 3 + 0 × 0 ≈ 1.1",
+            "kₜ = xₜ·WK ≈ 1.1",
+            1.0986122886681098
+          ],
+          ["The value column [4, 0] also reads the first feature. The resulting value is 4.", "1 × 4 + 0 × 0 = 4", "vₜ = xₜ·WV = 4", 4]
+        ]
+      },
+      {
+        "label": "Read sat",
+        "steps": [
+          [
+            "Use our toy sat row [0, 1]. Pair it with the question column [0, 1] and add the products.",
+            "0 × 0 + 1 × 1 = 1",
+            "qₜ = xₜ·WQ = 1",
+            1
+          ],
+          [
+            "The key column [ln 3, 0] reads only the first feature. The resulting key is about 0.",
+            "0 × ln 3 + 1 × 0 ≈ 0",
+            "kₜ = xₜ·WK ≈ 0",
+            0
+          ],
+          ["The value column [4, 0] also reads the first feature. The resulting value is 0.", "0 × 4 + 1 × 0 = 0", "vₜ = xₜ·WV = 0", 0]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Scale the score then split the shares",
+    "ask": "How does the head size influence the attention score?",
+    "key": "Each of the eight features in question qₜ pairs with key kₛ. Their product sum is divided by √8. To split the shares, exp raises e to each score, and each weight is divided by their sum.",
+    "rule": "score(t,s) = (qₜ·kₛ)/√8\nshares of t = softmax(scores of t)",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "Key with a clue",
+        "steps": [
+          [
+            "Picture eight paired features. Only the first can contribute here. The product sum for cat is √8, and for sat it is zero.",
+            "√8 + seven zeros",
+            "qₜ·kcat = √8; qₜ·ksat = 0",
+            null
+          ],
+          [
+            "Divide both sums by about 2.83, the number whose square is eight. Cat scores 1.",
+            "√8 ÷ √8 = 1; 0 ÷ √8 = 0",
+            "score(t, cat) = 1; score(t, sat) = 0",
+            null
+          ],
+          [
+            "Grow each score into a weight and divide by their total. Cat gets about 73.1% and sat gets the rest.",
+            "2.72 ÷ (2.72 + 1) ≈ 0.731",
+            "p(cat) = exp(1)/[exp(1) + exp(0)] ≈ 0.731",
+            73.1058578630005
+          ]
+        ]
+      },
+      {
+        "label": "Tied keys",
+        "steps": [
+          [
+            "Picture eight paired features. Only the first can contribute here. The product sum for cat is zero, and for sat it is zero.",
+            "0 + seven zeros",
+            "qₜ·kcat = 0; qₜ·ksat = 0",
+            null
+          ],
+          [
+            "Divide both sums by about 2.83, the number whose square is eight. Cat scores 0.",
+            "0 ÷ √8 = 0; 0 ÷ √8 = 0",
+            "score(t, cat) = 0; score(t, sat) = 0",
+            null
+          ],
+          [
+            "Grow each score into a weight and divide by their total. Cat gets about 50% and sat gets the rest.",
+            "1 ÷ (1 + 1) ≈ 0.5",
+            "p(cat) = exp(0)/[exp(0) + exp(0)] ≈ 0.5",
+            50
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Add the clue back",
+    "ask": "How does a stronger clue change sat’s row?",
+    "key": "s ≤ t includes the reading position and earlier sources only. vₛ is their value. WO is the output projection, which turns the blend into an update with the same shape as xₜ. Add the coordinates separately.",
+    "rule": "blendₜ = Σₛ≤ₜ share(t,s)vₛ\nx′ₜ = xₜ + blendₜ·WO",
+    "unit": "first-coordinate units",
+    "cases": [
+      {
+        "label": "Cat gets 75%",
+        "steps": [
+          [
+            "Sat can look at itself and the earlier cat. Cat hands over 4 and sat hands over zero. Cat gets 75% of the attention.",
+            "cat share 0.75; sat share 0.25",
+            "s ≤ t includes both visible positions",
+            null
+          ],
+          [
+            "Blend the two values to 3. Then turn that one number into two features using the imagined output row [2, −1].",
+            "0.75 × 4 + 0.25 × 0 = 3. Then [3 × 2, 3 × (−1)] = [6, −3].",
+            "blendₜ = 3; blendₜ·WO = [6, -3]",
+            6
+          ],
+          [
+            "Add the correction to sat’s original [0, 1] row. The updated row is [6, -2].",
+            "[0 + 6, 1 − 3] = [6, -2]",
+            "x′ₜ = xₜ + blendₜ·WO; first coordinate = 6",
+            6
+          ]
+        ]
+      },
+      {
+        "label": "Cat gets 50%",
+        "steps": [
+          [
+            "Sat can look at itself and the earlier cat. Cat hands over 4 and sat hands over zero. Cat gets 50% of the attention.",
+            "cat share 0.5; sat share 0.5",
+            "s ≤ t includes both visible positions",
+            null
+          ],
+          [
+            "Blend the two values to 2. Then turn that one number into two features using the imagined output row [2, −1].",
+            "0.5 × 4 + 0.5 × 0 = 2. Then [2 × 2, 2 × (−1)] = [4, −2].",
+            "blendₜ = 2; blendₜ·WO = [4, -2]",
+            4
+          ],
+          [
+            "Add the correction to sat’s original [0, 1] row. The updated row is [4, -1].",
+            "[0 + 4, 1 − 2] = [4, -1]",
+            "x′ₜ = xₜ + blendₜ·WO; first coordinate = 4",
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Count the visible staircase",
+    "ask": "How much does a longer window cost one attention head?",
+    "key": "n is the number of tokens. Row t sees t positions including itself, so the number of looks is a sum from 1 through n. A reflected copy doubles the count to fill a rectangle.",
+    "rule": "looks = 1 + 2 + … + n = n(n + 1)/2",
+    "unit": "looks per head",
+    "cases": [
+      {
+        "label": "4 tokens",
+        "steps": [
+          [
+            "Draw 4 rows. The first token sees itself, the second sees two and the last sees all 4.",
+            "1 + 2 + … + 4 visible cells",
+            "looks = Σₜ t for rows t = 1…n",
+            null
+          ],
+          [
+            "Fit a second copy of the staircase upside down against the first. The rectangle has 4 rows of 5 cells.",
+            "4 × 5 = 20 cells in two copies",
+            "n(n + 1) = 20",
+            null
+          ],
+          [
+            "Half that rectangle belongs to the original staircase. One attention head makes 10 looks.",
+            "20 ÷ 2 = 10 looks per head",
+            "n(n + 1)/2 = 10",
+            10
+          ]
+        ]
+      },
+      {
+        "label": "8 tokens",
+        "steps": [
+          [
+            "Draw 8 rows. The first token sees itself, the second sees two and the last sees all 8.",
+            "1 + 2 + … + 8 visible cells",
+            "looks = Σₜ t for rows t = 1…n",
+            null
+          ],
+          [
+            "Fit a second copy of the staircase upside down against the first. The rectangle has 8 rows of 9 cells.",
+            "8 × 9 = 72 cells in two copies",
+            "n(n + 1) = 72",
+            null
+          ],
+          [
+            "Half that rectangle belongs to the original staircase. One attention head makes 36 looks.",
+            "72 ÷ 2 = 36 looks per head",
+            "n(n + 1)/2 = 36",
+            36
+          ]
+        ]
+      }
+    ]
+  }
+]

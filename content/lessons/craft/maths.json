@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Try until one passes",
+    "ask": "How often does at least one independently drawn sentence pass?",
+    "key": "p is the chance for one try and n is the number of tries. The power n multiplies one miss chance per independent try. Repeating an identical answer gives no new chance.",
+    "rule": "P(at least one is good) = 1 − (1 − p)^n",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "2 tries",
+        "steps": [
+          ["The teacher passed 213 of its 300 sample sentences.", "213 ÷ 300 = 71 percent pass", "p = 213/300 = 0.71", 71],
+          [
+            "Each independently sampled answer has a 29% chance to miss. Multiply one miss chance for each try.",
+            "0.29 raised to 2 ≈ 8.41 percent all miss",
+            "(1 − p)^n = 0.29^2 ≈ 0.084100",
+            8.41
+          ],
+          [
+            "Take the complement to get runs with at least one good answer.",
+            "100 − 8.41 ≈ 91.59 percent",
+            "1 − (1 − p)^n ≈ 0.915900",
+            91.59
+          ]
+        ]
+      },
+      {
+        "label": "4 tries",
+        "steps": [
+          ["The teacher passed 213 of its 300 sample sentences.", "213 ÷ 300 = 71 percent pass", "p = 213/300 = 0.71", 71],
+          [
+            "Each independently sampled answer has a 29% chance to miss. Multiply one miss chance for each try.",
+            "0.29 raised to 4 ≈ 0.71 percent all miss",
+            "(1 − p)^n = 0.29^4 ≈ 0.007073",
+            0.7073
+          ],
+          [
+            "Take the complement to get runs with at least one good answer.",
+            "100 − 0.71 ≈ 99.29 percent",
+            "1 − (1 − p)^n ≈ 0.992927",
+            99.2927
+          ]
+        ]
+      }
+    ]
+  }
+]

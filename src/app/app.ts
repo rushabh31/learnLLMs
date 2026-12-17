@@ -10,7 +10,6 @@ import { buildQuiz, wireCheck } from './questions';
 import { show, wireSteps } from './stepper';
 
 const LESSONS = course.lessons;
-const byId = new Map(LESSONS.map((l) => [l.id, l]));
 /** the one view of this page, and the name its progress is kept under ('home', a lesson id, 'papers', 'papers/<id>') */
 const view = $('.view');
 const current = view?.dataset.key ?? 'home';
@@ -23,7 +22,7 @@ const segs = $('#segs');
 const barMid = $('#bar-mid');
 const menuBtn = $('#menu-btn');
 
-const nextUp = (): (typeof LESSONS)[number] | undefined => LESSONS.find((l) => !isDone(l.id));
+const nextUp = (): string | undefined => LESSONS.find((id) => !isDone(id));
 
 /* ---------- progress ---------- */
 
@@ -35,19 +34,19 @@ function paint(): void {
     const inToc = a.closest('.toc');
     const here = inToc && id === current;
     if (here) a.setAttribute('aria-current', 'page');
-    a.classList.toggle('next', !!inToc && !here && up?.id === id);
+    a.classList.toggle('next', !!inToc && !here && up === id);
   });
   if (segs) {
     $$('i', segs).forEach((e, i) => {
-      const l = LESSONS[i];
-      e.className = (isDone(l.id) ? 'done' : '') + (l.id === current ? ' on' : '');
+      const id = LESSONS[i];
+      e.className = (isDone(id) ? 'done' : '') + (id === current ? ' on' : '');
     });
   }
-  const n = LESSONS.filter((l) => isDone(l.id)).length;
-  const l = byId.get(current);
+  const n = LESSONS.filter(isDone).length;
+  const position = LESSONS.indexOf(current) + 1;
   if (barMid) {
-    barMid.innerHTML = l
-      ? `<span class="wide-only">Lesson </span><b>${l.n}</b> of ${LESSONS.length}`
+    barMid.innerHTML = position
+      ? `<span class="wide-only">Lesson </span><b>${position}</b> of ${LESSONS.length}`
       : n
         ? `<b>${n}</b> of ${LESSONS.length} done`
         : `${LESSONS.length} lessons`;
@@ -55,17 +54,17 @@ function paint(): void {
   const cta = $<HTMLAnchorElement>('#cta');
   if (cta && LESSONS.length) {
     const go = up ?? LESSONS[0];
-    const at = up ? stepOf(up.id) : 1;
+    const at = up ? stepOf(up) : 1;
     // with every lesson done, the papers are what comes next
     const after = !up ? cta.dataset.after : undefined;
-    cta.href = after ? `${ROOT}papers/` : lessonUrl(go.id, at);
+    cta.href = after ? `${ROOT}papers/` : lessonUrl(go, at);
     cta.textContent = after
       ? after
       : !up
         ? 'Revisit lesson 1'
         : n === 0 && at === 1
           ? (cta.dataset.start ?? 'Start')
-          : `Continue with lesson ${up.n}`;
+          : `Continue with lesson ${LESSONS.indexOf(up) + 1}`;
   }
 }
 
@@ -92,7 +91,7 @@ function selectTrack(tab: HTMLElement | undefined): void {
 }
 
 function openToc(from: HTMLElement | null): void {
-  const id = byId.has(current) ? current : nextUp()?.id;
+  const id = LESSONS.includes(current) ? current : nextUp();
   const track = $(`a[data-id="${id}"]`, toc)?.closest('.toc-track')?.id;
   selectTrack(current.startsWith('papers') ? tabs.at(-1) : (tabs.find((t) => t.getAttribute('aria-controls') === track) ?? tabs[0]));
   opener = from;
@@ -114,7 +113,7 @@ function oldAddress(hash: string): boolean {
   const paper = name === 'papers';
   const key = paper ? (second ? `papers/${second}` : 'papers') : name;
   const step = Number(paper ? third : second) || 1;
-  if (!paper && name !== 'home' && (!byId.has(name) || third)) return false;
+  if (!paper && name !== 'home' && (!LESSONS.includes(name) || third)) return false;
   if (key === current) {
     // already on that page: only the step is news
     history.replaceState(null, '', '#' + step);
@@ -174,6 +173,17 @@ export function start(): void {
   toc.addEventListener('close', () => {
     menuBtn?.setAttribute('aria-expanded', 'false');
     opener?.focus({ preventScroll: true });
+  });
+  view?.addEventListener('click', async (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('[data-maths]');
+    if (!button) return;
+    try {
+      const { openMaths } = await import('./maths');
+      if (button.getClientRects().length && !document.querySelector('dialog[open]')) await openMaths(current, button);
+    } catch {
+      button.textContent = 'Retry';
+      button.setAttribute('aria-label', 'Retry loading the worked example');
+    }
   });
   wireTheme();
   wireSteps(done);

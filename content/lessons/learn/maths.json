@@ -1,0 +1,318 @@
+[
+  {
+    "title": "Mark the right word",
+    "ask": "How does a higher chance change the penalty?",
+    "key": "ln asks which power of e ≈ 2.718 makes the chance. The minus sign makes a nonnegative cost in nats.",
+    "rule": "loss = −ln(chance given to the right word)",
+    "cases": [
+      {
+        "label": "Mat is right",
+        "steps": [
+          ["Toy model gives the word that really occurs a 49.2% chance.", "49.2 out of 100", "p = 0.492", null],
+          [
+            "Find the power of e that gives that fraction. The power is negative because the chance is below one.",
+            "ln(0.492) ≈ -0.7093",
+            "e^(-0.7093) ≈ 0.492",
+            null
+          ],
+          [
+            "Flip the sign to get the penalty. The larger chance earns the smaller penalty.",
+            "−(-0.7093) ≈ 0.7093 nats",
+            "L = −ln(0.492)",
+            0.709276562489829
+          ]
+        ]
+      },
+      {
+        "label": "Sofa is right",
+        "steps": [
+          ["Toy model gives the word that really occurs a 21.3% chance.", "21.3 out of 100", "p = 0.213", null],
+          [
+            "Find the power of e that gives that fraction. The power is negative because the chance is below one.",
+            "ln(0.213) ≈ -1.546",
+            "e^(-1.546) ≈ 0.213",
+            null
+          ],
+          [
+            "Flip the sign to get the penalty. The larger chance earns the smaller penalty.",
+            "−(-1.546) ≈ 1.546 nats",
+            "L = −ln(0.213)",
+            1.546463113272712
+          ]
+        ]
+      }
+    ],
+    "unit": "nats"
+  },
+  {
+    "title": "Take one learning step",
+    "ask": "When does subtracting a slope raise a weight?",
+    "key": "w is the current weight. The arrow replaces it with the computed value. Rate is how much of the signed slope to use.",
+    "rule": "w ← w − learning rate × slope",
+    "cases": [
+      {
+        "label": "Negative slope",
+        "steps": [
+          [
+            "Start with a toy weight of one and a slope of −0.18288. The slope tells which way the loss increases.",
+            "Weight 1, slope −0.18288",
+            "w = 1, slope = −0.18288",
+            1.0
+          ],
+          [
+            "Multiply the slope by a learning rate of 0.02.",
+            "0.02 × (−0.18288) = −0.0036576 weight units",
+            "rate × slope = −0.0036576",
+            null
+          ],
+          [
+            "Subtract the signed product. The weight rises to move against the slope.",
+            "1 − (−0.0036576) = 1.0036576 weight units",
+            "w ← 1 − 0.02 × (−0.18288) = 1.0036576",
+            1.0036576
+          ]
+        ]
+      },
+      {
+        "label": "Positive slope",
+        "steps": [
+          [
+            "Start with a toy weight of one and a slope of 0.07668. The slope tells which way the loss increases.",
+            "Weight 1, slope 0.07668",
+            "w = 1, slope = 0.07668",
+            1.0
+          ],
+          ["Multiply the slope by a learning rate of 0.02.", "0.02 × (0.07668) = 0.0015336 weight units", "rate × slope = 0.0015336", null],
+          [
+            "Subtract the signed product. The weight falls to move against the slope.",
+            "1 − (0.0015336) = 0.9984664 weight units",
+            "w ← 1 − 0.02 × (0.07668) = 0.9984664",
+            0.9984664
+          ]
+        ]
+      }
+    ],
+    "unit": "weight units"
+  },
+  {
+    "title": "A slope for each answer",
+    "ask": "Which score does the learning step raise?",
+    "key": "∂L/∂z_c means how fast the loss L changes if only answer c’s score moves. p_c is its chance. y_c is one if correct and zero otherwise. The log of the sum has slope p_c because differentiating ln divides by the sum and differentiating exp(z_c) returns exp(z_c). Subtracting the right score contributes −1 only at the target.",
+    "rule": "∂L/∂z_c = p_c − y_c",
+    "cases": [
+      {
+        "label": "Mat correct",
+        "steps": [
+          [
+            "The toy model gives mat 49.2%, sofa 21.3% and all remaining answers 29.5%. Mat is right.",
+            "Right-answer markers (1, 0, 0)",
+            "p = (0.492, 0.213, 0.295); y = (1, 0, 0)",
+            null
+          ],
+          [
+            "The target is mat. Its negative log chance equals the log of the sum of powered scores minus its own score.",
+            "Divide powered score by total, take the log, then negate",
+            "−ln(exp(z_right)/Σ exp(z)) = ln(Σ exp(z)) − z_right",
+            null
+          ],
+          ["For mat, subtract its right-answer marker from its chance.", "0.492 − 1 = -0.508 slope units", "∂L/∂z_mat = -0.508", -0.508],
+          [
+            "Do the same for sofa. The remaining slopes total 0.295. All slopes add to zero because the chances and markers each add to one.",
+            "0.213 − 0 = 0.213 slope units",
+            "∂L/∂z_sofa = 0.213; all slopes: −0.508 + 0.213 + 0.295 = 0",
+            0.213
+          ]
+        ]
+      },
+      {
+        "label": "Sofa correct",
+        "steps": [
+          [
+            "The toy model gives mat 49.2%, sofa 21.3% and all remaining answers 29.5%. Sofa is right.",
+            "Right-answer markers (0, 1, 0)",
+            "p = (0.492, 0.213, 0.295); y = (0, 1, 0)",
+            null
+          ],
+          [
+            "The target is sofa. Its negative log chance equals the log of the sum of powered scores minus its own score.",
+            "Divide powered score by total, take the log, then negate",
+            "−ln(exp(z_right)/Σ exp(z)) = ln(Σ exp(z)) − z_right",
+            null
+          ],
+          ["For mat, subtract its right-answer marker from its chance.", "0.492 − 0 = 0.492 slope units", "∂L/∂z_mat = 0.492", 0.492],
+          [
+            "Do the same for sofa. The remaining slopes total 0.295. All slopes add to zero because the chances and markers each add to one.",
+            "0.213 − 1 = -0.787 slope units",
+            "∂L/∂z_sofa = −0.787; all slopes: 0.492 − 0.787 + 0.295 = 0",
+            -0.787
+          ]
+        ]
+      }
+    ],
+    "unit": "score slope units"
+  },
+  {
+    "title": "Follow a slope back",
+    "ask": "Why is the slope on a link smaller than the slope on the offset?",
+    "key": "∂L/∂ means change in loss per unit of the named parameter. c picks the word, j picks the finished feature, b is the word offset and U is the link table. p is chance; y is the right-word marker.",
+    "rule": "∂L/∂b_c = p_c − y_c; ∂L/∂U_jc = x₂,j × (p_c − y_c)",
+    "cases": [
+      {
+        "label": "Right mat",
+        "steps": [
+          [
+            "Toy answer c has chance 0.492 and marker 1. Subtract the marker to get the score slope.",
+            "0.492 − 1 = -0.508 slope units",
+            "∂L/∂z_c = -0.508",
+            -0.508
+          ],
+          [
+            "An offset moves the score one for one, so it gets the same slope.",
+            "1 × -0.508 = -0.508 slope units",
+            "∂L/∂b_c = -0.508",
+            -0.508
+          ],
+          [
+            "The first feature is 0.36. A weight change travels through that feature, so multiply by 0.36.",
+            "0.36 × -0.508 ≈ -0.1829 slope units",
+            "∂L/∂U_1c = -0.18288",
+            -0.18288
+          ]
+        ]
+      },
+      {
+        "label": "Wrong sofa",
+        "steps": [
+          [
+            "Toy answer c has chance 0.213 and marker 0. Subtract the marker to get the score slope.",
+            "0.213 − 0 = 0.213 slope units",
+            "∂L/∂z_c = 0.213",
+            0.213
+          ],
+          ["An offset moves the score one for one, so it gets the same slope.", "1 × 0.213 = 0.213 slope units", "∂L/∂b_c = 0.213", 0.213],
+          [
+            "The first feature is 0.36. A weight change travels through that feature, so multiply by 0.36.",
+            "0.36 × 0.213 ≈ 0.07668 slope units",
+            "∂L/∂U_1c = 0.07668",
+            0.07668
+          ]
+        ]
+      }
+    ],
+    "unit": "parameter slope units"
+  },
+  {
+    "title": "Remember the slope",
+    "ask": "Where do the direction and size memories come from?",
+    "key": "g is the new signed slope. m remembers signed slopes and v remembers squared slopes. The arrows replace the stored values.",
+    "rule": "m ← 0.9m + 0.1g; v ← 0.999v + 0.001g²",
+    "cases": [
+      {
+        "label": "Negative slope",
+        "steps": [
+          ["Start the toy slope memory and square memory at zero. The new slope is -2.", "Both memories start at zero", "m = v = 0", 0.0],
+          ["Keep 90% of old slope memory and add 10% of the new slope.", "0.9 × 0 + 0.1 × (-2) = -0.2 slope units", "m ← -0.2", -0.2],
+          [
+            "Square the slope and add 0.1% of that to 99.9% of old square memory.",
+            "0.999 × 0 + 0.001 × 4 = 0.004 squared slope units",
+            "v ← 0.004",
+            null
+          ],
+          [
+            "On step one divide by the weights actually used. This recovers the slope and its square.",
+            "-0.2 ÷ 0.1 = -2; 0.004 ÷ 0.001 = 4",
+            "M = m/(1 − 0.9¹) = -2; V = v/(1 − 0.999¹) = 4",
+            -2.0
+          ]
+        ]
+      },
+      {
+        "label": "Zero slope",
+        "steps": [
+          ["Start the toy slope memory and square memory at zero. The new slope is 0.", "Both memories start at zero", "m = v = 0", 0.0],
+          ["Keep 90% of old slope memory and add 10% of the new slope.", "0.9 × 0 + 0.1 × (0) = 0 slope units", "m ← 0", 0.0],
+          [
+            "Square the slope and add 0.1% of that to 99.9% of old square memory.",
+            "0.999 × 0 + 0.001 × 0 = 0 squared slope units",
+            "v ← 0",
+            null
+          ],
+          [
+            "On step one divide by the weights actually used. This recovers the slope and its square.",
+            "0 ÷ 0.1 = 0; 0 ÷ 0.001 = 0",
+            "M = m/(1 − 0.9¹) = 0; V = v/(1 − 0.999¹) = 0",
+            0.0
+          ]
+        ]
+      }
+    ],
+    "unit": "slope units"
+  },
+  {
+    "title": "Use the slope memory",
+    "ask": "What happens if the remembered slope is zero?",
+    "key": "M and V are corrected memories for slope and squared slope. w is the weight, rate sets the step, and 10⁻⁸ is 0.00000001.",
+    "rule": "w ← w − rate × M/(√V + 10⁻⁸)",
+    "cases": [
+      {
+        "label": "Negative slope",
+        "steps": [
+          [
+            "In this first toy step the corrected slope memory is -2 and the corrected square memory is 4.",
+            "Start with a weight of 1 and rate 0.02",
+            "M = -2; V = 4; w = 1",
+            1.0
+          ],
+          [
+            "Take the square root to get 2, then add a tiny number so the divisor is positive even when the slope is zero.",
+            "√4 + 0.00000001 = 2.00000001",
+            "√V + 10⁻⁸ = 2.00000001",
+            null
+          ],
+          [
+            "Multiply the signed memory by the rate, divide, then subtract that change from the old weight.",
+            "1 − (-0.02) ≈ 1.02 weight units",
+            "w ← 1 − 0.02 × (-2)/(2 + 10⁻⁸)",
+            1.0199999999
+          ],
+          [
+            "The lesson model also multiplies by 0.998 after the step, pulling the weight slightly toward zero.",
+            "1.02 × 0.998 ≈ 1.01796 weight units",
+            "w_after_decay ≈ 1.01796",
+            1.0179599999002
+          ]
+        ]
+      },
+      {
+        "label": "Zero slope",
+        "steps": [
+          [
+            "In this first toy step the corrected slope memory is 0 and the corrected square memory is 0.",
+            "Start with a weight of 1 and rate 0.02",
+            "M = 0; V = 0; w = 1",
+            1.0
+          ],
+          [
+            "Take the square root to get 0, then add a tiny number so the divisor is positive even when the slope is zero.",
+            "√0 + 0.00000001 = 0.00000001",
+            "√V + 10⁻⁸ = 0.00000001",
+            null
+          ],
+          [
+            "Multiply the signed memory by the rate, divide, then subtract that change from the old weight.",
+            "1 − (0) ≈ 1 weight units",
+            "w ← 1 − 0.02 × (0)/(0 + 10⁻⁸)",
+            1.0
+          ],
+          [
+            "The lesson model also multiplies by 0.998 after the step, pulling the weight slightly toward zero.",
+            "1 × 0.998 ≈ 0.99800 weight units",
+            "w_after_decay ≈ 0.99800",
+            0.998
+          ]
+        ]
+      }
+    ],
+    "unit": "weight units"
+  }
+]

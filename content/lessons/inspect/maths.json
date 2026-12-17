@@ -1,0 +1,207 @@
+[
+  {
+    "title": "Read the cat direction",
+    "ask": "How far along the cat arrow is the sentence?",
+    "key": "x is the sentence’s coordinate list. u is the cat arrow scaled to length one. The dot means multiply matching entries and add.",
+    "rule": "reach = x · u",
+    "cases": [
+      {
+        "label": "Original dot",
+        "steps": [
+          [
+            "Use a toy sentence with coordinates (4, 2) and a unit cat arrow (.6, .8).",
+            "First coordinate 4, second 2",
+            "x = (4, 2); u = (0.6, 0.8)",
+            null
+          ],
+          ["Multiply each coordinate by the matching arrow entry.", "4 × 0.6 = 2.4; 2 × 0.8 = 1.6", "x₁u₁ = 2.4; x₂u₂ = 1.6", null],
+          ["Add the products. The sentence reaches 4 units along the cat arrow.", "2.4 + 1.6 ≈ 4 reach units", "reach = x · u = 4", 4.0]
+        ]
+      },
+      {
+        "label": "Edited dot",
+        "steps": [
+          [
+            "Use a toy sentence with coordinates (3.1, 0.8) and a unit cat arrow (.6, .8).",
+            "First coordinate 3.1, second 0.8",
+            "x = (3.1, 0.8); u = (0.6, 0.8)",
+            null
+          ],
+          ["Multiply each coordinate by the matching arrow entry.", "3.1 × 0.6 = 1.86; 0.8 × 0.8 = 0.64", "x₁u₁ = 1.86; x₂u₂ = 0.64", null],
+          [
+            "Add the products. The sentence reaches 2.5 units along the cat arrow.",
+            "1.86 + 0.64 ≈ 2.5 reach units",
+            "reach = x · u = 2.5",
+            2.5
+          ]
+        ]
+      }
+    ],
+    "unit": "reach units"
+  },
+  {
+    "title": "Two ways to steer",
+    "ask": "How do erasing and adding move the same sentence?",
+    "key": "The arrow symbol ← means replace x. u has length one, middle is the midpoint of the groups’ reaches, and k counts full cat arrows with a sign.",
+    "rule": "erase: x ← x − (reach − middle) × u; add: x ← x + k × arrow",
+    "cases": [
+      {
+        "label": "One arrow toward cats",
+        "steps": [
+          [
+            "Start at toy coordinates four and two. Their reach is four; halfway between dog reach zero and cat reach five is 2.5.",
+            "4 × 0.6 + 2 × 0.8 = 4 reach units; middle = 2.5",
+            "x = (4, 2); u = (0.6, 0.8); arrow = (3, 4)",
+            4.0
+          ],
+          [
+            "Erase by moving back 1.5 units along the unit arrow. The perpendicular coordinate stays fixed.",
+            "(4, 2) − (0.9, 1.2) = (3.1, 0.8)",
+            "x − (4 − 2.5)u = (3.1, 0.8); 3.1 × 0.6 + 0.8 × 0.8 = 2.5",
+            2.5
+          ],
+          [
+            "Alternatively, start fresh and add 1 full arrow. That changes reach by 5 units.",
+            "(4, 2) + (3, 4) = (7, 6)",
+            "x + (1) × arrow; reach = 4 + (1) × 5 = 9",
+            9.0
+          ]
+        ]
+      },
+      {
+        "label": "One arrow toward dogs",
+        "steps": [
+          [
+            "Start at toy coordinates four and two. Their reach is four; halfway between dog reach zero and cat reach five is 2.5.",
+            "4 × 0.6 + 2 × 0.8 = 4 reach units; middle = 2.5",
+            "x = (4, 2); u = (0.6, 0.8); arrow = (3, 4)",
+            4.0
+          ],
+          [
+            "Erase by moving back 1.5 units along the unit arrow. The perpendicular coordinate stays fixed.",
+            "(4, 2) − (0.9, 1.2) = (3.1, 0.8)",
+            "x − (4 − 2.5)u = (3.1, 0.8); 3.1 × 0.6 + 0.8 × 0.8 = 2.5",
+            2.5
+          ],
+          [
+            "Alternatively, start fresh and add -1 full arrow. That changes reach by -5 units.",
+            "(4, 2) + (-3, -4) = (1, -2)",
+            "x + (-1) × arrow; reach = 4 + (-1) × 5 = -1",
+            -1.0
+          ]
+        ]
+      }
+    ],
+    "unit": "reach units"
+  },
+  {
+    "title": "Make an arrow from examples",
+    "ask": "Does a longer arrow have to point somewhere different?",
+    "key": "A mean is the coordinate-by-coordinate average. arrow points from dog mean to cat mean. u is the same direction at length one.",
+    "rule": "arrow = cat mean − dog mean; u = arrow/length of arrow",
+    "cases": [
+      {
+        "label": "Closer centers",
+        "steps": [
+          [
+            "Toy cat points (2, 3) and (4, 5) average to (3, 4).",
+            "Add each coordinate pair then divide by two",
+            "cat mean = ((2+4)/2, (3+5)/2)",
+            null
+          ],
+          [
+            "Toy dogs at (−1, 0) and (1, 0) average to (0, 0). Subtract that mean and find the arrow length.",
+            "√(9 + 16) = 5 coordinate units",
+            "arrow = (3, 4); length = √(3² + 4²)",
+            5.0
+          ],
+          [
+            "Divide both coordinates by the length. Both examples produce the same direction.",
+            "3 ÷ 5 = 0.6, 4 ÷ 5 = 0.8",
+            "u = (0.6, 0.8); √(0.6² + 0.8²) = 1",
+            1.0
+          ]
+        ]
+      },
+      {
+        "label": "Farther centers",
+        "steps": [
+          [
+            "Toy cat points (4, 6) and (8, 10) average to (6, 8).",
+            "Add each coordinate pair then divide by two",
+            "cat mean = ((4+8)/2, (6+10)/2)",
+            null
+          ],
+          [
+            "Toy dogs at (−1, 0) and (1, 0) average to (0, 0). Subtract that mean and find the arrow length.",
+            "√(36 + 64) = 10 coordinate units",
+            "arrow = (6, 8); length = √(6² + 8²)",
+            10.0
+          ],
+          [
+            "Divide both coordinates by the length. Both examples produce the same direction.",
+            "6 ÷ 10 = 0.6, 8 ÷ 10 = 0.8",
+            "u = (0.6, 0.8); √(0.6² + 0.8²) = 1",
+            1.0
+          ]
+        ]
+      }
+    ],
+    "unit": "coordinate units"
+  },
+  {
+    "title": "Pay for using switches",
+    "ask": "When is an exact rebuild worth turning on another switch?",
+    "key": "x is the original and f is a list of nonnegative switch values. The squared bars mean add the squared coordinate misses. λ charges for each unit of switch activity.",
+    "rule": "loss = |x − rebuilt(f)|² + λ × (f₁ + f₂ + …)",
+    "cases": [
+      {
+        "label": "Cheap extra switch",
+        "steps": [
+          [
+            "Invent a two-switch model of a sentence at (4, 2). With first switch at two, it rebuilds (4, 1) before the second switch adds its value to the last coordinate.",
+            "First contributes (4, 1); second contributes (0, f₂)",
+            "rebuilt(f) = (2f₁, 0.5f₁ + f₂)",
+            null
+          ],
+          [
+            "Leave the second switch off. The squared miss is one, and the switch sum is two, charged at 0.5 each.",
+            "1 + 0.5 × 2 = 2.0 loss units",
+            "loss = (4 − 4)² + (2 − 1)² + 0.5(2 + 0)",
+            2.0
+          ],
+          [
+            "Turn it to one for an exact rebuild. Pay for all three switch units. The exact rebuild wins.",
+            "0 + 0.5 × 3 = 1.5 loss units",
+            "loss = (4 − 4)² + (2 − 2)² + 0.5(2 + 1)",
+            1.5
+          ]
+        ]
+      },
+      {
+        "label": "Pricey extra switch",
+        "steps": [
+          [
+            "Invent a two-switch model of a sentence at (4, 2). With first switch at two, it rebuilds (4, 1) before the second switch adds its value to the last coordinate.",
+            "First contributes (4, 1); second contributes (0, f₂)",
+            "rebuilt(f) = (2f₁, 0.5f₁ + f₂)",
+            null
+          ],
+          [
+            "Leave the second switch off. The squared miss is one, and the switch sum is two, charged at 2 each.",
+            "1 + 2 × 2 = 5 loss units",
+            "loss = (4 − 4)² + (2 − 1)² + 2(2 + 0)",
+            5.0
+          ],
+          [
+            "Turn it to one for an exact rebuild. Pay for all three switch units. Leaving the second switch off is cheaper.",
+            "0 + 2 × 3 = 6 loss units",
+            "loss = (4 − 4)² + (2 − 2)² + 2(2 + 1)",
+            6.0
+          ]
+        ]
+      }
+    ],
+    "unit": "loss units"
+  }
+]

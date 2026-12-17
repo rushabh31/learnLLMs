@@ -1,0 +1,147 @@
+[
+  {
+    "title": "Estimate the wobble in a score",
+    "ask": "How does the same score wobble less on a longer exam?",
+    "key": "Score is the share correct. One minus score is the share wrong. Spread is their product. √ asks for the nonnegative number that squares to what is inside.",
+    "rule": "spread = score × (1 − score)\nwobble ≈ √(spread ÷ questions)",
+    "unit": "percentage points",
+    "cases": [
+      {
+        "label": "4 right out of 5",
+        "steps": [
+          ["Count 4 right answers in 5 questions.", "4 ÷ 5 ≈ 0.800 right share", "p = score = 4/5 ≈ 0.800", 80.0],
+          [
+            "Multiply the right share by the wrong share to get the spread of a single question.",
+            "0.800 × 0.200 ≈ 0.1600",
+            "spread = p × (1 − p) ≈ 0.1600",
+            null
+          ],
+          [
+            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "√(0.1600 ÷ 5) ≈ 17.89 points",
+            "SE = √(p × (1 − p)/n) ≈ 0.1789",
+            17.8885
+          ]
+        ]
+      },
+      {
+        "label": "80 right out of 100",
+        "steps": [
+          ["Count 80 right answers in 100 questions.", "80 ÷ 100 ≈ 0.800 right share", "p = score = 80/100 ≈ 0.800", 80.0],
+          [
+            "Multiply the right share by the wrong share to get the spread of a single question.",
+            "0.800 × 0.200 ≈ 0.1600",
+            "spread = p × (1 − p) ≈ 0.1600",
+            null
+          ],
+          [
+            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "√(0.1600 ÷ 100) ≈ 4.00 points",
+            "SE = √(p × (1 − p)/n) ≈ 0.0400",
+            4.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Standard error in the score",
+    "ask": "How big a wobble goes with 18 right answers out of 21?",
+    "key": "p is the observed share right and n is the number of independent questions. SE, or standard error, estimates how much the score would vary across repeated samples.",
+    "rule": "SE = √(p × (1 − p) ÷ n)",
+    "unit": "percentage points",
+    "cases": [
+      {
+        "label": "18 right out of 21",
+        "steps": [
+          ["Count 18 right answers in 21 questions.", "18 ÷ 21 ≈ 0.857 right share", "p = score = 18/21 ≈ 0.857", 85.7143],
+          [
+            "Multiply the right share by the wrong share to get the spread of a single question.",
+            "0.857 × 0.143 ≈ 0.1224",
+            "spread = p × (1 − p) ≈ 0.1224",
+            null
+          ],
+          [
+            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "√(0.1224 ÷ 21) ≈ 7.64 points",
+            "SE = √(p × (1 − p)/n) ≈ 0.0764",
+            7.636
+          ]
+        ]
+      },
+      {
+        "label": "80 right out of 100",
+        "steps": [
+          ["Count 80 right answers in 100 questions.", "80 ÷ 100 ≈ 0.800 right share", "p = score = 80/100 ≈ 0.800", 80.0],
+          [
+            "Multiply the right share by the wrong share to get the spread of a single question.",
+            "0.800 × 0.200 ≈ 0.1600",
+            "spread = p × (1 − p) ≈ 0.1600",
+            null
+          ],
+          [
+            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "√(0.1600 ÷ 100) ≈ 4.00 points",
+            "SE = √(p × (1 − p)/n) ≈ 0.0400",
+            4.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Compare two models on the same questions",
+    "ask": "How much ahead is one model, and how steady is that estimate?",
+    "key": "b counts questions only the first model got right. c counts questions only the second got right. n includes ties. The square root counts disagreements for the approximate standard error under equal performance.",
+    "rule": "gap = (b − c) ÷ n\nSE of the gap ≈ √(b + c) ÷ n",
+    "unit": "percentage points",
+    "cases": [
+      {
+        "label": "5 wins and 0 losses",
+        "steps": [
+          [
+            "Give the two models the same five questions. Count only answers where exactly one of them is right.",
+            "5 + 0 = 5 disagreements",
+            "b = 5; c = 0; n = 5",
+            null
+          ],
+          [
+            "Take away losses from wins and divide by all five questions. Ties add zero.",
+            "(5 − 0) ÷ 5 = 100 percentage points",
+            "gap = (b − c)/n = 1",
+            100.0
+          ],
+          [
+            "Take the root of the disagreement count first, then divide by five. This estimates uncertainty under the equal-performance assumption.",
+            "√5 ÷ 5 ≈ 44.72 points",
+            "SE ≈ √(b + c)/n ≈ 0.4472",
+            44.7214
+          ]
+        ]
+      },
+      {
+        "label": "3 wins and 1 loss",
+        "steps": [
+          [
+            "Give the two models the same five questions. Count only answers where exactly one of them is right.",
+            "3 + 1 = 4 disagreements",
+            "b = 3; c = 1; n = 5",
+            null
+          ],
+          [
+            "Take away losses from wins and divide by all five questions. Ties add zero.",
+            "(3 − 1) ÷ 5 = 40 percentage points",
+            "gap = (b − c)/n = 0.4",
+            40.0
+          ],
+          [
+            "Take the root of the disagreement count first, then divide by five. This estimates uncertainty under the equal-performance assumption.",
+            "√4 ÷ 5 ≈ 40.00 points",
+            "SE ≈ √(b + c)/n ≈ 0.4000",
+            40.0
+          ]
+        ]
+      }
+    ]
+  }
+]

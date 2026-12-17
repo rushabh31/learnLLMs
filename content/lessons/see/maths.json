@@ -1,0 +1,149 @@
+[
+  {
+    "title": "Cut the image into tiles",
+    "ask": "How many tiles come out of the cut?",
+    "key": "H is image height, W is width, and P is the side of each square patch. n counts all patches. Each pixel contributes one number per colour channel.",
+    "rule": "n = (H ÷ P) × (W ÷ P)",
+    "unit": "patches",
+    "cases": [
+      {
+        "label": "16 by 16 pixels",
+        "steps": [
+          ["Cut the image into rows of square patches 4 pixels high.", "16 ÷ 4 = 4 rows", "H/P = 16/4 = 4", null],
+          ["Cut across the width with the same 4-pixel ruler.", "16 ÷ 4 = 4 columns", "W/P = 16/4 = 4", null],
+          [
+            "Each row has 4 patches. Each patch holds 16 input numbers.",
+            "4 × 4 = 16 patches",
+            "n = (16/4)² = 16; 4 × 4 × 1 = 16 inputs per patch",
+            16
+          ]
+        ]
+      },
+      {
+        "label": "224 by 224 pixels",
+        "steps": [
+          ["Cut the image into rows of square patches 16 pixels high.", "224 ÷ 16 = 14 rows", "H/P = 224/16 = 14", null],
+          ["Cut across the width with the same 16-pixel ruler.", "224 ÷ 16 = 14 columns", "W/P = 224/16 = 14", null],
+          [
+            "Each row has 14 patches. Each patch holds 768 input numbers.",
+            "14 × 14 = 196 patches",
+            "n = (224/16)² = 196; 16 × 16 × 3 = 768 inputs per patch",
+            196
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Blend pixels into a coordinate",
+    "ask": "How does changing two pixels alter one coordinate?",
+    "key": "i identifies a patch. The dot means multiply each pixel by its learned weight in W and add. W here is the weight table and P[i] is the position stamp. x is the result.",
+    "rule": "xᵢ = patchᵢ · W + P[i]",
+    "unit": "coordinate units",
+    "cases": [
+      {
+        "label": "Pixels 100 and 10",
+        "steps": [
+          [
+            "In this invented nine-pixel tile, the first two pixel values are 100 and 10.",
+            "The first two weights are 0.5 each.",
+            "W column = [0.5, 0.5, 0, …, 0]",
+            null
+          ],
+          [
+            "Halve the first two pixel values and add them. All seven other products are zero.",
+            "50 + 5 = 55 units",
+            "patchᵢ · W = 100 × 0.5 + 10 × 0.5 + 0 + … + 0 = 55",
+            55
+          ],
+          ["The position stamp subtracts two from this coordinate.", "55 + (−2) = 53 units", "xᵢ = patchᵢ · W + P[i] = 55 + (−2) = 53", 53]
+        ]
+      },
+      {
+        "label": "Pixels 80 and 20",
+        "steps": [
+          [
+            "In this invented nine-pixel tile, the first two pixel values are 80 and 20.",
+            "The first two weights are 0.5 each.",
+            "W column = [0.5, 0.5, 0, …, 0]",
+            null
+          ],
+          [
+            "Halve the first two pixel values and add them. All seven other products are zero.",
+            "40 + 10 = 50 units",
+            "patchᵢ · W = 80 × 0.5 + 20 × 0.5 + 0 + … + 0 = 50",
+            50
+          ],
+          ["The position stamp subtracts two from this coordinate.", "50 + (−2) = 48 units", "xᵢ = patchᵢ · W + P[i] = 50 + (−2) = 48", 48]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Score matches in both directions",
+    "ask": "How much does the loss fall when correct pairs stand out?",
+    "key": "i numbers the matched pairs. r is the correct caption’s share among captions and c is the correct image’s share among images. Σ adds over n pairs. A nat is a unit of log loss.",
+    "rule": "loss = −Σᵢ(ln rᵢ + ln cᵢ)/(2n)",
+    "unit": "nats",
+    "cases": [
+      {
+        "label": "Stronger matching pairs",
+        "steps": [
+          [
+            "Pair two images with two captions. Each mismatch has weight one.",
+            "Match weight 3, mismatch weight 1",
+            "e^ln(3) = 3; e^0 = 1",
+            null
+          ],
+          [
+            "Divide the matched weight by the total in its row. Then do the same in its column. Both pairs have the same shares.",
+            "3 ÷ (3 + 1) = 0.75 in either direction",
+            "r₁ = r₂ = c₁ = c₂ = 3/4 = 0.75",
+            null
+          ],
+          [
+            "The natural log reverses raising e to a power. Negate the log to get the cost of each share.",
+            "Four costs of about 0.288 nats each",
+            "−ln(0.75) ≈ 0.288",
+            0.28768207
+          ],
+          [
+            "Add the costs from both directions for both pairs. Divide by four to get the average cost.",
+            "1.151 ÷ 4 ≈ 0.288 nats",
+            "−Σᵢ(ln rᵢ + ln cᵢ)/(2 × 2) = 4 × (−ln 0.75)/4 ≈ 0.288",
+            0.28768207
+          ]
+        ]
+      },
+      {
+        "label": "All pairs tied",
+        "steps": [
+          [
+            "Pair two images with two captions. Each mismatch has weight one.",
+            "Match weight 1, mismatch weight 1",
+            "e^ln(1) = 1; e^0 = 1",
+            null
+          ],
+          [
+            "Divide the matched weight by the total in its row. Then do the same in its column. Both pairs have the same shares.",
+            "1 ÷ (1 + 1) = 0.5 in either direction",
+            "r₁ = r₂ = c₁ = c₂ = 1/2 = 0.5",
+            null
+          ],
+          [
+            "The natural log reverses raising e to a power. Negate the log to get the cost of each share.",
+            "Four costs of about 0.693 nats each",
+            "−ln(0.5) ≈ 0.693",
+            0.69314718
+          ],
+          [
+            "Add the costs from both directions for both pairs. Divide by four to get the average cost.",
+            "2.773 ÷ 4 ≈ 0.693 nats",
+            "−Σᵢ(ln rᵢ + ln cᵢ)/(2 × 2) = 4 × (−ln 0.5)/4 ≈ 0.693",
+            0.69314718
+          ]
+        ]
+      }
+    ]
+  }
+]

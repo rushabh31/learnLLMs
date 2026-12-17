@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Tickets for the next word",
+    "ask": "How much of the chance goes to mat?",
+    "key": "These invented tickets picture shares of chance. Each ticket has an equal chance of being drawn.",
+    "rule": "Chance of mat = mat tickets ÷ all tickets",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "7 mat tickets",
+        "steps": [
+          ["Put seven mat tickets and three chair tickets in the bag.", "7 + 3 = 10 tickets", "Total = 7 + 3 = 10", null],
+          ["Seven tickets out of ten say mat.", "7 ÷ 10 = 0.7 of the bag", "P(mat) = 7/(7 + 3) = 0.7", null],
+          ["Mat gets 70 out of every 100 shares of chance.", "0.7 × 100 = 70 percent", "P(mat) = 70%; P(chair) = 30%", 70]
+        ]
+      },
+      {
+        "label": "Move one to mat",
+        "steps": [
+          [
+            "Change one chair ticket to mat. Now there are eight mat and two chair tickets.",
+            "8 + 2 = 10 tickets",
+            "Total = 8 + 2 = 10",
+            null
+          ],
+          ["Eight tickets out of ten now say mat.", "8 ÷ 10 = 0.8 of the bag", "P(mat) = 8/(8 + 2) = 0.8", null],
+          [
+            "Mat now has 80% chance. Ten mat tickets would make it certain, and zero would make it impossible.",
+            "0.8 × 100 = 80 percent",
+            "P(mat) = 80%; P(chair) = 20%",
+            80
+          ]
+        ]
+      }
+    ]
+  }
+]

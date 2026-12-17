@@ -1,0 +1,231 @@
+[
+  {
+    "title": "Look up a token and stamp its position",
+    "ask": "Where do the first two numbers come from?",
+    "key": "t is the position in the sentence. E is the token table. P[t] is that position’s stamp. x is the list after adding matching places. The bar tracks its first coordinate.",
+    "rule": "xₜ = E[tokenₜ] + P[t]",
+    "unit": "first-coordinate units",
+    "cases": [
+      {
+        "label": "Pick cat",
+        "steps": [
+          ["In this tiny invented table, the cat row has the two numbers [3, 4].", "Read the row labelled cat.", "E[cat] = [3, 4]", null],
+          ["Keep the two numbers in the cat row.", "Copy the row [3, 4].", "E[tokenₜ] = E[cat] = [3, 4]", 3],
+          [
+            "For this position, subtract one from the first number and add two to the second.",
+            "3 − 1 = 2; 4 + 2 = 6",
+            "xₜ = [3, 4] + [−1, 2] = [2, 6]",
+            2
+          ]
+        ]
+      },
+      {
+        "label": "Pick the",
+        "steps": [
+          ["In this tiny invented table, the the row has the two numbers [1, 2].", "Read the row labelled the.", "E[the] = [1, 2]", null],
+          ["Keep the two numbers in the the row.", "Copy the row [1, 2].", "E[tokenₜ] = E[the] = [1, 2]", 1],
+          [
+            "For this position, subtract one from the first number and add two to the second.",
+            "1 − 1 = 0; 2 + 2 = 4",
+            "xₜ = [1, 2] + [−1, 2] = [0, 4]",
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Compare directions",
+    "ask": "Why do the same lengths give such different scores?",
+    "key": "a and b are lists of numbers. The dot means pairwise products added up. Bars around one list mark its length. θ is the angle and arccos finds the angle from its cosine.",
+    "rule": "cos(a, b) = (a · b) ÷ (|a| × |b|)",
+    "unit": "cosine",
+    "cases": [
+      {
+        "label": "Across at a right angle",
+        "steps": [
+          [
+            "Use the invented two-number lists [3, 4] and [4, -3]. Multiply matching places.",
+            "3 × 4 = 12; 4 × (-3) = -12",
+            "a₁b₁ = 12; a₂b₂ = -12",
+            null
+          ],
+          [
+            "Add the two products. In the real model, do this across all 16 places.",
+            "12 + (-12) = 0",
+            "a · b = 3 × 4 + 4 × (-3) = 0",
+            null
+          ],
+          [
+            "Square and add each list’s own numbers. The square root tells us the length.",
+            "Both square sums are 25, and 5 × 5 = 25.",
+            "|a| = √(3² + 4²) = 5; |b| = √((4)² + (-3)²) = 5",
+            null
+          ],
+          [
+            "Divide by both lengths. The angle is the one whose cosine equals that answer.",
+            "0 ÷ 25 = 0; turn 90 degrees",
+            "cos θ = 0/(5 × 5) = 0; θ = arccos(0) = 90°",
+            0
+          ]
+        ]
+      },
+      {
+        "label": "Same direction",
+        "steps": [
+          [
+            "Use the invented two-number lists [3, 4] and [3, 4]. Multiply matching places.",
+            "3 × 3 = 9; 4 × (4) = 16",
+            "a₁b₁ = 9; a₂b₂ = 16",
+            null
+          ],
+          ["Add the two products. In the real model, do this across all 16 places.", "9 + (16) = 25", "a · b = 3 × 3 + 4 × (4) = 25", null],
+          [
+            "Square and add each list’s own numbers. The square root tells us the length.",
+            "Both square sums are 25, and 5 × 5 = 25.",
+            "|a| = √(3² + 4²) = 5; |b| = √((3)² + (4)²) = 5",
+            null
+          ],
+          [
+            "Divide by both lengths. The angle is the one whose cosine equals that answer.",
+            "25 ÷ 25 = 1; turn 0 degrees",
+            "cos θ = 25/(5 × 5) = 1; θ = arccos(1) = 0°",
+            1.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Pick a row with ones and zeros",
+    "ask": "What does multiplying by a list of zeros and one do?",
+    "key": "The onehot list has one 1 at the token’s row and 0 at the others. Multiplying by E multiplies each row by its mark, then adds the rows. Add position stamp P[t] to get xₜ. The bar tracks the first coordinate.",
+    "rule": "xₜ = onehot(tokenₜ) · E + P[t]",
+    "unit": "first-coordinate units",
+    "cases": [
+      {
+        "label": "Pick cat",
+        "steps": [
+          [
+            "In this tiny invented table, the cat row has the two numbers [3, 4].",
+            "1 marks cat; 0 marks the other rows.",
+            "onehot(cat) = [0, 1, 0]",
+            null
+          ],
+          ["Keep the two numbers in the cat row.", "Two zero rows plus [3, 4].", "[0, 1, 0] · E = 0 + [3, 4] + 0 = [3, 4]", 3],
+          [
+            "For this position, subtract one from the first number and add two to the second.",
+            "3 − 1 = 2; 4 + 2 = 6",
+            "xₜ = [3, 4] + [−1, 2] = [2, 6]",
+            2
+          ]
+        ]
+      },
+      {
+        "label": "Pick the",
+        "steps": [
+          [
+            "In this tiny invented table, the the row has the two numbers [1, 2].",
+            "1 marks the; 0 marks the other rows.",
+            "onehot(the) = [1, 0, 0]",
+            null
+          ],
+          ["Keep the two numbers in the the row.", "Two zero rows plus [1, 2].", "[1, 0, 0] · E = [1, 2] + 0 + 0 = [1, 2]", 1],
+          [
+            "For this position, subtract one from the first number and add two to the second.",
+            "1 − 1 = 0; 2 + 2 = 4",
+            "xₜ = [1, 2] + [−1, 2] = [0, 4]",
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Multiply matching places",
+    "ask": "When do two products cancel?",
+    "key": "a₁ and b₁ are the first entries of a and b. The next terms do the same for the second entries and onward. The ellipsis stands for the places in between.",
+    "rule": "a · b = a₁b₁ + a₂b₂ + … + a₁₆b₁₆",
+    "unit": "dot product units",
+    "cases": [
+      {
+        "label": "Across at a right angle",
+        "steps": [
+          ["For the first place in the two lists, multiply 3 by 4.", "3 × 4 = 12", "a₁b₁ = 3 × 4 = 12", 12],
+          ["For the second place, multiply 4 by -3.", "4 × (-3) = -12", "a₂b₂ = 4 × (-3) = -12", -12],
+          ["Add the two products. In the real model, do this across all 16 places.", "12 + (-12) = 0", "a · b = 3 × 4 + 4 × (-3) = 0", 0]
+        ]
+      },
+      {
+        "label": "Same direction",
+        "steps": [
+          ["For the first place in the two lists, multiply 3 by 3.", "3 × 3 = 9", "a₁b₁ = 3 × 3 = 9", 9],
+          ["For the second place, multiply 4 by 4.", "4 × (4) = 16", "a₂b₂ = 4 × (4) = 16", 16],
+          ["Add the two products. In the real model, do this across all 16 places.", "9 + (16) = 25", "a · b = 3 × 3 + 4 × (4) = 25", 25]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "From lengths to angles",
+    "ask": "How big a turn lines up these directions?",
+    "key": "a and b are lists of numbers. The dot means pairwise products added up. Bars around one list mark its length. θ is the angle and arccos finds the angle from its cosine. √ asks which nonnegative number squared gives the sum.",
+    "rule": "|a| = √(a · a)\ncos θ = (a · b) ÷ (|a| × |b|)",
+    "unit": "cosine",
+    "cases": [
+      {
+        "label": "Across at a right angle",
+        "steps": [
+          [
+            "Use the invented two-number lists [3, 4] and [4, -3]. Multiply matching places.",
+            "3 × 4 = 12; 4 × (-3) = -12",
+            "a₁b₁ = 12; a₂b₂ = -12",
+            null
+          ],
+          [
+            "Add the two products. In the real model, do this across all 16 places.",
+            "12 + (-12) = 0",
+            "a · b = 3 × 4 + 4 × (-3) = 0",
+            null
+          ],
+          [
+            "Square and add each list’s own numbers. The square root tells us the length.",
+            "Both square sums are 25, and 5 × 5 = 25.",
+            "|a| = √(3² + 4²) = 5; |b| = √((4)² + (-3)²) = 5",
+            null
+          ],
+          [
+            "Divide by both lengths. The angle is the one whose cosine equals that answer.",
+            "0 ÷ 25 = 0; turn 90 degrees",
+            "cos θ = 0/(5 × 5) = 0; θ = arccos(0) = 90°",
+            0
+          ]
+        ]
+      },
+      {
+        "label": "Same direction",
+        "steps": [
+          [
+            "Use the invented two-number lists [3, 4] and [3, 4]. Multiply matching places.",
+            "3 × 3 = 9; 4 × (4) = 16",
+            "a₁b₁ = 9; a₂b₂ = 16",
+            null
+          ],
+          ["Add the two products. In the real model, do this across all 16 places.", "9 + (16) = 25", "a · b = 3 × 3 + 4 × (4) = 25", null],
+          [
+            "Square and add each list’s own numbers. The square root tells us the length.",
+            "Both square sums are 25, and 5 × 5 = 25.",
+            "|a| = √(3² + 4²) = 5; |b| = √((3)² + (4)²) = 5",
+            null
+          ],
+          [
+            "Divide by both lengths. The angle is the one whose cosine equals that answer.",
+            "25 ÷ 25 = 1; turn 0 degrees",
+            "cos θ = 25/(5 × 5) = 1; θ = arccos(1) = 0°",
+            1.0
+          ]
+        ]
+      }
+    ]
+  }
+]

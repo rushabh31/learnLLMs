@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Count who can look back",
+    "ask": "What happens to the number of visible pairs when the story doubles?",
+    "key": "n is the number of tokens. For one attention head, a pair links the current token to itself or an earlier token.",
+    "rule": "visible pairs = 1 + 2 + … + n = n(n + 1)/2",
+    "unit": "pairs",
+    "cases": [
+      {
+        "label": "8 tokens",
+        "steps": [
+          ["The first token sees itself, and the last sees all 8 tokens.", "Count the visible pairs in each row. ", "1 + 2 + … + 8", null],
+          [
+            "Add a reversed copy of the rows. Each pair of rows now has the same length.",
+            "8 × 9 = 72 pairs with both copies",
+            "n(n + 1) = 72",
+            72
+          ],
+          ["Take away the extra copy by dividing by two.", "72 ÷ 2 = 36 pairs", "n(n + 1)/2 = 36", 36]
+        ]
+      },
+      {
+        "label": "16 tokens",
+        "steps": [
+          [
+            "The first token sees itself, and the last sees all 16 tokens.",
+            "Count the visible pairs in each row. ",
+            "1 + 2 + … + 16",
+            null
+          ],
+          [
+            "Add a reversed copy of the rows. Each pair of rows now has the same length.",
+            "16 × 17 = 272 pairs with both copies",
+            "n(n + 1) = 272",
+            272
+          ],
+          ["Take away the extra copy by dividing by two.", "272 ÷ 2 = 136 pairs", "n(n + 1)/2 = 136", 136]
+        ]
+      }
+    ]
+  }
+]

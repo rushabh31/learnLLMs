@@ -34,6 +34,7 @@ export interface Issue {
 export interface Lesson extends Omit<LessonFile, 'focus'> {
   id: string;
   concept?: Concept;
+  hasMaths?: boolean;
   /** position in the course, counted from 1 */
   n: number;
   /** index into course.parts */
@@ -340,7 +341,10 @@ export function loadCourse(root: string): LoadResult {
           warn(file, 'no takeaway: the lesson has no "In one line" summary and no recap text');
         const conceptFile = join(dir, 'concept.yaml');
         const concept = existsSync(conceptFile) ? (read(conceptFile, conceptSchema) ?? undefined) : undefined;
-        lessons.push({ ...data, concept, focus, id, n: lessons.length + 1, part: pi, dir: rel(dir) });
+        const mathsFile = join(dir, 'maths.json');
+        const hasMaths = existsSync(mathsFile);
+        if (hasMaths) files.push(mathsFile);
+        lessons.push({ ...data, concept, hasMaths, focus, id, n: lessons.length + 1, part: pi, dir: rel(dir) });
       }
     });
     for (const d of folders) {

@@ -1,0 +1,202 @@
+[
+  {
+    "title": "Count the shared runs",
+    "ask": "How much of the two pages matches?",
+    "key": "A and B are the sets of distinct neighbouring word pairs on each page. Their intersection contains only pairs on both. Their union counts every different pair once. The closing full stop is a token, so six words and a full stop give six adjacent pairs before removing repeats.",
+    "rule": "J = shared runs ÷ all distinct runs",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "Cat and kitten",
+        "steps": [
+          [
+            "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 8 cards across the two pages.",
+            "8 distinct cards in the union",
+            "|A ∪ B| = 8",
+            null
+          ],
+          ["Mark the 4 cards that appear on both pages. Shuffle all 8 cards together.", "4 shared cards out of 8", "|A ∩ B| = 4", null],
+          [
+            "The pages share 50% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
+            "4 ÷ 8 = 0.5, or 50 percent",
+            "P(same smallest) = J = 4/8 = 0.5",
+            50
+          ]
+        ]
+      },
+      {
+        "label": "Two identical pages",
+        "steps": [
+          [
+            "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 6 cards across the two pages.",
+            "6 distinct cards in the union",
+            "|A ∪ B| = 6",
+            null
+          ],
+          ["Mark the 6 cards that appear on both pages. Shuffle all 6 cards together.", "6 shared cards out of 6", "|A ∩ B| = 6", null],
+          [
+            "The pages share 100% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
+            "6 ÷ 6 = 1, or 100 percent",
+            "P(same smallest) = J = 6/6 = 1",
+            100
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Shuffle and compare first cards",
+    "ask": "When will both pages pick the same smallest hash?",
+    "key": "One random order stands in for assigning distinct random hash values to the pairs. Each page chooses the first card in that order it contains. Both can choose the same first card exactly when the earliest card in the union appears in both. J is the shared fraction. The closing full stop is a token, so six words and a full stop give six adjacent pairs before removing repeats.",
+    "rule": "P(same smallest) = J",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "Cat and kitten",
+        "steps": [
+          [
+            "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 8 cards across the two pages.",
+            "8 distinct cards in the union",
+            "|A ∪ B| = 8",
+            null
+          ],
+          ["Mark the 4 cards that appear on both pages. Shuffle all 8 cards together.", "4 shared cards out of 8", "|A ∩ B| = 4", null],
+          [
+            "The pages share 50% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
+            "4 ÷ 8 = 0.5, or 50 percent",
+            "P(same smallest) = J = 4/8 = 0.5",
+            50
+          ]
+        ]
+      },
+      {
+        "label": "Two identical pages",
+        "steps": [
+          [
+            "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 6 cards across the two pages.",
+            "6 distinct cards in the union",
+            "|A ∪ B| = 6",
+            null
+          ],
+          ["Mark the 6 cards that appear on both pages. Shuffle all 6 cards together.", "6 shared cards out of 6", "|A ∩ B| = 6", null],
+          [
+            "The pages share 100% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
+            "6 ÷ 6 = 1, or 100 percent",
+            "P(same smallest) = J = 6/6 = 1",
+            100
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Estimate from repeated shuffles",
+    "ask": "How close do these observed matches come to half?",
+    "key": "k is the number of independent shuffles. Each matching first card is one yes. The observed yes proportion estimates the underlying overlap J.",
+    "rule": "estimate = matches / k",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "16 shuffles",
+        "steps": [
+          [
+            "Imagine 16 independently shuffled decks, one deck for each attempt. The true chance of agreement is half.",
+            "4 ÷ 8 = 0.5 true overlap",
+            "J = 0.5",
+            null
+          ],
+          [
+            "In these invented results, 7 of the first cards belong to both pages.",
+            "7 matching cards across 16 shuffles",
+            "matches = 7; k = 16",
+            null
+          ],
+          [
+            "The matching share is 43.75%. That is a sample estimate and can vary on the next run.",
+            "7 ÷ 16 × 100 = 43.75 percent",
+            "Ĵ = 7/16 = 0.4375",
+            43.75
+          ]
+        ]
+      },
+      {
+        "label": "64 shuffles",
+        "steps": [
+          [
+            "Imagine 64 independently shuffled decks, one deck for each attempt. The true chance of agreement is half.",
+            "4 ÷ 8 = 0.5 true overlap",
+            "J = 0.5",
+            null
+          ],
+          [
+            "In these invented results, 33 of the first cards belong to both pages.",
+            "33 matching cards across 64 shuffles",
+            "matches = 33; k = 64",
+            null
+          ],
+          [
+            "The matching share is 51.5625%. That is a sample estimate and can vary on the next run.",
+            "33 ÷ 64 × 100 = 51.5625 percent",
+            "Ĵ = 33/64 = 0.515625",
+            51.5625
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Measure typical sampling wobble",
+    "ask": "How much more stable is the estimate with four times as many shuffles?",
+    "key": "J is the match chance, 1 − J the miss chance, and k the independent shuffles. The product gives the variance of one yes-or-no trial. Divide by k for variance of the mean. The square root returns to share units.",
+    "rule": "typical miss = √[J × (1 − J)/k]",
+    "unit": "percentage points",
+    "cases": [
+      {
+        "label": "16 shuffles",
+        "steps": [
+          [
+            "With half the cards shared, the agreement and disagreement chances are each one half.",
+            "1 − 0.5 = 0.5 no-match chance",
+            "J = 0.5; 1 − J = 0.5",
+            null
+          ],
+          [
+            "Spread that variation over 16 independent shuffles.",
+            "0.5 × 0.5 ÷ 16 = 0.015625 squared share",
+            "J(1 − J)/k = 0.25/16 = 0.015625",
+            null
+          ],
+          [
+            "The square side is 12.5 percentage points. This is a typical size of the sampling wobble.",
+            "√0.015625 × 100 = 12.5 percentage points",
+            "√[J(1 − J)/k] = 0.125",
+            12.5
+          ]
+        ]
+      },
+      {
+        "label": "64 shuffles",
+        "steps": [
+          [
+            "With half the cards shared, the agreement and disagreement chances are each one half.",
+            "1 − 0.5 = 0.5 no-match chance",
+            "J = 0.5; 1 − J = 0.5",
+            null
+          ],
+          [
+            "Spread that variation over 64 independent shuffles.",
+            "0.5 × 0.5 ÷ 64 = 0.00390625 squared share",
+            "J(1 − J)/k = 0.25/64 = 0.00390625",
+            null
+          ],
+          [
+            "The square side is 6.25 percentage points. This is a typical size of the sampling wobble.",
+            "√0.00390625 × 100 = 6.25 percentage points",
+            "√[J(1 − J)/k] = 0.0625",
+            6.25
+          ]
+        ]
+      }
+    ]
+  }
+]

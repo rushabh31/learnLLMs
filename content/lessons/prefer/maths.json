@@ -1,0 +1,257 @@
+[
+  {
+    "title": "Chance of winning a vote",
+    "ask": "How does swapping the two scores change the predicted winner?",
+    "key": "r assigns a score to each answer, and P gives the chance that A wins. e is about 2.718.",
+    "rule": "P(A beats B) = 1/(1 + e^(r(B) − r(A)))",
+    "cases": [
+      {
+        "label": "A ahead",
+        "steps": [
+          ["Toy answer A has score 1, and B has score 0. Subtract A from B.", "0 − 1 = -1 score units", "r(B) − r(A) = -1", null],
+          ["Raise e to that gap and add one.", "0.3679 + 1 ≈ 1.368", "1 + e^(-1) ≈ 1.368", null],
+          [
+            "Divide one by the total. The scorer thinks A wins about 73.11% of the time.",
+            "1 ÷ 1.368 ≈ 73.11%",
+            "P(A beats B) ≈ 0.7311",
+            73.1058578630005
+          ]
+        ]
+      },
+      {
+        "label": "A behind",
+        "steps": [
+          ["Toy answer A has score 0, and B has score 1. Subtract A from B.", "1 − 0 = 1 score units", "r(B) − r(A) = 1", null],
+          ["Raise e to that gap and add one.", "2.718 + 1 ≈ 3.718", "1 + e^(1) ≈ 3.718", null],
+          [
+            "Divide one by the total. The scorer thinks A wins about 26.89% of the time.",
+            "1 ÷ 3.718 ≈ 26.89%",
+            "P(A beats B) ≈ 0.2689",
+            26.89414213699951
+          ]
+        ]
+      }
+    ],
+    "unit": "percent"
+  },
+  {
+    "title": "Move chance toward higher scores",
+    "ask": "How does more push change what gets written?",
+    "key": "The ∝ sign means use the computed amounts in proportion, then divide by their sum. Push sets how much the score matters. e is about 2.718.",
+    "rule": "new chance ∝ old chance × e^(push × score)",
+    "cases": [
+      {
+        "label": "Mild push",
+        "steps": [
+          [
+            "Two toy answers each start with half the chance. A scores ln 2 and B zero. Set push to 1.",
+            "Old shares 0.5 and 0.5",
+            "r_A = ln 2; r_B = 0; push = 1",
+            50.0
+          ],
+          [
+            "Multiply each starting share by e raised to 1 times its score.",
+            "A: 0.5 × 2 = 1; B: 0.5 × 1 = 0.5",
+            "A gets 0.5e^(1 ln 2); B gets 0.5e^0",
+            null
+          ],
+          [
+            "Divide both amounts by their total so the new shares add to one.",
+            "1 ÷ 1.5 ≈ 66.67%, 0.5 ÷ 1.5 ≈ 33.33%",
+            "new_A = 1/(1 + 0.5)",
+            66.66666666666666
+          ]
+        ]
+      },
+      {
+        "label": "Stronger push",
+        "steps": [
+          [
+            "Two toy answers each start with half the chance. A scores ln 2 and B zero. Set push to 2.",
+            "Old shares 0.5 and 0.5",
+            "r_A = ln 2; r_B = 0; push = 2",
+            50.0
+          ],
+          [
+            "Multiply each starting share by e raised to 2 times its score.",
+            "A: 0.5 × 4 = 2; B: 0.5 × 1 = 0.5",
+            "A gets 0.5e^(2 ln 2); B gets 0.5e^0",
+            null
+          ],
+          [
+            "Divide both amounts by their total so the new shares add to one.",
+            "2 ÷ 2.5 ≈ 80%, 0.5 ÷ 2.5 ≈ 20%",
+            "new_A = 2/(2 + 0.5)",
+            80.0
+          ]
+        ]
+      }
+    ],
+    "unit": "percent for A"
+  },
+  {
+    "title": "Mark the scorer’s prediction",
+    "ask": "What does it cost to rank the actual winner below the loser?",
+    "key": "Lead is A’s score minus B’s. Here A is the observed winner. ln finds a power of e ≈ 2.718.",
+    "rule": "P(A wins) = 1/(1 + e^(−lead)); loss = −ln P(chosen answer wins)",
+    "cases": [
+      {
+        "label": "Winner ahead",
+        "steps": [
+          [
+            "In a toy vote A wins, and its lead in the scorer’s numbers is +1. Negate that lead and raise e to the result.",
+            "e^(-1) ≈ 0.3679",
+            "exp(−lead) ≈ 0.3679",
+            null
+          ],
+          [
+            "Add one, then divide one by the total to get the chance assigned to the winner.",
+            "1 ÷ 1.368 ≈ 73.11%",
+            "P(A wins) ≈ 0.7311",
+            null
+          ],
+          [
+            "Take the negative log of the winner’s chance. Guessing the observed winner poorly costs more.",
+            "−ln(0.7311) ≈ 0.3133 nats",
+            "loss = ln(1 + exp(-1)) ≈ 0.3133",
+            0.3132616875182228
+          ]
+        ]
+      },
+      {
+        "label": "Winner behind",
+        "steps": [
+          [
+            "In a toy vote A wins, and its lead in the scorer’s numbers is -1. Negate that lead and raise e to the result.",
+            "e^(1) ≈ 2.718",
+            "exp(−lead) ≈ 2.718",
+            null
+          ],
+          [
+            "Add one, then divide one by the total to get the chance assigned to the winner.",
+            "1 ÷ 3.718 ≈ 26.89%",
+            "P(A wins) ≈ 0.2689",
+            null
+          ],
+          [
+            "Take the negative log of the winner’s chance. Guessing the observed winner poorly costs more.",
+            "−ln(0.2689) ≈ 1.313 nats",
+            "loss = ln(1 + exp(1)) ≈ 1.313",
+            1.3132616875182228
+          ]
+        ]
+      }
+    ],
+    "unit": "nats"
+  },
+  {
+    "title": "Score minus drift",
+    "ask": "Does raising the average mark improve the overall goal?",
+    "key": "c picks an answer, r is its fixed score, old and new are chances, and β prices a nat of drift. KL measures drift by weighing log chance ratios by the new shares. Σ adds and ln reverses powers of e.",
+    "rule": "goal = Σ_c new_c × r_c − β × KL; KL = Σ_c new_c × ln(new_c/old_c)",
+    "cases": [
+      {
+        "label": "Keep old shares",
+        "steps": [
+          [
+            "Toy answers A and B start at half each. New shares are 50% and 50%. Only A has a score, ln 2.",
+            "0.5 × 0.6931 + 0.5 × 0 ≈ 0.3466 score units",
+            "Σ_c new_c × r_c = 0.5 ln 2",
+            0.34657359027997264
+          ],
+          [
+            "Divide each new share by its old share, take logs, weigh by the new shares, and add.",
+            "0.5 × ln(1) + 0.5 × ln(1) ≈ 0 nats",
+            "KL = 0",
+            null
+          ],
+          [
+            "Price the drift at one score unit per nat. Subtract it from the average mark to get the goal.",
+            "0.3466 − 1 × 0 ≈ 0.3466 score units",
+            "goal = Σ_c new_c r_c − β KL ≈ 0.3466",
+            0.34657359027997264
+          ]
+        ]
+      },
+      {
+        "label": "Favor A",
+        "steps": [
+          [
+            "Toy answers A and B start at half each. New shares are 66.67% and 33.33%. Only A has a score, ln 2.",
+            "0.6667 × 0.6931 + 0.3333 × 0 ≈ 0.4621 score units",
+            "Σ_c new_c × r_c = 0.6667 ln 2",
+            0.46209812037329684
+          ],
+          [
+            "Divide each new share by its old share, take logs, weigh by the new shares, and add.",
+            "0.6667 × ln(1.333) + 0.3333 × ln(0.6667) ≈ 0.05663 nats",
+            "KL = 0.05663",
+            null
+          ],
+          [
+            "Price the drift at one score unit per nat. Subtract it from the average mark to get the goal.",
+            "0.4621 − 1 × 0.05663 ≈ 0.4055 score units",
+            "goal = Σ_c new_c r_c − β KL ≈ 0.4055",
+            0.4054651081081644
+          ]
+        ]
+      }
+    ],
+    "unit": "score units"
+  },
+  {
+    "title": "Choose the best shares",
+    "ask": "How much does a cheaper drift penalty tilt the chances?",
+    "key": "c selects an answer. r_c is its fixed score, β is the price of drifting, and exp raises e ≈ 2.718 to a power. ∝ means divide the raw amounts by their total.",
+    "rule": "new_c ∝ old_c × exp(r_c/β)",
+    "cases": [
+      {
+        "label": "Price of one",
+        "steps": [
+          [
+            "Toy A and B begin equally likely. The fixed scorer marks A at ln 2 and B at zero.",
+            "50% each before adjustment",
+            "old_A = old_B = 0.5; r_A = ln 2; r_B = 0",
+            50.0
+          ],
+          [
+            "Divide the marks by the drift price 1, exponentiate, then multiply by the old chances.",
+            "0.5 × 2 = 1, 0.5 × 1 = 0.5",
+            "A: 0.5 exp(ln 2/1); B: 0.5 exp(0/1)",
+            null
+          ],
+          [
+            "Divide by the total for the new shares. The same net score on each answer confirms a small transfer gives no gain.",
+            "1 ÷ 1.5 ≈ 66.67% for A",
+            "new_A = 1/1.5; ln 2 − 1 ln(1.333) ≈ −1 ln(0.6667)",
+            66.66666666666666
+          ]
+        ]
+      },
+      {
+        "label": "Half the price",
+        "steps": [
+          [
+            "Toy A and B begin equally likely. The fixed scorer marks A at ln 2 and B at zero.",
+            "50% each before adjustment",
+            "old_A = old_B = 0.5; r_A = ln 2; r_B = 0",
+            50.0
+          ],
+          [
+            "Divide the marks by the drift price 0.5, exponentiate, then multiply by the old chances.",
+            "0.5 × 4 = 2, 0.5 × 1 = 0.5",
+            "A: 0.5 exp(ln 2/0.5); B: 0.5 exp(0/0.5)",
+            null
+          ],
+          [
+            "Divide by the total for the new shares. The same net score on each answer confirms a small transfer gives no gain.",
+            "2 ÷ 2.5 ≈ 80% for A",
+            "new_A = 2/2.5; ln 2 − 0.5 ln(1.6) ≈ −0.5 ln(0.4)",
+            80.0
+          ]
+        ]
+      }
+    ],
+    "unit": "percent for A"
+  }
+]

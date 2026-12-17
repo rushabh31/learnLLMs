@@ -1,0 +1,162 @@
+[
+  {
+    "title": "Gain since the start",
+    "ask": "What does it mean for sofa to double its chance?",
+    "key": "Now and start are chances on the same answer at different times. ln asks which power of e ≈ 2.718 makes their ratio.",
+    "rule": "gain = ln(now / at the start)",
+    "cases": [
+      {
+        "label": "Sofa doubles",
+        "steps": [
+          ["Toy sofa rises from 25% to 50%.", "Start 25%, now 50%", "start = 0.25, now = 0.50", null],
+          ["Divide now by start. The new chance is twice the old one.", "50% ÷ 25% = 2 times", "now / start = 2", null],
+          ["The natural log of two is positive. The answer gained chance.", "ln 2 ≈ 0.693 nats", "gain = ln(2) ≈ 0.693", 0.693147]
+        ]
+      },
+      {
+        "label": "Mat halves",
+        "steps": [
+          ["Toy mat drops from 50% to 25%.", "Start 50%, now 25%", "start = 0.50, now = 0.25", null],
+          ["Divide now by start. The new chance is half the old one.", "25% ÷ 50% = 0.5 times", "now / start = 1/2", null],
+          ["The natural log of one half is negative. The answer lost chance.", "ln(1/2) ≈ −0.693 nats", "gain = −ln 2 ≈ −0.693", -0.693147]
+        ]
+      }
+    ],
+    "unit": "nats"
+  },
+  {
+    "title": "Mark the pair",
+    "ask": "How much does the pair penalty fall once the winner pulls ahead?",
+    "key": "P is the predicted chance the chosen ending wins. Lead is its gain minus the rejected ending’s gain. β scales the lead. ln reverses powers of e ≈ 2.718.",
+    "rule": "P = 1/(1 + e^(−β × lead)); loss = −ln P",
+    "cases": [
+      {
+        "label": "Before learning",
+        "steps": [
+          ["Both toy gains are zero and β is one, so the scaled lead is zero.", "1 × (0 − 0) = 0 nats", "β × lead = 0", null],
+          ["Raise e to minus zero, add one and invert to get even odds.", "e^0 = 1, 1 ÷ (1 + 1) = 50%", "P = 1/2", null],
+          ["The negative log is the penalty for a coin-flip guess.", "−ln(0.5) ≈ 0.693 nats", "loss = ln 2", 0.693147]
+        ]
+      },
+      {
+        "label": "Winner pulls ahead",
+        "steps": [
+          [
+            "Toy sofa doubles and mat halves. Their log gains differ by ln 4. Keep β at one.",
+            "0.693 − (−0.693) ≈ 1.386 nats",
+            "β × lead = ln 2 − ln(1/2) = ln 4",
+            null
+          ],
+          [
+            "Negate that gain, exponentiate, add one and invert. The toy scorer gives the pair an 80% chance of being in the right order.",
+            "e^(−ln 4) = 0.25, 1 ÷ 1.25 = 80%",
+            "P = 1/(1 + 1/4) = 0.8",
+            null
+          ],
+          ["Take the negative log. The better order gets a smaller penalty.", "−ln(0.8) ≈ 0.223 nats", "loss = ln(5/4)", 0.223144]
+        ]
+      }
+    ],
+    "unit": "nats"
+  },
+  {
+    "title": "A relative lead",
+    "ask": "Can the same changed chances help or hurt depending on which answer won?",
+    "key": "c marks the chosen answer, r the rejected one. p is a current chance and start the original chance. ln finds a power of e ≈ 2.718.",
+    "rule": "gain_c = ln(p_c/start_c); lead = gain_c − gain_r",
+    "cases": [
+      {
+        "label": "Sofa chosen",
+        "steps": [
+          ["Toy sofa goes from 25% to 50%; its chance doubles.", "50% ÷ 25% = 2 times", "gain_c = ln 2 ≈ 0.693", 0.693147],
+          ["Toy mat goes from 50% to 25%; its chance halves.", "25% ÷ 50% = 0.5 times", "gain_r = ln(1/2) ≈ −0.693", -0.693147],
+          [
+            "Subtract mat’s negative gain. A positive lead favors the chosen answer.",
+            "0.693 − (−0.693) ≈ 1.386 nats",
+            "lead = ln 4",
+            1.386294
+          ]
+        ]
+      },
+      {
+        "label": "Mat chosen",
+        "steps": [
+          [
+            "The same toy mat now counts as chosen. It still halves its chance.",
+            "25% ÷ 50% = 0.5 times",
+            "gain_c = ln(1/2) ≈ −0.693",
+            -0.693147
+          ],
+          ["The same toy sofa counts as rejected. It still doubles its chance.", "50% ÷ 25% = 2 times", "gain_r = ln 2 ≈ 0.693", 0.693147],
+          [
+            "Subtract sofa’s positive gain. A negative lead favors the rejected answer.",
+            "−0.693 − 0.693 ≈ −1.386 nats",
+            "lead = −ln 4",
+            -1.386294
+          ]
+        ]
+      }
+    ],
+    "unit": "nats"
+  },
+  {
+    "title": "Scale the lead before scoring",
+    "ask": "What changes if we shrink the same lead before marking it?",
+    "key": "σ is the chance the chosen answer wins. β scales the gain difference called lead. exp raises e ≈ 2.718 to a power and ln reverses it.",
+    "rule": "σ = 1/(1 + exp(−β × lead)); loss = −ln σ",
+    "cases": [
+      {
+        "label": "Full scale",
+        "steps": [
+          ["Take a toy lead of ln 4. Multiply by β equal to one.", "1 × 1.386 ≈ 1.386 nats", "β × lead = ln 4", 1.386294],
+          ["Negate it, raise e to that power, add one and invert.", "e^(−ln 4) = 0.25, 1 ÷ 1.25 = 80%", "σ = 0.8", null],
+          ["Take the negative log. This confident correct ranking costs about 0.223.", "−ln(0.8) ≈ 0.223 nats", "loss = ln(5/4)", 0.223144]
+        ]
+      },
+      {
+        "label": "Half scale",
+        "steps": [
+          ["Take the same toy lead and scale it by one half.", "0.5 × 1.386 ≈ 0.693 nats", "β × lead = ln 2", 0.693147],
+          [
+            "Negate it, exponentiate, add one and invert. The result is nearer a coin flip.",
+            "e^(−ln 2) = 0.5, 1 ÷ 1.5 ≈ 66.7%",
+            "σ = 2/3",
+            null
+          ],
+          ["Take the negative log. The scaled-down lead earns a larger penalty.", "−ln(2/3) ≈ 0.405 nats", "loss = ln(3/2)", 0.405465]
+        ]
+      }
+    ],
+    "unit": "nats"
+  },
+  {
+    "title": "Opposite nudges",
+    "ask": "How does a better ranking change the strength of the push?",
+    "key": "z_c is the chosen answer’s score and z_r the rejected score. σ is the chance of the right order and β scales the push. These are directions before the weight update.",
+    "rule": "nudge to z_c = +β × (1 − σ); nudge to z_r = −β × (1 − σ)",
+    "cases": [
+      {
+        "label": "Even odds",
+        "steps": [
+          ["Start this toy pair at even odds with β equal to one.", "Subtract 50% from 100%", "1 − σ = 0.5", null],
+          ["Multiply by β and use a plus sign for the chosen score.", "1 × 0.5 = +0.5 push units", "nudge to z_c = +0.5", 0.5],
+          ["Use the same size with a minus sign for the rejected score.", "−1 × 0.5 = −0.5 push units", "nudge to z_r = −0.5", -0.5]
+        ]
+      },
+      {
+        "label": "Mostly right",
+        "steps": [
+          ["Give the toy winner an 80% chance with the same β.", "Subtract 80% from 100%", "1 − σ = 0.2", null],
+          [
+            "Multiply by β. The push upward is smaller once the pair is mostly right.",
+            "1 × 0.2 = +0.2 push units",
+            "nudge to z_c = +0.2",
+            0.2
+          ],
+          ["The rejected score gets a smaller push downward too.", "−1 × 0.2 = −0.2 push units", "nudge to z_r = −0.2", -0.2]
+        ]
+      }
+    ],
+    "unit": "score push units"
+  }
+]

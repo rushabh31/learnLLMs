@@ -1,0 +1,57 @@
+[
+  {
+    "title": "Read a chance given the prefix",
+    "ask": "How much chance goes to mat and then stopping?",
+    "key": "P means chance. The vertical bar means given the text already written. After writing the first guess, use the longer prefix for the next guess.",
+    "rule": "P(next word | text so far)",
+    "unit": "tickets out of 100",
+    "cases": [
+      {
+        "label": "Half stop after mat",
+        "steps": [
+          [
+            "For this invented story prefix, picture 60 mat tickets, 30 chair tickets and 10 rug tickets.",
+            "60 + 30 + 10 = 100 tickets",
+            "P(mat | prefix) + P(chair | prefix) + P(rug | prefix) = 1",
+            100
+          ],
+          [
+            "Read the share for mat among all the tickets for this prefix.",
+            "60 ÷ 100 = 0.60 mat share",
+            "P(mat | prefix) = 60/100 = 0.60",
+            60
+          ],
+          [
+            "Now append mat and keep the tickets whose story stops there.",
+            "60 × 0.5 = 30 tickets for both choices",
+            "P(mat then stop | prefix) = 0.60 × 0.5 = 0.3",
+            30.0
+          ]
+        ]
+      },
+      {
+        "label": "All stop after mat",
+        "steps": [
+          [
+            "For this invented story prefix, picture 60 mat tickets, 30 chair tickets and 10 rug tickets.",
+            "60 + 30 + 10 = 100 tickets",
+            "P(mat | prefix) + P(chair | prefix) + P(rug | prefix) = 1",
+            100
+          ],
+          [
+            "Read the share for mat among all the tickets for this prefix.",
+            "60 ÷ 100 = 0.60 mat share",
+            "P(mat | prefix) = 60/100 = 0.60",
+            60
+          ],
+          [
+            "Now append mat and keep the tickets whose story stops there.",
+            "60 × 1 = 60 tickets for both choices",
+            "P(mat then stop | prefix) = 0.60 × 1 = 0.6",
+            60
+          ]
+        ]
+      }
+    ]
+  }
+]

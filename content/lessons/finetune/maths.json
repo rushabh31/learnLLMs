@@ -1,0 +1,92 @@
+[
+  {
+    "title": "Add a narrow correction",
+    "ask": "How does a small plug change the frozen weights used for prediction?",
+    "key": "W is the original table and W′ is the table after adding the correction. A and B are the learned tables. Here their product is a two-entry column. The bars show the first entry.",
+    "rule": "W′ = W + A · B",
+    "unit": "weight units",
+    "cases": [
+      {
+        "label": "Plug active",
+        "steps": [
+          ["Take a tiny frozen column with two weights.", "Weights are 0.6 and 0.2.", "W = [0.6, 0.2]", 0.6],
+          [
+            "Multiply each entry of the narrow correction column A by the single value B.",
+            "1 × 0.1 = 0.1; −1 × 0.1 = -0.1",
+            "A · B = [1, −1] × 0.1 = [0.1, -0.1]",
+            0.1
+          ],
+          [
+            "Add the correction to matching entries of the frozen column. The bar tracks the first weight.",
+            "0.6 + 0.1 = 0.7; 0.2 − 0.1 = 0.1",
+            "W′ = W + A · B = [0.7, 0.1]",
+            0.7
+          ]
+        ]
+      },
+      {
+        "label": "Plug starts at zero",
+        "steps": [
+          ["Take a tiny frozen column with two weights.", "Weights are 0.6 and 0.2.", "W = [0.6, 0.2]", 0.6],
+          [
+            "Multiply each entry of the narrow correction column A by the single value B.",
+            "1 × 0 = 0; −1 × 0 = 0",
+            "A · B = [1, −1] × 0 = [0, 0]",
+            0
+          ],
+          [
+            "Add the correction to matching entries of the frozen column. The bar tracks the first weight.",
+            "0.6 + 0 = 0.6; 0.2 − 0 = 0.2",
+            "W′ = W + A · B = [0.6, 0.2]",
+            0.6
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Follow one output score",
+    "ask": "How much does the plug change one final score?",
+    "key": "x₂ is the input list. U is frozen. A compresses the input, B scales that correction for this output, b is the bias, and z is the final score. Dots pair and sum entries.",
+    "rule": "z = x₂ · U + (x₂ · A) · B + b",
+    "unit": "score units",
+    "cases": [
+      {
+        "label": "Plug active",
+        "steps": [
+          ["First find the score from the frozen column.", "1.2 + 0.2 = 1.4 score units", "x₂ · U = 2 × 0.6 + 1 × 0.2 = 1.4", 1.4],
+          [
+            "Compress the two inputs to one number, then scale it with the plug’s second table.",
+            "2 − 1 = 1; 1 × 0.1 = 0.1",
+            "(x₂ · A) · B = (2 × 1 + 1 × (−1)) × 0.1 = 0.1",
+            0.1
+          ],
+          [
+            "Add the frozen score, the plug’s correction and the fixed bias.",
+            "1.4 + 0.1 + 0.3 = 1.8",
+            "z = x₂ · U + (x₂ · A) · B + b = 1.8",
+            1.8
+          ]
+        ]
+      },
+      {
+        "label": "Plug starts at zero",
+        "steps": [
+          ["First find the score from the frozen column.", "1.2 + 0.2 = 1.4 score units", "x₂ · U = 2 × 0.6 + 1 × 0.2 = 1.4", 1.4],
+          [
+            "Compress the two inputs to one number, then scale it with the plug’s second table.",
+            "2 − 1 = 1; 1 × 0 = 0",
+            "(x₂ · A) · B = (2 × 1 + 1 × (−1)) × 0 = 0",
+            0
+          ],
+          [
+            "Add the frozen score, the plug’s correction and the fixed bias.",
+            "1.4 + 0 + 0.3 = 1.7",
+            "z = x₂ · U + (x₂ · A) · B + b = 1.7",
+            1.7
+          ]
+        ]
+      }
+    ]
+  }
+]

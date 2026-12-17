@@ -1,0 +1,262 @@
+.maths {
+  width: min(740px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 90px -30px var(--shadow);
+  overflow-wrap: anywhere;
+}
+.maths[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.maths::backdrop {
+  background: rgb(17 13 29 / 0.52);
+  backdrop-filter: blur(3px);
+}
+.maths header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px clamp(14px, 4vw, 30px) 13px;
+  background: linear-gradient(120deg, var(--lav), var(--panel));
+  border-block-end: 1px solid var(--line);
+}
+.maths-kicker,
+.maths-progress {
+  font: 700 12px/1.4 var(--mono);
+  color: var(--deep);
+  letter-spacing: 0.025em;
+}
+.maths h2 {
+  margin: 7px 0 0;
+  font: 500 clamp(27px, 5vw, 38px)/1.05 var(--display);
+}
+.maths-content {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px clamp(14px, 4vw, 30px);
+}
+.maths button,
+.maths select {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: 650 14px/1.15 var(--body);
+  min-height: 38px;
+  padding: 6px 10px;
+}
+.maths button[aria-pressed='true'],
+.maths button[data-maths-action='next']:not([aria-disabled='true']) {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+.maths button[aria-disabled='true'] {
+  opacity: 0.56;
+  cursor: default;
+}
+.maths .maths-close {
+  font-size: 24px;
+  line-height: 1;
+}
+.maths-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  color: var(--ink2);
+}
+.maths-question {
+  font: 500 19px/1.3 var(--display);
+  color: var(--ink2);
+}
+.maths-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.maths-canvas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 10px;
+}
+.maths-explain,
+.maths-compare {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 12px;
+}
+.maths-explain {
+  background: var(--card);
+}
+.maths-plain {
+  margin-block: 6px 0;
+  font-size: 16px;
+}
+.maths-arithmetic,
+.maths-rule,
+.maths-substitution {
+  font: 500 13px/1.55 var(--mono);
+  white-space: pre-line;
+}
+.maths-arithmetic {
+  color: var(--deep);
+  margin-block-start: 9px;
+}
+.maths-full {
+  border-top: 1px solid var(--line);
+  margin-block-start: 9px;
+  padding-block-start: 9px;
+}
+.maths-key {
+  margin-block: 6px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.maths-compare {
+  align-self: start;
+  background: var(--panel);
+}
+.maths-caption,
+.maths-actions {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.maths-actions {
+  padding: 8px clamp(14px, 4vw, 30px);
+  border-block-start: 1px solid var(--line);
+}
+.maths-caption {
+  font-size: 13px;
+}
+.maths-caption > :last-child {
+  text-align: end;
+  color: var(--ink2);
+}
+.maths-row {
+  margin-block-start: 10px;
+}
+.maths-track {
+  position: relative;
+  height: 10px;
+  margin-block-start: 4px;
+  border-radius: 5px;
+  background: var(--line);
+}
+.maths-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--deep);
+  transform-origin: left;
+  transform: scaleX(var(--value));
+  transition: transform 340ms var(--ease);
+}
+.maths-row + .maths-row i {
+  background: var(--good);
+}
+.maths-compare.signed i {
+  left: 50%;
+  width: 50%;
+}
+.maths-compare.signed .maths-track::after {
+  content: '';
+  position: absolute;
+  inset: -2px auto -2px 50%;
+  width: 1px;
+  background: var(--ink3);
+}
+.maths-scale:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  margin-block-start: 4px;
+  font: 500 11px/1.2 var(--mono);
+  color: var(--ink2);
+}
+.maths-compare:not(.signed) .maths-scale span:first-child {
+  display: none;
+}
+.maths-compare.signed .maths-scale span:nth-child(2) {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+}
+@media (max-width: 550px) {
+  .maths-canvas {
+    grid-template-columns: 1fr;
+  }
+  .maths-compare {
+    grid-row: 1;
+  }
+  .maths-row {
+    margin-block-start: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maths-track i {
+    transition: none;
+  }
+}
+
+.maths-comparison-detail {
+  margin-block-start: 3px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.maths-walkthrough:not([hidden]) {
+  display: flex;
+  gap: 4px;
+  margin-block-start: 10px;
+}
+.maths-walkthrough span {
+  display: grid;
+  flex: 1;
+  min-height: 24px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink2);
+  font: 600 12px/1 var(--mono);
+}
+.maths-walkthrough .current {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.maths-counters:not([hidden]) {
+  display: flex;
+  gap: 3px;
+  margin-block-start: 4px;
+}
+.maths-counters i {
+  flex: 1;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.maths-counters .filled {
+  background: var(--deep);
+}
+.maths-row + .maths-row .maths-counters .filled {
+  background: var(--good);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .maths-counters i {
+    transition: background-color 240ms var(--ease);
+  }
+}

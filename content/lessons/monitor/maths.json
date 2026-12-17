@@ -1,0 +1,147 @@
+[
+  {
+    "title": "The unseen gap",
+    "ask": "How much worse is the model on stories it has never seen?",
+    "key": "Loss is a penalty for giving the real next token a small chance. We measure both groups in nats per token.",
+    "rule": "gap = unseen loss − seen loss",
+    "cases": [
+      {
+        "label": "Late copy",
+        "steps": [
+          ["In this toy run, the seen stories cost about 0.693 per token.", "Seen average = 0.693 nats/token", "L_seen = 0.693", 0.693],
+          ["The unseen stories cost twice as much.", "Unseen average = 1.386 nats/token", "L_unseen = 1.386", 1.386],
+          [
+            "Subtract the seen penalty. A gap of 0.693 shows the model does worse on unseen stories.",
+            "1.386 − 0.693 = 0.693 nats/token",
+            "gap = 1.386 − 0.693",
+            0.693
+          ]
+        ]
+      },
+      {
+        "label": "Earlier copy",
+        "steps": [
+          ["The toy earlier copy also costs 0.693 on seen stories.", "Seen average = 0.693 nats/token", "L_seen = 0.693", 0.693],
+          ["On unseen stories it costs only 0.900 per token.", "Unseen average = 0.900 nats/token", "L_unseen = 0.900", 0.9],
+          [
+            "Its gap is smaller. Keep this copy because its unseen penalty is 0.486 lower.",
+            "0.900 − 0.693 = 0.207 nats/token",
+            "gap = 0.207, unseen saving = 1.386 − 0.900",
+            0.207
+          ]
+        ]
+      }
+    ],
+    "unit": "nats per token"
+  },
+  {
+    "title": "Length of the slopes",
+    "ask": "Can two slopes with opposite signs cancel when we measure their size?",
+    "key": "gᵢ is the slope for weight i. Σ means add the entries. Squaring multiplies a number by itself; a square root undoes squaring for a nonnegative number.",
+    "rule": "slope size = √(Σᵢ gᵢ²)",
+    "cases": [
+      {
+        "label": "Opposite slopes",
+        "steps": [
+          ["Take two toy slopes, 3 and −4.", "First slope = 3, second = −4", "g₁ = 3, g₂ = −4", null],
+          ["Squaring makes both contributions positive.", "9 + 16 = 25 squared slope units", "3² + (−4)² = 25", null],
+          [
+            "Take the root to return to slope units. A large size can signal a large update.",
+            "√25 = 5 slope units",
+            "√(3² + (−4)²) = 5",
+            5.0
+          ]
+        ]
+      },
+      {
+        "label": "Flat slopes",
+        "steps": [
+          ["Take two toy slopes, both zero.", "First slope = 0, second = 0", "g₁ = 0, g₂ = 0", null],
+          ["Both squares are zero.", "0 + 0 = 0 squared slope units", "0² + 0² = 0", null],
+          ["The root is also zero. Neither weight has a local push from this loss.", "√0 = 0 slope units", "√(0² + 0²) = 0", 0.0]
+        ]
+      }
+    ],
+    "unit": "slope units"
+  },
+  {
+    "title": "Average token penalty",
+    "ask": "What does one confident mistake do to the average?",
+    "key": "pₜ is the chance on the real token at place t. ln asks which power of e, about 2.718, produces a number. Σ adds the log penalties across tokens.",
+    "rule": "loss = −Σₜ ln(pₜ) / tokens",
+    "cases": [
+      {
+        "label": "One difficult token",
+        "steps": [
+          [
+            "The toy model gives the two real tokens chances of one half and one eighth.",
+            "1/2 and 1/8 chances",
+            "p₁ = 0.5, p₂ = 0.125",
+            null
+          ],
+          [
+            "Their natural logs are negative. Flip the signs to get penalties.",
+            "0.693 + 2.079 ≈ 2.773 nats",
+            "−ln(1/2) − ln(1/8) = ln 2 + ln 8",
+            null
+          ],
+          [
+            "Divide by two. The second token makes the average larger.",
+            "2.773 ÷ 2 ≈ 1.386 nats/token",
+            "ln 16 / 2 = ln 4 ≈ 1.386",
+            1.386294
+          ]
+        ]
+      },
+      {
+        "label": "Two even guesses",
+        "steps": [
+          ["The toy model gives each real token a one-half chance.", "1/2 and 1/2 chances", "p₁ = p₂ = 0.5", null],
+          ["Each token costs about 0.693 nats.", "0.693 + 0.693 ≈ 1.386 nats", "−ln(1/2) − ln(1/2) = 2 ln 2", null],
+          [
+            "Divide by two. The average is the same as either penalty.",
+            "1.386 ÷ 2 ≈ 0.693 nats/token",
+            "2 ln 2 / 2 = ln 2 ≈ 0.693",
+            0.693147
+          ]
+        ]
+      }
+    ],
+    "unit": "nats per token"
+  },
+  {
+    "title": "Effective choices",
+    "ask": "How many equally likely choices make guessing this hard?",
+    "key": "e is about 2.718. Raising it to the loss reverses the natural log used to measure the penalty.",
+    "rule": "perplexity = e^loss",
+    "cases": [
+      {
+        "label": "Higher loss",
+        "steps": [
+          ["A toy model gave real tokens chances of one half and one eighth.", "1/2 and 1/8 chances", "p₁ = 1/2, p₂ = 1/8", null],
+          [
+            "Average the two penalties. The result is exactly ln 4.",
+            "(0.693 + 2.079) ÷ 2 ≈ 1.386 nats/token",
+            "L = (ln 2 + ln 8) / 2 = ln 4",
+            null
+          ],
+          [
+            "Raise e to that power. The model is guessing as if from four equally likely choices.",
+            "e^1.386 ≈ 4 choices",
+            "e^(ln 4) = 4",
+            4.0
+          ]
+        ]
+      },
+      {
+        "label": "Lower loss",
+        "steps": [
+          ["A second toy model gives both real tokens one-half chances.", "1/2 and 1/2 chances", "p₁ = p₂ = 1/2", null],
+          ["Both penalties are ln 2, so the mean is ln 2.", "(0.693 + 0.693) ÷ 2 ≈ 0.693 nats/token", "L = (ln 2 + ln 2) / 2 = ln 2", null],
+          ["Raise e to that power. This is like guessing between two choices.", "e^0.693 ≈ 2 choices", "e^(ln 2) = 2", 2.0]
+        ]
+      }
+    ],
+    "unit": "effective choices"
+  }
+]

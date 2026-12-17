@@ -1,0 +1,147 @@
+[
+  {
+    "title": "A shorter ruler",
+    "ask": "Where does the same weight land when you shorten the ruler?",
+    "key": "w is the original weight. m is the largest weight magnitude. c is the fraction kept at each end. L is the number of positive steps. s is the spacing. q is the signed step after rounding and clamping. A halfway value needs a tie rule.",
+    "rule": "s = c × m/L\nq = clamp(round(w/s), −L, L)",
+    "unit": "weight units",
+    "cases": [
+      {
+        "label": "Keep 0.8 of the span",
+        "steps": [
+          [
+            "Use a toy three-mark ruler. The largest weight magnitude is 1 and the outer marks sit 0.8 from zero.",
+            "0.8 × 1 ÷ 1 = 0.8 weight units",
+            "s = c × m/L = 0.8 × 1/1",
+            0.8
+          ],
+          [
+            "Place weight 1 on the ruler. Its distance is 1.25 marks, which rounds to one whole step.",
+            "1 ÷ 0.8 = 1.25 steps, rounds to 1",
+            "round(w/s) = round(1/0.8) = 1",
+            null
+          ],
+          [
+            "Pin the result inside the outer marks. The stored step is 1, which reads back as 0.8.",
+            "1 × 0.8 = 0.8 weight units",
+            "q = clamp(1, −1, 1) = 1; decoded = q × s = 0.8",
+            0.8
+          ]
+        ]
+      },
+      {
+        "label": "Keep 0.6 of the span",
+        "steps": [
+          [
+            "Use a toy three-mark ruler. The largest weight magnitude is 1 and the outer marks sit 0.6 from zero.",
+            "0.6 × 1 ÷ 1 = 0.6 weight units",
+            "s = c × m/L = 0.6 × 1/1",
+            0.6
+          ],
+          [
+            "Place the same weight 1 on the shorter ruler. Its distance is about 1.67 marks, which rounds to two whole steps.",
+            "1 ÷ 0.6 ≈ 1.67 steps, rounds to 2",
+            "round(w/s) = round(1/0.6) = 2",
+            null
+          ],
+          [
+            "There is only one positive mark. Clip the rounded step 2 down to 1, which reads back as 0.6.",
+            "1 × 0.6 = 0.6 weight units",
+            "q = clamp(2, −1, 1) = 1; decoded = q × s = 0.6",
+            0.6
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Choose a ruler by loss",
+    "ask": "Does cutting the ruler shorter always help?",
+    "key": "c is the fraction of the original range retained. Compare average surprise on the same evaluation tokens for every choice. argmin means the candidate with the lowest measured cost.",
+    "rule": "c = argmin measured loss(c)",
+    "unit": "nats per token",
+    "cases": [
+      {
+        "label": "Shorter wins",
+        "steps": [
+          [
+            "Try two ruler widths on the same held-out sentences. Keep the sentences fixed so only the rounding changes.",
+            "Candidates are 0.6 and 0.8 of the original span",
+            "c ∈ {0.6, 0.8}",
+            null
+          ],
+          [
+            "In this made-up trial, the shorter ruler costs 0.7 nats per token and the longer ruler costs 0.8.",
+            "min(0.7, 0.8) = 0.7 nats per token",
+            "loss(0.6) = 0.7; loss(0.8) = 0.8",
+            null
+          ],
+          ["Keep the ruler with lower cost: 0.6 of the original span.", "Best 0.7 nats per token", "c = argmin loss(c) = 0.6", 0.7]
+        ]
+      },
+      {
+        "label": "Longer wins",
+        "steps": [
+          [
+            "Try two ruler widths on the same held-out sentences. Keep the sentences fixed so only the rounding changes.",
+            "Candidates are 0.6 and 0.8 of the original span",
+            "c ∈ {0.6, 0.8}",
+            null
+          ],
+          [
+            "In this made-up trial, the shorter ruler costs 0.9 nats per token and the longer ruler costs 0.8.",
+            "min(0.9, 0.8) = 0.8 nats per token",
+            "loss(0.6) = 0.9; loss(0.8) = 0.8",
+            null
+          ],
+          ["Keep the ruler with lower cost: 0.8 of the original span.", "Best 0.8 nats per token", "c = argmin loss(c) = 0.8", 0.8]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Move scale between factors",
+    "ask": "Can you shrink a weight without shrinking its contribution?",
+    "key": "x is the input, w is its weight and k is a nonzero scaling factor. The two occurrences of k cancel in the product. This equality is before rounding.",
+    "rule": "x × w = (x × k) × (w/k)",
+    "unit": "output units",
+    "cases": [
+      {
+        "label": "Multiply input by 2",
+        "steps": [
+          [
+            "Start with a small input of 0.1 and a large weight of 8. Together they produce 0.8.",
+            "0.1 × 8 = 0.8 output units",
+            "x × w = 0.8",
+            0.8
+          ],
+          ["Give the input 2 times its old size and divide the weight by 2.", "0.1 × 2 = 0.2; 8 ÷ 2 = 4", "x × k = 0.2; w/k = 4", null],
+          [
+            "The product is still 0.8 before rounding. The weight is smaller, which can help it fit the ruler.",
+            "0.2 × 4 = 0.8 output units",
+            "(xk)(w/k) = xw × (2/2) = 0.8",
+            0.8
+          ]
+        ]
+      },
+      {
+        "label": "Multiply input by 4",
+        "steps": [
+          [
+            "Start with a small input of 0.1 and a large weight of 8. Together they produce 0.8.",
+            "0.1 × 8 = 0.8 output units",
+            "x × w = 0.8",
+            0.8
+          ],
+          ["Give the input 4 times its old size and divide the weight by 4.", "0.1 × 4 = 0.4; 8 ÷ 4 = 2", "x × k = 0.4; w/k = 2", null],
+          [
+            "The product is still 0.8 before rounding. The weight is smaller, which can help it fit the ruler.",
+            "0.4 × 2 = 0.8 output units",
+            "(xk)(w/k) = xw × (4/4) = 0.8",
+            0.8
+          ]
+        ]
+      }
+    ]
+  }
+]

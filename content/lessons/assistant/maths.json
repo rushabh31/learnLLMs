@@ -1,0 +1,136 @@
+[
+  {
+    "title": "Grade the reply",
+    "ask": "Which targets count if only the assistant reply earns a grade?",
+    "key": "L is the average cost. t is a target position. Σ adds costs over the chosen targets. P is chance given preceding tokens. ln asks for the power of e that gives that chance. The minus sign turns that answer into positive cost. The switch mₜ is 1 when target t counts and 0 when it is skipped.",
+    "rule": "L = −Σ ln P(target | earlier tokens) ÷ number graded",
+    "unit": "nats per target",
+    "cases": [
+      {
+        "label": "Reply only",
+        "steps": [
+          [
+            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "¼, ½, 1 are shares of chance",
+            "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
+            null
+          ],
+          [
+            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
+            "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
+            null
+          ],
+          [
+            "Grade 2 of the three targets. The prompt stays visible whether it earns a grade or not.",
+            "0 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 0.693 nats total",
+            "−Σ mₜ ln pₜ ≈ 0.693 nats",
+            null
+          ],
+          [
+            "Share the total cost over the 2 graded targets. The mean is about 0.347 nats each.",
+            "0.693 ÷ 2 ≈ 0.347 nats per target",
+            "L = 0.693/2 ≈ 0.347",
+            0.34657359027997264
+          ]
+        ]
+      },
+      {
+        "label": "All three tokens",
+        "steps": [
+          [
+            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "¼, ½, 1 are shares of chance",
+            "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
+            null
+          ],
+          [
+            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
+            "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
+            null
+          ],
+          [
+            "Grade 3 of the three targets. The prompt stays visible whether it earns a grade or not.",
+            "1 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 2.079 nats total",
+            "−Σ mₜ ln pₜ ≈ 2.079 nats",
+            null
+          ],
+          [
+            "Share the total cost over the 3 graded targets. The mean is about 0.693 nats each.",
+            "2.079 ÷ 3 ≈ 0.693 nats per target",
+            "L = 2.079/3 ≈ 0.693",
+            0.6931471805599453
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Turn grades on and off",
+    "ask": "What changes when you switch off the prompt grade?",
+    "key": "At position t, pₜ is the model’s chance for the observed target after seeing preceding tokens. mₜ is 1 when graded and 0 otherwise. ln asks what power of e yields the chance. Σ adds these costs or counts the switches. With all switches off, no mean is defined.",
+    "rule": "L = −Σₜ mₜ ln pₜ ÷ Σₜ mₜ",
+    "unit": "nats per target",
+    "cases": [
+      {
+        "label": "Reply only",
+        "steps": [
+          [
+            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "¼, ½, 1 are shares of chance",
+            "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
+            null
+          ],
+          [
+            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
+            "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
+            null
+          ],
+          [
+            "Grade 2 of the three targets. The prompt stays visible whether it earns a grade or not.",
+            "0 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 0.693 nats total",
+            "−Σ mₜ ln pₜ ≈ 0.693 nats",
+            null
+          ],
+          [
+            "Share the total cost over the 2 graded targets. The mean is about 0.347 nats each.",
+            "0.693 ÷ 2 ≈ 0.347 nats per target",
+            "L = 0.693/2 ≈ 0.347",
+            0.34657359027997264
+          ]
+        ]
+      },
+      {
+        "label": "All three tokens",
+        "steps": [
+          [
+            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "¼, ½, 1 are shares of chance",
+            "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
+            null
+          ],
+          [
+            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
+            "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
+            null
+          ],
+          [
+            "Grade 3 of the three targets. The prompt stays visible whether it earns a grade or not.",
+            "1 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 2.079 nats total",
+            "−Σ mₜ ln pₜ ≈ 2.079 nats",
+            null
+          ],
+          [
+            "Share the total cost over the 3 graded targets. The mean is about 0.693 nats each.",
+            "2.079 ÷ 3 ≈ 0.693 nats per target",
+            "L = 2.079/3 ≈ 0.693",
+            0.6931471805599453
+          ]
+        ]
+      }
+    ]
+  }
+]

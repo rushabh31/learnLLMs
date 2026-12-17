@@ -1,0 +1,157 @@
+[
+  {
+    "title": "Count every prediction",
+    "ask": "Which guess costs less across ten stories?",
+    "key": "N counts tokens being marked. t selects one token, and the vertical bar means given its earlier tokens. ln finds the power of e ≈ 2.718. Σ adds all marks.",
+    "rule": "L = −(1/N) × Σ ln P(tokenₜ | earlier tokens)",
+    "cases": [
+      {
+        "label": "Even chances",
+        "steps": [
+          [
+            "In ten toy stories with one shared prefix, the next word is mat five times and another word five times.",
+            "5 mat, 5 other",
+            "N = 10",
+            null
+          ],
+          [
+            "Guess half for each group. Every token costs about 0.693.",
+            "10 × 0.693 ≈ 6.931 nats",
+            "−5 ln(0.5) − 5 ln(0.5) = 10 ln 2",
+            null
+          ],
+          ["Divide by ten. This gives the average cost of an even guess.", "6.931 ÷ 10 ≈ 0.693 nats/token", "L = ln 2 ≈ 0.693", 0.693147]
+        ]
+      },
+      {
+        "label": "Guess mat more",
+        "steps": [
+          [
+            "Use the same ten stories, but give mat eight tenths and the rest two tenths.",
+            "5 at 0.8, 5 at 0.2",
+            "P(mat given prefix) = 0.8, P(other given prefix) = 0.2",
+            null
+          ],
+          [
+            "Pay less for each mat but much more for each other result.",
+            "5 × 0.223 + 5 × 1.609 ≈ 9.163 nats",
+            "−5 ln(0.8) − 5 ln(0.2) ≈ 9.163",
+            null
+          ],
+          [
+            "Divide by ten. The average is higher; e to this power gives 2.5 effective choices.",
+            "9.163 ÷ 10 ≈ 0.916 nats/token",
+            "L ≈ 0.916, e^L = 2.5",
+            0.916291
+          ]
+        ]
+      }
+    ],
+    "unit": "nats per token"
+  },
+  {
+    "title": "Weigh the actual endings",
+    "ask": "Can a good guess on mat make up for a bad guess on other words?",
+    "key": "w selects an ending group. P(w) is its measured share and Q(w) is the guessed share. ln finds the power of e ≈ 2.718. Σ adds the group contributions.",
+    "rule": "loss here = −Σw P(w) × ln Q(w)",
+    "cases": [
+      {
+        "label": "Match the stories",
+        "steps": [
+          [
+            "In this toy two-group view, mat occurs in half the stories and other endings fill the other half. Guess half for both.",
+            "Measured and guessed shares are 50% each",
+            "P = (0.5, 0.5), Q = (0.5, 0.5)",
+            null
+          ],
+          [
+            "Each group occurs half the time and costs about 0.693 nats when it occurs. Plot mat’s weighted contribution.",
+            "Mat contributes 0.5 × 0.693 ≈ 0.347 nats/token",
+            "−0.5 ln(0.5) ≈ 0.347",
+            0.346574
+          ],
+          [
+            "Add the two weighted penalties. Both groups contribute equally.",
+            "0.34657 + 0.34657 ≈ 0.693 nats/token",
+            "−0.5 ln(0.5) − 0.5 ln(0.5) = ln 2",
+            0.693147
+          ]
+        ]
+      },
+      {
+        "label": "Overguess mat",
+        "steps": [
+          [
+            "The toy stories still split evenly. Now guess 80% mat and 20% other.",
+            "Measured 50/50, guessed 80/20",
+            "P = (0.5, 0.5), Q = (0.8, 0.2)",
+            null
+          ],
+          [
+            "The two groups cost 0.223 and 1.609 nats when they occur. Plot mat’s weighted contribution, using its measured share of one half.",
+            "Mat contributes 0.5 × 0.223 ≈ 0.112 nats/token",
+            "−0.5 ln(0.8), −0.5 ln(0.2)",
+            0.111571775657
+          ],
+          [
+            "Add the weighted costs. The expensive misses outweigh the cheap hits.",
+            "0.11157 + 0.80472 ≈ 0.916 nats/token",
+            "−0.5 ln(0.8) − 0.5 ln(0.2) ≈ 0.916",
+            0.916291
+          ]
+        ]
+      }
+    ],
+    "unit": "nats per token"
+  },
+  {
+    "title": "The minimum and the excess",
+    "ask": "How much of the guessing cost could a better model remove?",
+    "key": "P is the measured share and Q the guessed share for ending w. ln finds a power of e ≈ 2.718. Σ adds ending groups. KL is the extra average cost of guessing Q. When all five endings are kept, shares of 0.5, 0.2, 0.1, 0.1 and 0.1 give entropy 0.5 ln 2 + 0.2 ln 5 + 0.3 ln 10 ≈ 1.359 nats per token.",
+    "rule": "entropy = −Σw P(w) × ln P(w); KL = Σw P(w) × ln(P(w)/Q(w))",
+    "cases": [
+      {
+        "label": "Match the split",
+        "steps": [
+          [
+            "The toy stories are half mat and half other. Each contributes half of ln 2 to the unavoidable cost.",
+            "0.34657 + 0.34657 ≈ 0.693 nats/token",
+            "entropy = −2 × 0.5 ln(0.5) = ln 2",
+            0.693147
+          ],
+          [
+            "Guess those exact shares. Each real share divided by its guess is one.",
+            "0.5 ÷ 0.5 = 1 for both groups",
+            "P(w)/Q(w) = 1",
+            null
+          ],
+          ["The log of one is zero. There is no avoidable penalty.", "0.5 × 0 + 0.5 × 0 = 0 nats/token", "KL = 0, total = ln 2", 0.0]
+        ]
+      },
+      {
+        "label": "Guess 80 percent mat",
+        "steps": [
+          [
+            "The stories still divide evenly, so the unavoidable cost stays at 0.693.",
+            "0.34657 + 0.34657 ≈ 0.693 nats/token",
+            "entropy = ln 2",
+            0.693147
+          ],
+          [
+            "Divide each real share by its guess. Their log adjustments point in opposite directions.",
+            "0.5 ÷ 0.8 = 0.625; 0.5 ÷ 0.2 = 2.5",
+            "ln(0.625) ≈ −0.470, ln(2.5) ≈ 0.916",
+            null
+          ],
+          [
+            "Weigh each adjustment by its real share and add. A better guess can remove about 0.223 nats per token.",
+            "−0.235 + 0.458 ≈ 0.223 nats/token",
+            "KL = 0.5 ln(0.625) + 0.5 ln(2.5) ≈ 0.223",
+            0.223144
+          ]
+        ]
+      }
+    ],
+    "unit": "nats per token"
+  }
+]

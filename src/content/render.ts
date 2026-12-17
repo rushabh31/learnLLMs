@@ -133,6 +133,11 @@ export function renderCourse(course: Course): Rendered {
       ? `<p class="needs">Easier after ${needs.map((l) => `<a class="pill" href="${ROOT}${lessonPath(l.id)}">${pillText(l)}</a>`).join('')}</p>`
       : '';
 
+  const mathsButton = (topic: number | 'intro'): string => {
+    const label = topic === 'intro' ? 'Maths' : 'Worked example';
+    return `<button class="maths-launch" type="button" data-maths="${topic}" aria-haspopup="dialog" aria-label="${label}" title="${label}">${topic === 'intro' ? 'Maths ↗' : '↗'}</button>`;
+  };
+
   /* ---------- blocks ---------- */
 
   const question = (q: Question, lessonId: string, b: string): string => `
@@ -153,7 +158,7 @@ export function renderCourse(course: Course): Rendered {
     .join('\n')}</div>`;
 
   /** One block as HTML. `b` is its data-b attribute, which the browser tests use to prove no block is lost. */
-  const block = (x: Block | Solo, lesson: Lesson | null, b: string): string => {
+  const block = (x: Block | Solo, lesson: Lesson | null, b: string, maths?: number): string => {
     switch (x.type) {
       case 'text':
         return paragraphs(x.md, b);
@@ -166,7 +171,7 @@ export function renderCourse(course: Course): Rendered {
           .trim()
           .split('\n')
           .map((line) => inline(line))
-          .join('<br>')}</div>`;
+          .join('<br>')}${maths === undefined ? '' : mathsButton(maths)}</div>`;
       case 'list':
         return `<ul ${b}>${x.items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>`;
       case 'recap':
@@ -223,6 +228,7 @@ export function renderCourse(course: Course): Rendered {
 
   const stepsView = (d: Doc): string => {
     let n = 0;
+    let maths = 0;
     const b = (): string => `data-b="${d.id}-${++n}"`;
     const deeper = d.more
       .map((m) => {
@@ -248,7 +254,7 @@ export function renderCourse(course: Course): Rendered {
             s.label && !(d.watchFigure && s.fig?.name === d.watchFigure && !s.text.length)
               ? `<p class="opt">${s.level === 3 ? 'In full · ' : s.level === 2 ? 'Closer · ' : ''}${inline(s.label)}</p>`
               : '',
-            ...s.text.map((x) => block(x, d.lesson, b())),
+            ...s.text.map((x) => block(x, d.lesson, b(), d.lesson?.hasMaths && x.type === 'formula' ? maths++ : undefined)),
             s.solo ? block(s.solo, d.lesson, b()) : '',
           ].join('\n');
       }
@@ -312,7 +318,7 @@ export function renderCourse(course: Course): Rendered {
       heading: l.heading,
       lead: l.lead,
       where: `<div class="where">
-        <p class="where-t">Lesson ${l.n} <span>Part ${l.part + 1}, ${esc(lower(part.title))}</span></p>
+        <p class="where-t">Lesson ${l.n} <span>Part ${l.part + 1}, ${esc(lower(part.title))}</span>${l.hasMaths ? mathsButton('intro') : ''}</p>
         <ol class="map" aria-label="Where this lesson sits in the pipeline">${pipeline}</ol>
         ${needsRow(needsOf(l))}
       </div>`,
@@ -389,6 +395,8 @@ export function renderCourse(course: Course): Rendered {
     }
   };
 
+  const yearRange = (first: number, last: number): string => (first === last ? String(first) : `${first}–${last}`);
+
   /* ---------- the papers shelf, with two cards or up to six planned rows per screen ---------- */
 
   const papersList = (page: NonNullable<Course['papersPage']>): string => {
@@ -397,8 +405,9 @@ export function renderCourse(course: Course): Rendered {
     const groups: { label: string; name: string; html: string }[] = [];
     for (let i = 0; i < papers.length; i += 2) {
       const pair = papers.slice(i, i + 2);
-      const end = i + pair.length;
-      const range = pair.length === 1 ? String(end) : `${i + 1}–${end}`;
+      const firstYear = pair[0].paper.year;
+      const lastYear = pair.at(-1)!.paper.year;
+      const range = yearRange(firstYear, lastYear);
       const html = pair
         .map((p) => {
           const pills = needsOf(p)
@@ -408,8 +417,11 @@ export function renderCourse(course: Course): Rendered {
         })
         .join('');
       groups.push({
-        label: range,
-        name: pair.length === 1 ? `Paper ${end}` : `Papers ${i + 1} to ${end}`,
+        label:
+          firstYear !== lastYear && Math.floor(firstYear / 100) === Math.floor(lastYear / 100)
+            ? `${firstYear}–${String(lastYear).slice(-2)}`
+            : range,
+        name: `Papers from ${range}`,
         html: `<div class="plist">${html}</div>`,
       });
     }
@@ -471,7 +483,7 @@ export function renderCourse(course: Course): Rendered {
     const planned = papersPage.planned.map((x) => `<li><span class="n">${x.year}</span>${esc(x.name)}</li>`).join('');
     panels.push({
       label: 'Papers',
-      html: `<section class="toc-part"><h3>Research papers <a href="${ROOT}${PAPERS_PATH}">All papers</a></h3><div class="toc-rows toc-papers">${published}</div></section>
+      html: `<section class="toc-part"><h3>${yearRange(papers[0].paper.year, papers.at(-1)!.paper.year)} <a href="${ROOT}${PAPERS_PATH}">All papers</a></h3><div class="toc-rows toc-papers">${published}</div></section>
       ${planned ? `<section class="toc-part"><h3>Planned next</h3><ul class="toc-planned">${planned}</ul></section>` : ''}`,
     });
   }
@@ -632,13 +644,11 @@ export function fillPage(shell: string, r: Rendered, page: PageOut, siteUrl = ''
  * papers are not in it, so the script every reader downloads does not grow when a paper is added.
  */
 export interface Manifest {
-  title: string;
-  lessons: { id: string; n: number; title: string }[];
+  lessons: string[];
 }
 
 export function manifestOf(course: Course): Manifest {
   return {
-    title: course.meta.title,
-    lessons: course.lessons.map(({ id, n, title }) => ({ id, n, title })),
+    lessons: course.lessons.map(({ id }) => id),
   };
 }

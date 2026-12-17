@@ -1,0 +1,259 @@
+[
+  {
+    "title": "Rejoin two slope averages",
+    "ask": "When is averaging two machine averages correct?",
+    "key": "n₁ and n₂ count tokens on machine one and two. g₁ and g₂ are the average slopes there. g is the full average.",
+    "rule": "g = (n₁ × g₁ + n₂ × g₂)/(n₁ + n₂)",
+    "cases": [
+      {
+        "label": "Unequal trays",
+        "steps": [
+          [
+            "In a toy split, the first machine handles one token with slope four. Every token on the second machine has zero slope.",
+            "Machine 1 has 1 token; machine 2 has 3",
+            "n₁ = 1, g₁ = 4; n₂ = 3, g₂ = 0",
+            null
+          ],
+          ["Multiply each average by its token count, then add the totals.", "1 × 4 + 3 × 0 = 4 slope units", "n₁g₁ + n₂g₂ = 4", null],
+          ["Divide by the 4 tokens. Each token gets equal weight.", "4 ÷ 4 = 1.0", "g = (1 × 4 + 3 × 0)/(1 + 3) = 1.0", 1.0]
+        ]
+      },
+      {
+        "label": "Equal trays",
+        "steps": [
+          [
+            "In a toy split, the first machine handles one token with slope four. Every token on the second machine has zero slope.",
+            "Machine 1 has 1 token; machine 2 has 1",
+            "n₁ = 1, g₁ = 4; n₂ = 1, g₂ = 0",
+            null
+          ],
+          ["Multiply each average by its token count, then add the totals.", "1 × 4 + 1 × 0 = 4 slope units", "n₁g₁ + n₂g₂ = 4", null],
+          ["Divide by the 2 tokens. Each token gets equal weight.", "4 ÷ 2 = 2.0", "g = (1 × 4 + 1 × 0)/(1 + 1) = 2.0", 2.0]
+        ]
+      }
+    ],
+    "unit": "slope units per token"
+  },
+  {
+    "title": "Mark a split batch",
+    "ask": "Does splitting a batch change the penalty per token?",
+    "key": "pₜ is the chance of the real token at position t, and N counts the tokens. ln finds a power of e ≈ 2.718. Σ adds all tokens.",
+    "rule": "L = −Σₜ ln pₜ/N",
+    "cases": [
+      {
+        "label": "Unequal groups",
+        "steps": [
+          [
+            "In this toy batch one token gets a half chance; 3 on the other machine get a quarter chance.",
+            "N = 1 + 3 tokens",
+            "p₁ = 1/2; remaining pₜ = 1/4",
+            null
+          ],
+          [
+            "Flip the signs of the logs and add all the token penalties.",
+            "0.6931 + 3 × 1.3863 ≈ 4.852 nats",
+            "−Σₜ ln pₜ = ln 2 + 3 ln 4",
+            null
+          ],
+          [
+            "Divide by all 4 tokens. The answer is the same if one machine does everything.",
+            "4.852 ÷ 4 ≈ 1.213 nats/token",
+            "L = (ln 2 + 3 ln 4)/4",
+            1.2130075659799042
+          ]
+        ]
+      },
+      {
+        "label": "Equal groups",
+        "steps": [
+          [
+            "In this toy batch one token gets a half chance; 1 on the other machine gets a quarter chance.",
+            "N = 1 + 1 tokens",
+            "p₁ = 1/2; remaining pₜ = 1/4",
+            null
+          ],
+          [
+            "Flip the signs of the logs and add all the token penalties.",
+            "0.6931 + 1 × 1.3863 ≈ 2.079 nats",
+            "−Σₜ ln pₜ = ln 2 + 1 ln 4",
+            null
+          ],
+          [
+            "Divide by all 2 tokens. The answer is the same if one machine does everything.",
+            "2.079 ÷ 2 ≈ 1.04 nats/token",
+            "L = (ln 2 + 1 ln 4)/2",
+            1.0397207708399179
+          ]
+        ]
+      }
+    ],
+    "unit": "nats per token"
+  },
+  {
+    "title": "One switch in one bank",
+    "ask": "Does a switch need the other machine’s switches?",
+    "key": "i picks the switch. x₁ is the shared input, W₁[i] its own column, b₁[i] its own offset, and hᵢ its output. The dot means multiply matching entries and add. Two banks of 16 switches concatenate in original order. With 16 inputs per switch and one offset, each bank holds 16 × 17 = 272 numbers.",
+    "rule": "hᵢ = max(0, x₁ · W₁[i] + b₁[i])",
+    "cases": [
+      {
+        "label": "Switch stays off",
+        "steps": [
+          [
+            "Give every toy switch the same input, two and one. This switch’s column is one and minus one.",
+            "Multiply the corresponding entries and sum to 1",
+            "x₁ · W₁[i] = 2 × 1 + 1 × (−1) = 1",
+            1.0
+          ],
+          ["Add this switch’s private offset of -1.", "1 + (-1) = 0 switch units", "x₁ · W₁[i] + b₁[i] = 0", 0.0],
+          [
+            "Keep the larger of zero and 0. Put this output back at its original position when rejoining the banks.",
+            "Compare 0 and 0; keep 0 switch units",
+            "hᵢ = max(0, 0) = 0",
+            0.0
+          ]
+        ]
+      },
+      {
+        "label": "Switch turns on",
+        "steps": [
+          [
+            "Give every toy switch the same input, two and one. This switch’s column is one and minus one.",
+            "Multiply the corresponding entries and sum to 1",
+            "x₁ · W₁[i] = 2 × 1 + 1 × (−1) = 1",
+            1.0
+          ],
+          ["Add this switch’s private offset of 1.", "1 + (1) = 2 switch units", "x₁ · W₁[i] + b₁[i] = 2", 2.0],
+          [
+            "Keep the larger of zero and 2. Put this output back at its original position when rejoining the banks.",
+            "Compare 0 and 2; keep 2 switch units",
+            "hᵢ = max(0, 2) = 2",
+            2.0
+          ]
+        ]
+      }
+    ],
+    "unit": "switch units"
+  },
+  {
+    "title": "Split memory in stages",
+    "ask": "What does sharing the slopes save?",
+    "key": "n counts weights and m counts machines. Each weight takes two bytes, its slope two, and the optimizer stores 12 more. Divide shared data by m.",
+    "rule": "optimizer shared: 4n + 12n/m; optimizer and slopes shared: 2n + 14n/m",
+    "cases": [
+      {
+        "label": "Two machines",
+        "steps": [
+          [
+            "Toy setup: eight weights and 2 machines. A full copy takes 16 bytes per weight.",
+            "16 × 8 = 128 bytes per machine",
+            "16n = 128",
+            128.0
+          ],
+          [
+            "Split the 12 bytes of optimizer memory across 2 machines, keeping four bytes per weight on each.",
+            "32 + 48 = 80 bytes per machine",
+            "4 × 8 + 12 × 8/2 = 80",
+            80.0
+          ],
+          [
+            "Also split the slopes. Only the weight itself, at two bytes per weight, stays on each machine.",
+            "16 + 56 = 72 bytes per machine",
+            "2 × 8 + 14 × 8/2 = 72",
+            72.0
+          ]
+        ]
+      },
+      {
+        "label": "One machine",
+        "steps": [
+          [
+            "Toy setup: eight weights and 1 machine. A full copy takes 16 bytes per weight.",
+            "16 × 8 = 128 bytes per machine",
+            "16n = 128",
+            128.0
+          ],
+          [
+            "Split the 12 bytes of optimizer memory across 1 machine, keeping four bytes per weight on each.",
+            "32 + 96 = 128 bytes per machine",
+            "4 × 8 + 12 × 8/1 = 128",
+            128.0
+          ],
+          [
+            "Also split the slopes. Only the weight itself, at two bytes per weight, stays on each machine.",
+            "16 + 112 = 128 bytes per machine",
+            "2 × 8 + 14 × 8/1 = 128",
+            128.0
+          ]
+        ]
+      }
+    ],
+    "unit": "bytes per machine"
+  },
+  {
+    "title": "Share the last copy",
+    "ask": "How much remains on each machine once everything is split?",
+    "key": "n counts weights and m counts machines. All weight, slope and optimizer data together occupy 16 bytes per weight.",
+    "rule": "bytes per machine = 16 × n/m",
+    "cases": [
+      {
+        "label": "Two machines",
+        "steps": [
+          [
+            "Toy setup: eight weights and 2 machines. A full copy takes 16 bytes per weight.",
+            "16 × 8 = 128 bytes per machine",
+            "16n = 128",
+            128.0
+          ],
+          [
+            "Split the 12 bytes of optimizer memory across 2 machines, keeping four bytes per weight on each.",
+            "32 + 48 = 80 bytes per machine",
+            "4 × 8 + 12 × 8/2 = 80",
+            80.0
+          ],
+          [
+            "Also share the slopes, leaving only two bytes for each copied weight.",
+            "16 + 56 = 72 bytes per machine",
+            "2 × 8 + 14 × 8/2 = 72",
+            72.0
+          ],
+          [
+            "Finally share the weights themselves across 2 machines. The entire tally now divides evenly.",
+            "128 ÷ 2 = 64 bytes per machine",
+            "16 × 8/2 = 64",
+            64.0
+          ]
+        ]
+      },
+      {
+        "label": "One machine",
+        "steps": [
+          [
+            "Toy setup: eight weights and 1 machine. A full copy takes 16 bytes per weight.",
+            "16 × 8 = 128 bytes per machine",
+            "16n = 128",
+            128.0
+          ],
+          [
+            "Split the 12 bytes of optimizer memory across 1 machine, keeping four bytes per weight on each.",
+            "32 + 96 = 128 bytes per machine",
+            "4 × 8 + 12 × 8/1 = 128",
+            128.0
+          ],
+          [
+            "Also share the slopes, leaving only two bytes for each copied weight.",
+            "16 + 112 = 128 bytes per machine",
+            "2 × 8 + 14 × 8/1 = 128",
+            128.0
+          ],
+          [
+            "Finally share the weights themselves across 1 machine. The entire tally now divides evenly.",
+            "128 ÷ 1 = 128 bytes per machine",
+            "16 × 8/1 = 128",
+            128.0
+          ]
+        ]
+      }
+    ],
+    "unit": "bytes per machine"
+  }
+]

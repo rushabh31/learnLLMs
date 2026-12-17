@@ -1,0 +1,207 @@
+[
+  {
+    "title": "Expected wins",
+    "ask": "How much does a 200-point lead help?",
+    "key": "R_A and R_B are the ratings of answerers A and B. The divisor 400 sets the rating scale.",
+    "rule": "gap = (R_B − R_A)/400; expected = 1/(1 + 10^gap)",
+    "cases": [
+      {
+        "label": "Even ratings",
+        "steps": [
+          [
+            "Toy A has 1200 rating points and B has 1200. Subtract A from B and divide by 400.",
+            "(1200 − 1200) ÷ 400 = 0.0",
+            "gap = 0.0",
+            null
+          ],
+          ["Raise ten to 0.0 and add one.", "1 + 1 ≈ 2", "1 + 10^(0.0) ≈ 2", null],
+          ["Divide one by that total. A is expected to win about 50 percent of votes.", "1 ÷ 2 ≈ 50%", "expected = 0.5", 50.0]
+        ]
+      },
+      {
+        "label": "A leads",
+        "steps": [
+          [
+            "Toy A has 1200 rating points and B has 1000. Subtract A from B and divide by 400.",
+            "(1000 − 1200) ÷ 400 = -0.5",
+            "gap = -0.5",
+            null
+          ],
+          ["Raise ten to -0.5 and add one.", "0.3162 + 1 ≈ 1.316", "1 + 10^(-0.5) ≈ 1.316", null],
+          [
+            "Divide one by that total. A is expected to win about 75.97 percent of votes.",
+            "1 ÷ 1.316 ≈ 75.97%",
+            "expected = 0.7597",
+            75.97469266479578
+          ]
+        ]
+      }
+    ],
+    "unit": "percent"
+  },
+  {
+    "title": "Move rating points",
+    "ask": "How expensive is an upset?",
+    "key": "R_A is A’s rating. The arrow means replace it. K is the size of a full surprise. Result is one for an A win and zero for a loss.",
+    "rule": "R_A ← R_A + K × (result − expected)",
+    "cases": [
+      {
+        "label": "Favorite wins",
+        "steps": [
+          [
+            "In a toy matchup, A has 1,200 rating points and B has 1,000. The rating formula gives A a 76% chance.",
+            "1 ÷ (1 + 0.3162) ≈ 76.0%",
+            "expected = 1/(1 + 10^(−0.5))",
+            null
+          ],
+          [
+            "Code A’s win as 1, subtract the expected chance and multiply by 32.",
+            "32 × (1 − 0.7597) ≈ 7.688 points",
+            "K × (result − expected) ≈ 7.688",
+            7.688098347265349
+          ],
+          [
+            "Give that change to A and the opposite change to B. A ends at about 1207.69.",
+            "A 7.688 points, B -7.688 points",
+            "R_A ← 1200 + (7.688); R_B ← 1000 − (7.688)",
+            7.688098347265349
+          ]
+        ]
+      },
+      {
+        "label": "Favorite loses",
+        "steps": [
+          [
+            "In a toy matchup, A has 1,200 rating points and B has 1,000. The rating formula gives A a 76% chance.",
+            "1 ÷ (1 + 0.3162) ≈ 76.0%",
+            "expected = 1/(1 + 10^(−0.5))",
+            null
+          ],
+          [
+            "Code A’s loss as 0, subtract the expected chance and multiply by 32.",
+            "32 × (0 − 0.7597) ≈ -24.31 points",
+            "K × (result − expected) ≈ -24.31",
+            -24.31190165273465
+          ],
+          [
+            "Give that change to A and the opposite change to B. A ends at about 1175.69.",
+            "A -24.31 points, B 24.31 points",
+            "R_A ← 1200 + (-24.31); R_B ← 1000 − (-24.31)",
+            -24.31190165273465
+          ]
+        ]
+      }
+    ],
+    "unit": "points of change for A"
+  },
+  {
+    "title": "How noisy is a vote share?",
+    "ask": "What happens when a judge sees four times as many votes?",
+    "key": "p is the win chance, n is the number of independent votes, and SE measures typical sampling variation in the observed share.",
+    "rule": "SE = √(p × (1 − p)/n)",
+    "cases": [
+      {
+        "label": "200 votes",
+        "steps": [
+          [
+            "Imagine 200 independent toy votes with an A win chance of roughly 76%.",
+            "100% − 76.0% ≈ 24.0% chance A loses",
+            "p ≈ 0.7597; 1 − p ≈ 0.2403",
+            null
+          ],
+          [
+            "Multiply the win and loss chances and divide by 200.",
+            "0.1825 ÷ 200 ≈ 0.0009127 squared share units",
+            "p × (1 − p)/n ≈ 0.0009127",
+            null
+          ],
+          [
+            "Take the root and convert to percentage points. Twice that, 6.042 points, is a rough planning margin.",
+            "√0.0009127 × 100 ≈ 3.021 points",
+            "SE ≈ 0.03021",
+            3.0210224601692417
+          ]
+        ]
+      },
+      {
+        "label": "800 votes",
+        "steps": [
+          [
+            "Imagine 800 independent toy votes with an A win chance of roughly 76%.",
+            "100% − 76.0% ≈ 24.0% chance A loses",
+            "p ≈ 0.7597; 1 − p ≈ 0.2403",
+            null
+          ],
+          [
+            "Multiply the win and loss chances and divide by 800.",
+            "0.1825 ÷ 800 ≈ 0.0002282 squared share units",
+            "p × (1 − p)/n ≈ 0.0002282",
+            null
+          ],
+          [
+            "Take the root and convert to percentage points. Twice that, 3.021 points, is a rough planning margin.",
+            "√0.0002282 × 100 ≈ 1.511 points",
+            "SE ≈ 0.01511",
+            1.5105112300846208
+          ]
+        ]
+      }
+    ],
+    "unit": "percentage points"
+  },
+  {
+    "title": "Charge for surprising votes",
+    "ask": "What if the model predicts a favorite but the votes split?",
+    "key": "Σ adds over votes. P(win) is the chance assigned to the actual winner. ln finds the power of e ≈ 2.718.",
+    "rule": "loss = −Σ_votes ln P(win)",
+    "cases": [
+      {
+        "label": "Even prediction",
+        "steps": [
+          [
+            "In two toy votes, A wins one and B wins one. Keep A’s predicted share fixed at 50%.",
+            "A 50%, B 50%",
+            "P(win₁) = 0.5; P(win₂) = 0.5",
+            null
+          ],
+          [
+            "Take the negative natural log of each observed winner’s chance.",
+            "A win costs 0.6931, B win costs 0.6931 nats",
+            "−ln(0.5) ≈ 0.6931; −ln(0.5) ≈ 0.6931",
+            0.6931471805599453
+          ],
+          [
+            "Add the penalties. An unexpected winner can make the total larger.",
+            "0.6931 + 0.6931 ≈ 1.386 nats",
+            "loss = −ln(0.5) − ln(0.5) ≈ 1.386",
+            1.3862943611198906
+          ]
+        ]
+      },
+      {
+        "label": "Predict A ahead",
+        "steps": [
+          [
+            "In two toy votes, A wins one and B wins one. Keep A’s predicted share fixed at 75.97%.",
+            "A 75.97%, B 24.03%",
+            "P(win₁) = 0.7597; P(win₂) = 0.2403",
+            null
+          ],
+          [
+            "Take the negative natural log of each observed winner’s chance.",
+            "A win costs 0.2748, B win costs 1.426 nats",
+            "−ln(0.7597) ≈ 0.2748; −ln(0.2403) ≈ 1.426",
+            0.2747698924083453
+          ],
+          [
+            "Add the penalties. An unexpected winner can make the total larger.",
+            "0.2748 + 1.426 ≈ 1.701 nats",
+            "loss = −ln(0.7597) − ln(0.2403) ≈ 1.701",
+            1.7008323313137133
+          ]
+        ]
+      }
+    ],
+    "unit": "nats"
+  }
+]

@@ -1,0 +1,263 @@
+[
+  {
+    "title": "Space the ruler marks",
+    "ask": "How far apart should neighbouring marks be?",
+    "key": "m is the largest absolute weight, L is the number of positive marks, and s is the distance between marks. w is a sample weight.",
+    "rule": "s = m ÷ L",
+    "unit": "weight units",
+    "cases": [
+      {
+        "label": "4 bits",
+        "steps": [
+          [
+            "One bit has two settings. Use 4 bits to label the marks, keeping zero and one spare.",
+            "2^4 = 16 labels",
+            "L = 2^(4 − 1) − 1 = 7 marks to either side",
+            null
+          ],
+          ["Spread the 7 marks on each side evenly as far as 1.47.", "1.47 ÷ 7 ≈ 0.2100 units per mark", "s = m/L = 1.47/7 ≈ 0.2100", 0.21],
+          [
+            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "−0.38 ÷ 0.2100 ≈ -1.81, nearest mark -2",
+            "q = round(w/s) = round(-1.810) = -2; −7 ≤ -2 ≤ 7",
+            null
+          ],
+          [
+            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "-2 × 0.2100 ≈ -0.4200 weight units",
+            "ŵ = q × s = -2 × (1.47/7) ≈ -0.4200; |ŵ − w| ≈ 0.0400",
+            -0.42
+          ]
+        ]
+      },
+      {
+        "label": "3 bits",
+        "steps": [
+          [
+            "One bit has two settings. Use 3 bits to label the marks, keeping zero and one spare.",
+            "2^3 = 8 labels",
+            "L = 2^(3 − 1) − 1 = 3 marks to either side",
+            null
+          ],
+          ["Spread the 3 marks on each side evenly as far as 1.47.", "1.47 ÷ 3 ≈ 0.4900 units per mark", "s = m/L = 1.47/3 ≈ 0.4900", 0.49],
+          [
+            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "−0.38 ÷ 0.4900 ≈ -0.78, nearest mark -1",
+            "q = round(w/s) = round(-0.776) = -1; −3 ≤ -1 ≤ 3",
+            null
+          ],
+          [
+            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "-1 × 0.4900 ≈ -0.4900 weight units",
+            "ŵ = q × s = -1 × (1.47/3) ≈ -0.4900; |ŵ − w| ≈ 0.1100",
+            -0.49
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Round onto a mark",
+    "ask": "Which nearby weight will the model use?",
+    "key": "w is the original weight. s is the size of one interval. round selects the nearest integer count of intervals, and ŵ is the resulting stored approximation.",
+    "rule": "ŵ = round(w ÷ s) × s",
+    "unit": "weight units",
+    "cases": [
+      {
+        "label": "4 bits",
+        "steps": [
+          [
+            "One bit has two settings. Use 4 bits to label the marks, keeping zero and one spare.",
+            "2^4 = 16 labels",
+            "L = 2^(4 − 1) − 1 = 7 marks to either side",
+            null
+          ],
+          ["Spread the 7 marks on each side evenly as far as 1.47.", "1.47 ÷ 7 ≈ 0.2100 units per mark", "s = m/L = 1.47/7 ≈ 0.2100", 0.21],
+          [
+            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "−0.38 ÷ 0.2100 ≈ -1.81, nearest mark -2",
+            "q = round(w/s) = round(-1.810) = -2; −7 ≤ -2 ≤ 7",
+            null
+          ],
+          [
+            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "-2 × 0.2100 ≈ -0.4200 weight units",
+            "ŵ = q × s = -2 × (1.47/7) ≈ -0.4200; |ŵ − w| ≈ 0.0400",
+            -0.42
+          ]
+        ]
+      },
+      {
+        "label": "3 bits",
+        "steps": [
+          [
+            "One bit has two settings. Use 3 bits to label the marks, keeping zero and one spare.",
+            "2^3 = 8 labels",
+            "L = 2^(3 − 1) − 1 = 3 marks to either side",
+            null
+          ],
+          ["Spread the 3 marks on each side evenly as far as 1.47.", "1.47 ÷ 3 ≈ 0.4900 units per mark", "s = m/L = 1.47/3 ≈ 0.4900", 0.49],
+          [
+            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "−0.38 ÷ 0.4900 ≈ -0.78, nearest mark -1",
+            "q = round(w/s) = round(-0.776) = -1; −3 ≤ -1 ≤ 3",
+            null
+          ],
+          [
+            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "-1 × 0.4900 ≈ -0.4900 weight units",
+            "ŵ = q × s = -1 × (1.47/3) ≈ -0.4900; |ŵ − w| ≈ 0.1100",
+            -0.49
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Give the marks binary labels",
+    "ask": "How many marks can the ruler fit?",
+    "key": "b counts bits. L is the largest positive mark. q is the chosen signed mark, and ≤ includes the endpoints. One pattern is spare.",
+    "rule": "L = 2^(b − 1) − 1\nq = round(w ÷ s), −L ≤ q ≤ L",
+    "unit": "weight units",
+    "cases": [
+      {
+        "label": "4 bits",
+        "steps": [
+          [
+            "One bit has two settings. Use 4 bits to label the marks, keeping zero and one spare.",
+            "2^4 = 16 labels",
+            "L = 2^(4 − 1) − 1 = 7 marks to either side",
+            null
+          ],
+          ["Spread the 7 marks on each side evenly as far as 1.47.", "1.47 ÷ 7 ≈ 0.2100 units per mark", "s = m/L = 1.47/7 ≈ 0.2100", 0.21],
+          [
+            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "−0.38 ÷ 0.2100 ≈ -1.81, nearest mark -2",
+            "q = round(w/s) = round(-1.810) = -2; −7 ≤ -2 ≤ 7",
+            null
+          ],
+          [
+            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "-2 × 0.2100 ≈ -0.4200 weight units",
+            "ŵ = q × s = -2 × (1.47/7) ≈ -0.4200; |ŵ − w| ≈ 0.0400",
+            -0.42
+          ]
+        ]
+      },
+      {
+        "label": "3 bits",
+        "steps": [
+          [
+            "One bit has two settings. Use 3 bits to label the marks, keeping zero and one spare.",
+            "2^3 = 8 labels",
+            "L = 2^(3 − 1) − 1 = 3 marks to either side",
+            null
+          ],
+          ["Spread the 3 marks on each side evenly as far as 1.47.", "1.47 ÷ 3 ≈ 0.4900 units per mark", "s = m/L = 1.47/3 ≈ 0.4900", 0.49],
+          [
+            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "−0.38 ÷ 0.4900 ≈ -0.78, nearest mark -1",
+            "q = round(w/s) = round(-0.776) = -1; −3 ≤ -1 ≤ 3",
+            null
+          ],
+          [
+            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "-1 × 0.4900 ≈ -0.4900 weight units",
+            "ŵ = q × s = -1 × (1.47/3) ≈ -0.4900; |ŵ − w| ≈ 0.1100",
+            -0.49
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Pack the weights into bytes",
+    "ask": "How many bytes hold the weights themselves?",
+    "key": "b is bits per weight. Eight bits fill a byte, and ceil rounds up to the next whole byte as needed.",
+    "rule": "bytes = ceil(numbers × b ÷ 8)",
+    "unit": "bytes",
+    "cases": [
+      {
+        "label": "4 bits each",
+        "steps": [
+          ["The model has 3,643 numbers to store.", "3,643 stored numbers", "numbers = 3643", null],
+          ["Give each number 4 bits.", "3643 × 4 = 14572 bits", "numbers × b = 14572", null],
+          [
+            "Pack eight bits per byte. The last byte needs 4 padding bits. The separate scales and metadata are extra.",
+            "14572 ÷ 8 = 1821.5; store 1822 whole bytes",
+            "ceil(numbers × b / 8) = ceil(14572/8) = 1822",
+            1822
+          ]
+        ]
+      },
+      {
+        "label": "32 bits each",
+        "steps": [
+          ["The model has 3,643 numbers to store.", "3,643 stored numbers", "numbers = 3643", null],
+          ["Give each number 32 bits.", "3643 × 32 = 116576 bits", "numbers × b = 116576", null],
+          [
+            "Pack eight bits per byte. The last byte needs 0 padding bits. The separate scales and metadata are extra.",
+            "116576 ÷ 8 = 14572; store 14572 whole bytes",
+            "ceil(numbers × b / 8) = ceil(116576/8) = 14572",
+            14572
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Add a plug-in correction",
+    "ask": "What changes when the plug is switched on?",
+    "key": "x₂ is the input list. Û is the frozen rounded table. A combines the input, B spreads that correction to outputs, b̂ adds a bias, and z is the final score. Each dot means multiply matching entries and sum.",
+    "rule": "z = x₂ · Û + (x₂ · A) · B + b̂",
+    "unit": "score units",
+    "cases": [
+      {
+        "label": "Plug on",
+        "steps": [
+          [
+            "Use an invented input with two coordinates, 2 and 1. The frozen table gives one output.",
+            "2 − 1 = 1 output unit",
+            "x₂ · Û = 2 × 1 + 1 × (−1) = 1",
+            1
+          ],
+          [
+            "Combine the input using the plug’s first table. The second table scales that result.",
+            "2 + 2 = 4; 4 × 0.5 = 2",
+            "(x₂ · A) · B = (2 × 1 + 1 × 2) × 0.5 = 2",
+            2
+          ],
+          [
+            "Add the frozen output, the plug correction and the bias of minus half.",
+            "1 + 2 − 0.5 = 2.5",
+            "z = x₂ · Û + (x₂ · A) · B + b̂ = 1 + 2 + (−0.5) = 2.5",
+            2.5
+          ]
+        ]
+      },
+      {
+        "label": "Plug off",
+        "steps": [
+          [
+            "Use an invented input with two coordinates, 2 and 1. The frozen table gives one output.",
+            "2 − 1 = 1 output unit",
+            "x₂ · Û = 2 × 1 + 1 × (−1) = 1",
+            1
+          ],
+          [
+            "Combine the input using the plug’s first table. The second table scales that result.",
+            "2 + 2 = 4; 4 × 0 = 0",
+            "(x₂ · A) · B = (2 × 1 + 1 × 2) × 0 = 0",
+            0
+          ],
+          [
+            "Add the frozen output, the plug correction and the bias of minus half.",
+            "1 + 0 − 0.5 = 0.5",
+            "z = x₂ · Û + (x₂ · A) · B + b̂ = 1 + 0 + (−0.5) = 0.5",
+            0.5
+          ]
+        ]
+      }
+    ]
+  }
+]

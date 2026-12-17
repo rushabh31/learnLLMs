@@ -1,0 +1,250 @@
+[
+  {
+    "title": "Add the three parts of loss",
+    "ask": "What happens to the model penalty when it has more weights?",
+    "key": "L is predicted next-token loss. N counts model weights and D counts training tokens. A and B are fitted constants. α and β are powers that control how each penalty shrinks. This formula rounds the constants from the fit.",
+    "rule": "L(N, D) = 1.82 + 482/N^0.35 + 2085/D^0.37",
+    "unit": "loss units",
+    "cases": [
+      {
+        "label": "1B weights, 4B tokens",
+        "steps": [
+          ["Start with a floor of 1.82 loss units in the fitted curve.", "Floor = 1.82 loss units", "L begins at 1.82", 1.82],
+          [
+            "Raise the weight count to 0.35, then divide the model constant by that result.",
+            "482 ÷ 1412.54 ≈ 0.3412 loss units",
+            "N^0.35 = (1e+09)^0.35 ≈ 1412.54; a = 482/N^0.35 ≈ 0.3412",
+            0.3412
+          ],
+          [
+            "Raise the token count to 0.37, then divide the text constant by that result.",
+            "2085 ÷ 3570.77 ≈ 0.5839 loss units",
+            "D^0.37 = (4e+09)^0.37 ≈ 3570.77; b = 2085/D^0.37 ≈ 0.5839",
+            0.5839
+          ],
+          [
+            "Add the floor and both penalties. Lower loss means the fit predicts better next-token guesses.",
+            "1.82 + 0.3412 + 0.5839 ≈ 2.7451",
+            "L(N, D) = 1.82 + A/N^0.35 + B/D^0.37 ≈ 2.7451",
+            2.7451
+          ]
+        ]
+      },
+      {
+        "label": "2B weights, 4B tokens",
+        "steps": [
+          ["Start with a floor of 1.82 loss units in the fitted curve.", "Floor = 1.82 loss units", "L begins at 1.82", 1.82],
+          [
+            "Raise the weight count to 0.35, then divide the model constant by that result.",
+            "482 ÷ 1800.36 ≈ 0.2677 loss units",
+            "N^0.35 = (2e+09)^0.35 ≈ 1800.36; a = 482/N^0.35 ≈ 0.2677",
+            0.2677
+          ],
+          [
+            "Raise the token count to 0.37, then divide the text constant by that result.",
+            "2085 ÷ 3570.77 ≈ 0.5839 loss units",
+            "D^0.37 = (4e+09)^0.37 ≈ 3570.77; b = 2085/D^0.37 ≈ 0.5839",
+            0.5839
+          ],
+          [
+            "Add the floor and both penalties. Lower loss means the fit predicts better next-token guesses.",
+            "1.82 + 0.2677 + 0.5839 ≈ 2.6716",
+            "L(N, D) = 1.82 + A/N^0.35 + B/D^0.37 ≈ 2.6716",
+            2.6716
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Estimate the training work",
+    "ask": "How much work does this many weights and tokens take?",
+    "key": "N counts weights. D counts training tokens. Six is the approximate number of operations per weight and token. One bar unit is 10²¹ operations.",
+    "rule": "operations ≈ 6 × N × D",
+    "unit": "10²¹ operations",
+    "cases": [
+      {
+        "label": "175B weights, 300B tokens",
+        "steps": [
+          [
+            "Estimate work for 175 billion model weights and 300 billion training tokens.",
+            "175 billion × 300 billion weight-token pairs",
+            "N = 1.75e+11; D = 3e+11",
+            null
+          ],
+          [
+            "Multiply the two counts. Each training token needs work across the model.",
+            "175 × 300 = 52500, in billions squared",
+            "N × D = 5.25e+22",
+            null
+          ],
+          [
+            "Multiply by about six operations per weight and token.",
+            "6 × 52500 × 10¹⁸ = 315 thousand billion billion operations",
+            "C ≈ 6ND = 3.15e+23 operations",
+            315.0
+          ]
+        ]
+      },
+      {
+        "label": "350B weights, 150B tokens",
+        "steps": [
+          [
+            "Estimate work for 350 billion model weights and 150 billion training tokens.",
+            "350 billion × 150 billion weight-token pairs",
+            "N = 3.5e+11; D = 1.5e+11",
+            null
+          ],
+          [
+            "Multiply the two counts. Each training token needs work across the model.",
+            "350 × 150 = 52500, in billions squared",
+            "N × D = 5.25e+22",
+            null
+          ],
+          [
+            "Multiply by about six operations per weight and token.",
+            "6 × 52500 × 10¹⁸ = 315 thousand billion billion operations",
+            "C ≈ 6ND = 3.15e+23 operations",
+            315.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Split a fixed budget",
+    "ask": "What does trading tokens for weights do to predicted loss?",
+    "key": "L is predicted next-token loss. N counts model weights and D counts training tokens. A and B are fitted constants. α and β are powers that control how each penalty shrinks. Both examples use the same product ND. Doubling N halves D. The fit’s values beyond 16 billion weights are extrapolations.",
+    "rule": "L(N, D) = 1.82 + A/N^α + B/D^β",
+    "unit": "loss units",
+    "cases": [
+      {
+        "label": "1B weights, 4B tokens",
+        "steps": [
+          ["Start with a floor of 1.82 loss units in the fitted curve.", "Floor = 1.82 loss units", "L begins at 1.82", 1.82],
+          [
+            "Raise the weight count to 0.35, then divide the model constant by that result.",
+            "482.01 ÷ 1412.54 ≈ 0.3412 loss units",
+            "N^0.35 = (1e+09)^0.35 ≈ 1412.54; a = 482.01/N^0.35 ≈ 0.3412",
+            0.3412
+          ],
+          [
+            "Raise the token count to 0.37, then divide the text constant by that result.",
+            "2085.43 ÷ 3570.77 ≈ 0.5840 loss units",
+            "D^0.37 = (4e+09)^0.37 ≈ 3570.77; b = 2085.43/D^0.37 ≈ 0.5840",
+            0.584
+          ],
+          [
+            "Add the floor and both penalties. Lower loss means the fit predicts better next-token guesses.",
+            "1.82 + 0.3412 + 0.5840 ≈ 2.7453",
+            "L(N, D) = 1.82 + A/N^0.35 + B/D^0.37 ≈ 2.7453",
+            2.7453
+          ]
+        ]
+      },
+      {
+        "label": "2B weights, 2B tokens",
+        "steps": [
+          ["Start with a floor of 1.82 loss units in the fitted curve.", "Floor = 1.82 loss units", "L begins at 1.82", 1.82],
+          [
+            "Raise the weight count to 0.35, then divide the model constant by that result.",
+            "482.01 ÷ 1800.36 ≈ 0.2677 loss units",
+            "N^0.35 = (2e+09)^0.35 ≈ 1800.36; a = 482.01/N^0.35 ≈ 0.2677",
+            0.2677
+          ],
+          [
+            "Raise the token count to 0.37, then divide the text constant by that result.",
+            "2085.43 ÷ 2763.00 ≈ 0.7548 loss units",
+            "D^0.37 = (2e+09)^0.37 ≈ 2763.00; b = 2085.43/D^0.37 ≈ 0.7548",
+            0.7548
+          ],
+          [
+            "Add the floor and both penalties. Lower loss means the fit predicts better next-token guesses.",
+            "1.82 + 0.2677 + 0.7548 ≈ 2.8425",
+            "L(N, D) = 1.82 + A/N^0.35 + B/D^0.37 ≈ 2.8425",
+            2.8425
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Balance the cost and saving",
+    "ask": "When does one percent more model stop helping?",
+    "key": "L is predicted next-token loss. N counts model weights and D counts training tokens. A and B are fitted constants. α and β are powers that control how each penalty shrinks. At the best split the weighted model and text penalties match.",
+    "rule": "α × A/N^α = β × B/D^β",
+    "unit": "loss units",
+    "cases": [
+      {
+        "label": "1B weights, 4B tokens",
+        "steps": [
+          [
+            "At fixed work, trading up in weights requires trading down in tokens. These two settings use the same work.",
+            "1 × 4 = 4, in billions squared",
+            "C ≈ 6ND = 2.4e+19 operations",
+            null
+          ],
+          [
+            "Divide the fitted constants by the powered counts to get the model and text penalties.",
+            "482.01 ÷ 1412.54 ≈ 0.3412; 2085.43 ÷ 3570.77 ≈ 0.5840",
+            "a = A/N^α ≈ 0.3412, b = B/D^β ≈ 0.5840",
+            null
+          ],
+          [
+            "For one percent more weights, the model penalty falls. The bar shows that saving.",
+            "0.35 × 0.3412 × 0.01 ≈ 0.00119",
+            "0.01αa ≈ 0.00119 loss units",
+            0.0011943
+          ],
+          [
+            "Roughly one percent fewer tokens raises the text penalty. Compare this cost with the saving.",
+            "0.37 × 0.5840 × 0.01 ≈ 0.00216",
+            "0.01βb ≈ 0.00216 loss units",
+            0.0021609
+          ],
+          [
+            "Subtract the saving from the cost. A positive result means this trade raises predicted loss. At the best split the two effects balance.",
+            "Net change ≈ +0.00097 loss units",
+            "0.01(βb − αa) ≈ +0.00097; balance when b/a = 0.35/0.37 ≈ 0.946",
+            0.0009666
+          ]
+        ]
+      },
+      {
+        "label": "2B weights, 2B tokens",
+        "steps": [
+          [
+            "At fixed work, trading up in weights requires trading down in tokens. These two settings use the same work.",
+            "2 × 2 = 4, in billions squared",
+            "C ≈ 6ND = 2.4e+19 operations",
+            null
+          ],
+          [
+            "Divide the fitted constants by the powered counts to get the model and text penalties.",
+            "482.01 ÷ 1800.36 ≈ 0.2677; 2085.43 ÷ 2763.00 ≈ 0.7548",
+            "a = A/N^α ≈ 0.2677, b = B/D^β ≈ 0.7548",
+            null
+          ],
+          [
+            "For one percent more weights, the model penalty falls. The bar shows that saving.",
+            "0.35 × 0.2677 × 0.01 ≈ 0.00094",
+            "0.01αa ≈ 0.00094 loss units",
+            0.0009371
+          ],
+          [
+            "Roughly one percent fewer tokens raises the text penalty. Compare this cost with the saving.",
+            "0.37 × 0.7548 × 0.01 ≈ 0.00279",
+            "0.01βb ≈ 0.00279 loss units",
+            0.0027926
+          ],
+          [
+            "Subtract the saving from the cost. A positive result means this trade raises predicted loss. At the best split the two effects balance.",
+            "Net change ≈ +0.00186 loss units",
+            "0.01(βb − αa) ≈ +0.00186; balance when b/a = 0.35/0.37 ≈ 0.946",
+            0.0018556
+          ]
+        ]
+      }
+    ]
+  }
+]

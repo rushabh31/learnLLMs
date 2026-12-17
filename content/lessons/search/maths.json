@@ -1,0 +1,158 @@
+[
+  {
+    "title": "At least one pass",
+    "ask": "How many runs get a pass if the writer gets a second chance?",
+    "key": "p is each try’s pass chance. n counts independent answers. Raising the miss chance to n multiplies one miss chance per try.",
+    "rule": "P(at least one passes) = 1 − (1 − p)^n",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "1 try",
+        "steps": [
+          ["The writer has a 71% chance to pass on each independent try.", "100 − 71 = 29 percent miss", "p = 0.71; 1 − p = 0.29", 29],
+          ["Before the first try, nothing has passed yet.", "1 × 100 = 100 percent still waiting", "(1 − p)^(n − 1) = 0.29^0 = 1", 100.0],
+          ["After one try, 29% are still waiting for a pass.", "1 × 0.29 = 0.29 miss share", "(1 − p)^n = 0.29^1 = 0.29", 29.0],
+          ["Everyone outside that waiting group has at least one pass.", "100 − 29 = 71 percent", "1 − (1 − p)^n = 1 − 0.29 = 0.71", 71.0]
+        ]
+      },
+      {
+        "label": "2 tries",
+        "steps": [
+          ["The writer has a 71% chance to pass on each independent try.", "100 − 71 = 29 percent miss", "p = 0.71; 1 − p = 0.29", 29],
+          [
+            "The first try must miss before the latest try can add a new success.",
+            "0.29 × 100 = 29 percent still waiting",
+            "(1 − p)^(n − 1) = 0.29^1 = 0.29",
+            29.0
+          ],
+          [
+            "After 2 tries, about 8.41% are still waiting for a pass.",
+            "0.29 × 0.29 = 0.0841 miss share",
+            "(1 − p)^n = 0.29^2 = 0.0841",
+            8.41
+          ],
+          [
+            "Everyone outside that waiting group has at least one pass.",
+            "100 − 8.41 = 91.59 percent",
+            "1 − (1 − p)^n = 1 − 0.0841 = 0.9159",
+            91.59
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "What the next try buys",
+    "ask": "Why does a second try add fewer passes than the first?",
+    "key": "n numbers the latest try. Its pass chance is p. The power n − 1 counts the earlier tries that must all miss.",
+    "rule": "gain of try n = p × (1 − p)^(n − 1)",
+    "unit": "runs per 100",
+    "cases": [
+      {
+        "label": "Try 1",
+        "steps": [
+          ["Each new answer has a 71% chance to pass.", "100 − 71 = 29 runs per 100 miss", "p = 0.71; 1 − p = 0.29", 29],
+          [
+            "Only runs with no pass yet can benefit from this answer.",
+            "100 runs per 100 before any attempts",
+            "(1 − p)^(n − 1) = 0.29^0 = 1",
+            100.0
+          ],
+          [
+            "This answer gives 71 more successful runs per 100. Each try costs one more answer.",
+            "100 × 0.71 = 71 runs per 100",
+            "p × (1 − p)^(n − 1) = 0.71 × 1 = 0.71",
+            71.0
+          ]
+        ]
+      },
+      {
+        "label": "Try 2",
+        "steps": [
+          ["Each new answer has a 71% chance to pass.", "100 − 71 = 29 runs per 100 miss", "p = 0.71; 1 − p = 0.29", 29],
+          [
+            "Only runs with no pass yet can benefit from this answer.",
+            "29 runs per 100 still waiting after one try",
+            "(1 − p)^(n − 1) = 0.29^1 = 0.29",
+            29.0
+          ],
+          [
+            "This answer gives 20.59 more successful runs per 100. Each try costs one more answer.",
+            "29 × 0.71 = 20.59 runs per 100",
+            "p × (1 − p)^(n − 1) = 0.71 × 0.29 = 0.2059",
+            20.59
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Right among the kept answers",
+    "ask": "How often does a kept answer really pass the task?",
+    "key": "p is the chance the answer is right. t is the share of right answers kept. f is the share of wrong answers kept. If none are kept, there is no kept group to measure.",
+    "rule": "kept = p × t + (1 − p) × f\nright among kept = p × t ÷ kept",
+    "unit": "percent",
+    "cases": [
+      {
+        "label": "10% false passes",
+        "steps": [
+          [
+            "Picture a thousand answers. Seven hundred and ten are right, and the checker keeps them all.",
+            "710 × 1 = 710 right answers kept",
+            "p × t = 0.71 × 1 = 0.710",
+            71
+          ],
+          [
+            "The other 290 answers are wrong. This checker keeps 29 of those.",
+            "290 × 0.1 = 29 wrong answers kept",
+            "(1 − p) × f = 0.29 × 0.1 = 0.029",
+            2.9
+          ],
+          ["Put both kept groups together to get 739 kept answers.", "710 + 29 = 739 kept answers", "kept = 0.710 + 0.029 = 0.739", 73.9],
+          [
+            "Of the 739 kept answers, 710 are right. The first kept answer has that same share of correctness.",
+            "710 ÷ 739 ≈ 96.1 percent right",
+            "right among kept = (p × t)/kept = 0.710/0.739 ≈ 0.9608",
+            96.0758
+          ],
+          [
+            "With two independent tries, both can be rejected. Multiply the chance of keeping at least one by the right share to get the chance of returning a right answer.",
+            "(1 − (1 − 0.739)²) × 0.9608 ≈ 89.5 percent",
+            "P(right returned) = [1 − (1 − kept)^2] × (p × t/kept)",
+            89.531
+          ]
+        ]
+      },
+      {
+        "label": "20% false passes",
+        "steps": [
+          [
+            "Picture a thousand answers. Seven hundred and ten are right, and the checker keeps them all.",
+            "710 × 1 = 710 right answers kept",
+            "p × t = 0.71 × 1 = 0.710",
+            71
+          ],
+          [
+            "The other 290 answers are wrong. This checker keeps 58 of those.",
+            "290 × 0.2 = 58 wrong answers kept",
+            "(1 − p) × f = 0.29 × 0.2 = 0.058",
+            5.8
+          ],
+          ["Put both kept groups together to get 768 kept answers.", "710 + 58 = 768 kept answers", "kept = 0.710 + 0.058 = 0.768", 76.8],
+          [
+            "Of the 768 kept answers, 710 are right. The first kept answer has that same share of correctness.",
+            "710 ÷ 768 ≈ 92.4 percent right",
+            "right among kept = (p × t)/kept = 0.710/0.768 ≈ 0.9245",
+            92.4479
+          ],
+          [
+            "With two independent tries, both can be rejected. Multiply the chance of keeping at least one by the right share to get the chance of returning a right answer.",
+            "(1 − (1 − 0.768)²) × 0.9245 ≈ 87.5 percent",
+            "P(right returned) = [1 − (1 − kept)^2] × (p × t/kept)",
+            87.472
+          ]
+        ]
+      }
+    ]
+  }
+]

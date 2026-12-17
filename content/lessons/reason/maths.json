@@ -1,0 +1,312 @@
+[
+  {
+    "title": "Push toward a better reward",
+    "ask": "What makes a change to a score helpful?",
+    "key": "∝ means the push scales with this product. P is the chance of the picked reply. ln is the natural log. Here the slope measures how its log chance changes when you raise the sofa score. A mat reply has slope −0.2 because raising the sofa score takes chance away from mat.",
+    "rule": "nudge ∝ (reward − average reward) × slope of ln P(picked reply)",
+    "unit": "push units",
+    "cases": [
+      {
+        "label": "Picked sofa",
+        "steps": [
+          [
+            "Start with 20% sofa chance and average reward 0.2. The attempted reply gets the displayed reward.",
+            "1 − 0.2 = 0.8 excess reward",
+            "R − b = 1 − 0.2 = 0.8",
+            null
+          ],
+          [
+            "Ask how raising the sofa score changes the log chance of the reply actually picked.",
+            "1 − 0.2 = 0.8 log-chance slope",
+            "y_sofa − p_sofa = 1 − 0.2 = 0.8",
+            null
+          ],
+          [
+            "Multiply the signed differences. The result pushes the sofa score up in this try.",
+            "(0.8) × (0.8) = +0.64 push units",
+            "(R − b)(y_sofa − p_sofa) = +0.64",
+            0.64
+          ]
+        ]
+      },
+      {
+        "label": "Picked mat",
+        "steps": [
+          [
+            "Start with 20% sofa chance and average reward 0.2. The attempted reply gets the displayed reward.",
+            "0 − 0.2 = -0.2 excess reward",
+            "R − b = 0 − 0.2 = -0.2",
+            null
+          ],
+          [
+            "Ask how raising the sofa score changes the log chance of the reply actually picked.",
+            "0 − 0.2 = -0.2 log-chance slope",
+            "y_sofa − p_sofa = 0 − 0.2 = -0.2",
+            null
+          ],
+          [
+            "Multiply the signed differences. The result pushes the sofa score up in this try.",
+            "(-0.2) × (-0.2) = +0.04 push units",
+            "(R − b)(y_sofa − p_sofa) = +0.04",
+            0.04
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Average the reward before trying",
+    "ask": "What reward would repeated guesses average?",
+    "key": "J is expected reward. c runs over possible replies. p_c is each reply’s chance, R_c its reward, and Σ adds their weighted contributions.",
+    "rule": "J = Σ_c p_c × R_c",
+    "unit": "reward points",
+    "cases": [
+      {
+        "label": "20% sofa chance",
+        "steps": [
+          [
+            "Invent two replies. The sofa passes the reward check, and the mat fails.",
+            "Sofa earns 1 reward point, mat earns 0.",
+            "R_sofa = 1; R_mat = 0",
+            1
+          ],
+          [
+            "Give sofa score ln 1 and mat score ln 4. Exponentiating gives weights 1 and 4.",
+            "1 ÷ 5 = 0.2 sofa share",
+            "e^ln(1) = 1; e^ln(4) = 4; p_sofa = 1/(1 + 4) = 0.2",
+            null
+          ],
+          [
+            "Weight each reward by the chance of saying it, then add.",
+            "0.2 × 1 + 0.8 × 0 = 0.2 reward points",
+            "J = p_sofa R_sofa + p_mat R_mat = 0.2",
+            0.2
+          ]
+        ]
+      },
+      {
+        "label": "50% sofa chance",
+        "steps": [
+          [
+            "Invent two replies. The sofa passes the reward check, and the mat fails.",
+            "Sofa earns 1 reward point, mat earns 0.",
+            "R_sofa = 1; R_mat = 0",
+            1
+          ],
+          [
+            "Give sofa score ln 1 and mat score ln 1. Exponentiating gives weights 1 and 1.",
+            "1 ÷ 2 = 0.5 sofa share",
+            "e^ln(1) = 1; e^ln(1) = 1; p_sofa = 1/(1 + 1) = 0.5",
+            null
+          ],
+          [
+            "Weight each reward by the chance of saying it, then add.",
+            "0.5 × 1 + 0.5 × 0 = 0.5 reward points",
+            "J = p_sofa R_sofa + p_mat R_mat = 0.5",
+            0.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Nudge a specific score",
+    "ask": "How do two different replies affect the sofa score?",
+    "key": "z_c is the score for choice c. R is the picked reward and b is the reference reward. y_c is 1 when the picked reply is c and 0 otherwise. p_c is its starting chance.",
+    "rule": "nudge to z_c = (R − b) × (y_c − p_c)",
+    "unit": "push units",
+    "cases": [
+      {
+        "label": "Picked sofa",
+        "steps": [
+          [
+            "Start with 20% sofa chance and average reward 0.2. The attempted reply gets the displayed reward.",
+            "1 − 0.2 = 0.8 excess reward",
+            "R − b = 1 − 0.2 = 0.8",
+            null
+          ],
+          [
+            "Ask how raising the sofa score changes the log chance of the reply actually picked.",
+            "1 − 0.2 = 0.8 log-chance slope",
+            "y_sofa − p_sofa = 1 − 0.2 = 0.8",
+            null
+          ],
+          [
+            "Multiply the signed differences. The result pushes the sofa score up in this try.",
+            "(0.8) × (0.8) = +0.64 push units",
+            "(R − b)(y_sofa − p_sofa) = +0.64",
+            0.64
+          ]
+        ]
+      },
+      {
+        "label": "Picked mat",
+        "steps": [
+          [
+            "Start with 20% sofa chance and average reward 0.2. The attempted reply gets the displayed reward.",
+            "0 − 0.2 = -0.2 excess reward",
+            "R − b = 0 − 0.2 = -0.2",
+            null
+          ],
+          [
+            "Ask how raising the sofa score changes the log chance of the reply actually picked.",
+            "0 − 0.2 = -0.2 log-chance slope",
+            "y_sofa − p_sofa = 0 − 0.2 = -0.2",
+            null
+          ],
+          [
+            "Multiply the signed differences. The result pushes the sofa score up in this try.",
+            "(-0.2) × (-0.2) = +0.04 push units",
+            "(R − b)(y_sofa − p_sofa) = +0.04",
+            0.04
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Average the signed nudges",
+    "ask": "Which direction does each score move on average?",
+    "key": "c identifies the score being changed. p_c is its reply’s chance, R_c its reward, and J the average reward over possible replies. The middle bar shows the push when sofa is selected.",
+    "rule": "average nudge = p_c × (R_c − J)",
+    "unit": "push units",
+    "cases": [
+      {
+        "label": "Sofa score",
+        "steps": [
+          [
+            "At 20% sofa chance, a sofa answer earns one point and a mat answer earns zero. Average reward is 0.2.",
+            "0.2 × 1 + 0.8 × 0 = 0.2 reward points",
+            "J = 0.2",
+            null
+          ],
+          [
+            "The two replies push the sofa score up by 0.64 or 0.04. They push the mat score down by the corresponding amounts.",
+            "Signed pushes are +0.64 and +0.04.",
+            "For sofa: (1 − .2)² = .64 and (0 − .2)² = .04. For mat: opposite signs.",
+            0.64
+          ],
+          [
+            "Average those pushes over how often each reply is tried.",
+            "0.2 × (+0.64) + 0.8 × (+0.04) = +0.16",
+            "p_c × (R_c − J) = 0.2 × (1 − 0.2) = +0.16",
+            0.16
+          ]
+        ]
+      },
+      {
+        "label": "Mat score",
+        "steps": [
+          [
+            "At 20% sofa chance, a sofa answer earns one point and a mat answer earns zero. Average reward is 0.2.",
+            "0.2 × 1 + 0.8 × 0 = 0.2 reward points",
+            "J = 0.2",
+            null
+          ],
+          [
+            "The two replies push the sofa score up by 0.64 or 0.04. They push the mat score down by the corresponding amounts.",
+            "Signed pushes are -0.64 and -0.04.",
+            "For sofa: (1 − .2)² = .64 and (0 − .2)² = .04. For mat: opposite signs.",
+            -0.64
+          ],
+          [
+            "Average those pushes over how often each reply is tried.",
+            "0.2 × (-0.64) + 0.8 × (-0.04) = -0.16",
+            "p_c × (R_c − J) = 0.8 × (0 − 0.2) = -0.16",
+            -0.16
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Compare with the group",
+    "ask": "How much credit does each attempt get after averaging?",
+    "key": "i numbers the attempt, Aᵢ is its advantage, and Rᵢ is its reward. Add the rewards from attempt 1 through G, then divide by the group size G.",
+    "rule": "Aᵢ = Rᵢ − (R₁ + … + Rɢ) ÷ G",
+    "unit": "reward points",
+    "cases": [
+      {
+        "label": "One pass",
+        "steps": [
+          ["Try eight replies. This round has 1 pass worth one point each.", "1 × 1 + 7 × 0 = 1 point", "G = 8", null],
+          [
+            "Share the total equally across the eight tries to find the average.",
+            "1 ÷ 8 = 0.125 points per try",
+            "(R₁ + … + R₈)/8 = 1/8 = 0.125",
+            0.125
+          ],
+          [
+            "Subtract the average from each reward. The bar shows the missed try’s advantage.",
+            "A miss gets 0 − 0.125 = -0.125 points. A pass gets 1 − 0.125 = 0.875 points.",
+            "Aᵢ = Rᵢ − 0.125",
+            -0.125
+          ]
+        ]
+      },
+      {
+        "label": "All miss",
+        "steps": [
+          ["Try eight replies. This round has 0 passes worth one point each.", "0 × 1 + 8 × 0 = 0 points", "G = 8", null],
+          [
+            "Share the total equally across the eight tries to find the average.",
+            "0 ÷ 8 = 0 points per try",
+            "(R₁ + … + R₈)/8 = 0/8 = 0",
+            0
+          ],
+          [
+            "Subtract the average from each reward. The bar shows the missed try’s advantage.",
+            "A miss gets 0 − 0 = 0 points.",
+            "Aᵢ = Rᵢ − 0",
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Check the chance ratio",
+    "ask": "Has a rewarded reply already gained too much chance to push again?",
+    "key": "a is the reply tried and pₐ is its chance. A ratio of one means no change. ε is the allowed change in the ratio before stopping in the direction of the push.",
+    "rule": "ratio = pₐ now ÷ pₐ when tried",
+    "unit": "times old chance",
+    "cases": [
+      {
+        "label": "Above the upper limit",
+        "steps": [
+          ["Imagine a rewarded reply originally had 20% chance.", "20 percent = 0.20", "pₐ when tried = 0.20", null],
+          [
+            "After a few nudges, the chance is 26%. Divide by the original chance.",
+            "0.26 ÷ 0.20 = 1.3 times the old chance",
+            "ratio = pₐ now/pₐ when tried = 0.26/0.20 = 1.3",
+            1.3
+          ],
+          [
+            "A rewarded reply stops pushing above 1.2. A punished reply stops below 0.8.",
+            "1.3 is above 1.2, so pause this push.",
+            "1 + ε = 1.2, 1 − ε = 0.8 with ε = 0.2",
+            1.3
+          ]
+        ]
+      },
+      {
+        "label": "Inside the limits",
+        "steps": [
+          ["Imagine a rewarded reply originally had 20% chance.", "20 percent = 0.20", "pₐ when tried = 0.20", null],
+          [
+            "After a few nudges, the chance is 22%. Divide by the original chance.",
+            "0.22 ÷ 0.20 = 1.1 times the old chance",
+            "ratio = pₐ now/pₐ when tried = 0.22/0.20 = 1.1",
+            1.1
+          ],
+          [
+            "A rewarded reply stops pushing above 1.2. A punished reply stops below 0.8.",
+            "1.1 is within the limits, so keep this push.",
+            "1 + ε = 1.2, 1 − ε = 0.8 with ε = 0.2",
+            1.1
+          ]
+        ]
+      }
+    ]
+  }
+]

@@ -278,7 +278,7 @@ html:not(.js) .bar {
   background: var(--paper);
   border-top: 1px solid var(--line2);
 }
-html:not(.js) :is(.pager, .depth-pop) {
+html:not(.js) :is(.pager, .depth-pop, .maths-launch) {
   display: none;
 }
 .pager .btn {
@@ -721,8 +721,8 @@ html:not(.js) .deeper {
   margin-top: 8px;
 }
 
-/* a short stage: a phone on its side */
-@container stage (max-height: 420px) {
+/* Compact reading type for a phone on its side or a short, narrow phone. */
+@container stage (max-height: 420px) or ((max-width: 320px) and (max-height: 480px)) {
   .js .lesson .step-text {
     font-size: 16px;
     line-height: 1.5;
@@ -1653,6 +1653,7 @@ html:not(.js) .shelf {
   margin-top: 6px;
 }
 /* a source: a small label after a claim that opens the paper's own words */
+.maths-launch,
 .src {
   display: inline-flex;
   align-items: center;
@@ -1667,9 +1668,14 @@ html:not(.js) .shelf {
   vertical-align: middle;
   transition: border-color 0.2s;
 }
+.maths-launch {
+  margin-inline-start: 4px;
+  background: var(--lav);
+}
 .src-end {
   white-space: nowrap;
 }
+.maths-launch:hover,
 .src:hover {
   border-color: var(--fill);
 }
