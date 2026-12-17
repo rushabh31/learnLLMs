@@ -91,9 +91,35 @@ html:not(.js) .bar {
   src: url('../fonts/newsreader-italic-wordmark.woff2') format('woff2');
 }
 .brand em {
-  font-family: 'decodeLLMs wordmark', var(--display);
+  font-family: 'decodeLLMs wordmark', Georgia, serif;
   font-weight: 400;
   color: var(--ink2);
+}
+/* Keep the brand kit's nine beats. Only the letters move, never the blank or the link. */
+.brand span span {
+  display: inline-block;
+  /* The parent's 1.5em line leaves 0.25em below a 1em letter for its 0.22em dip. */
+  line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-depth]:not(:has(#depth-welcome[open])) .bar:has(~ main .home) .brand span span,
+  .brand:is(:hover, :focus-visible) span span {
+    animation: wordmark 2.4s var(--ease) calc(var(--beat) * 62ms);
+  }
+}
+@keyframes wordmark {
+  /* Start on the baseline, dip briefly, then rise for 520ms and hold. */
+  0% {
+    animation-timing-function: ease-in;
+    transform: none;
+  }
+  2.083% {
+    transform: translateY(0.22em);
+  }
+  23.75%,
+  100% {
+    transform: none;
+  }
 }
 /* the blank from the running sentence, waiting for its word */
 .caret {

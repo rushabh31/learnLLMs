@@ -104,7 +104,8 @@ The start page draws paths from the sentence tiles to the model’s top guess. T
 ## Motion
 
 - Motion follows something the learner did and shows that change: the next step slides in from the side you are going to, a bar glides to its new length, a right answer draws its tick.
-- 200 to 600ms. Anything longer is stepped by the learner or has a Pause.
+- Lesson motion lasts 200 to 600ms. Anything longer is stepped by the learner or has a Pause.
+- The start page plays the brand kit’s 2.4s wordmark sequence once, after the initial depth choice. The letters rise in nine groups 62ms apart and settle after 1.066s. On other pages only hover or keyboard focus starts the motion. The name stays readable and the yellow blank stays fixed.
 - It is all switched off for people who ask for reduced motion, in CSS and in code.
 
 ## Not here

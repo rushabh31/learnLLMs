@@ -1,6 +1,9 @@
-# decodeLLMs
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/decodellms-still.svg">
+  <img src="docs/assets/decodellms-intro.svg" alt="decodeLLMs, LLMs from scratch. The model completes “The cat sat on the ___” with “mat” before the words move aside to reveal the logo.">
+</picture>
 
-An interactive course that explains large language models to complete beginners. Thirty short lessons follow one sentence, "The cat sat on the \_\_\_", through a real transformer with 3,643 numbers that runs and trains in the browser.
+**decodeLLMs** introduces large language models to complete beginners. In 30 short lessons, you’ll follow one sentence through a real transformer with 3,643 numbers and train it in your browser.
 
 - **Content is YAML.** One folder per lesson. Add, edit, reorder or remove lessons without touching the app.
 - **Figures are small TypeScript functions** that sit next to the lesson they belong to and read a real model.

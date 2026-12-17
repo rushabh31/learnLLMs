@@ -60,14 +60,7 @@ The feel is a quiet table in morning light: one sentence, one small machine, not
 - Name and tagline together read "decodeLLMs, LLMs from scratch" (as in `package.json`). The tagline is never used alone as the product's name.
 - Lessons do not mention the name. The reader is already here.
 
-**The wordmark** is text, not an image. Use the markup from `index.html` unchanged:
-
-```html
-<a class="brand" href="%root%" aria-label="decodeLLMs, start page"
-  ><span>decode<em>LLMs</em></span
-  ><span class="caret" aria-hidden="true"></span
-></a>
-```
+**The wordmark** is live text. Copy the link from `index.html` with its accessible name, “decodeLLMs, start page”. Keep the letters together without spaces between the spans. The final “de” in “decode” shares a beat, matching the nine groups in the brand kit’s Wordmark animation.
 
 - "decode" is Newsreader, weight 600, 19px (scaling with the viewport at 4.7vw on phones, with a 15px minimum), letter-spacing −0.01em, in `--ink`.
 - "LLMs" is the same face in italic, weight 400, in `--ink2`.
@@ -581,7 +574,9 @@ New controls aim for 40px or more. The floor exists for dense, secondary things 
 
 ## 12. Motion
 
-Motion follows something the reader did and shows that change. It never plays for decoration and never loops for attention.
+Lesson motion follows something the reader did and shows that change. Nothing loops for attention.
+
+The start page plays the brand kit’s **Wordmark** sequence once when the page is ready, after the depth choice on a first visit. On other pages the link responds to hover or keyboard focus. The whole name is legible from the first frame. Each group dips 0.22em over 50ms and rises for 520ms. The 1em letter boxes sit in a 1.5em line so the dip fits inside the link. Groups start 62ms apart. All letters settle after 1.066s and stay in place through the rest of the 2.4s sequence. The yellow blank, link and surrounding controls stay fixed. With reduced motion the wordmark stays still.
 
 | What moves                               | How                                                  | Time         |
 | ---------------------------------------- | ---------------------------------------------------- | ------------ |
@@ -595,7 +590,7 @@ Motion follows something the reader did and shows that change. It never plays fo
 | Lesson list, popovers                    | rise 10px and fade                                   | 280ms        |
 
 - Easing is `--ease`: `cubic-bezier(0.2, 0.8, 0.2, 1)`.
-- Anything longer than 600ms is stepped by the reader or has a Pause. Training runs in `UI.loop`, a few nudges per frame, and the button shows its state.
+- Lesson animations longer than 600ms are stepped by the reader or have a Pause. Training runs in `UI.loop`, a few nudges per frame, and the button shows its state.
 - Two allowed exceptions: the first-use hint on a fresh figure (a 3px lift, three times, then never again) and the blinking cursor in a story being written.
 - **Reduced motion**: `base.css` switches off every animation and transition, and `UI.tween` jumps straight to the end state. A figure must be correct and complete without motion. Never use a timer or `requestAnimationFrame` directly; use `UI.loop` and `UI.tween`, which also stop when the reader leaves the screen.
 - Do not animate layout (height, width of a tray). Animate what is inside.
