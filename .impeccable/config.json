@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-16T02:11:49.929Z",
         "reason": "Claude: 1px border-left is the connector line of the vertical recipe timeline (.tl button), moved verbatim from the pre-existing lessons.css; not an accent bar"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "content/papers/vision-transformer/figures.css"
+        ],
+        "createdAt": "2026-12-17T16:09:44.742Z",
+        "reason": "agent triage: line 126 is the zero baseline of a bar chart track (square left, rounded right), not an accent border on a card"
       }
     ]
   }
