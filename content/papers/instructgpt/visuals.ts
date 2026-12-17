@@ -626,7 +626,7 @@ function drift(host: HTMLElement): void {
         `${fmt(o.drift)} average drift`,
         'add',
         per(o.weightedLogs),
-        'Individual contributions can be negative. Their sum is at least zero and vanishes when the chances agree.',
+        'One term can be negative. Their sum never is, and it is zero when nothing has moved.',
         'This average log ratio is the KL divergence from the starting model.',
       ),
       row(
@@ -705,7 +705,7 @@ function drift(host: HTMLElement): void {
           ['After penalty', o.subtotal],
           ['Extra part', o.pretrain],
         ],
-        'The model aims to make this total larger. The optional branch rewards assigning more chance to the old text.',
+        'The model tries to make this total as large as it can.',
         `E[r] − β × KL + γ × E[ln chance] ≈ ${fmt(o.subtotal)} + (${fmt(o.pretrain)}). The second E averages over old text.`,
       ),
     ];

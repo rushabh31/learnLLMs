@@ -3,7 +3,7 @@ topic: InstructGPT
 watch: { label: Follow one instruction, visual: ig-route }
 subtitle: How people's rankings taught a model to do what it is asked
 heading: How do you teach a model to do what it is asked?
-lead: A model trained to continue text often rambles when you want an answer. InstructGPT trained it on what people preferred. Readers then chose a model 100 times smaller over the old one. [[smaller]]
+lead: A model that continues text often ignores what you ask. InstructGPT trained one on what people preferred. Readers chose it over a model 100 times bigger. [[smaller]]
 paper:
   authors: [Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, Pamela Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Ray, John Schulman, Jacob Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda Askell, Peter Welinder, Paul Christiano, Jan Leike, Ryan Lowe]
   year: 2022

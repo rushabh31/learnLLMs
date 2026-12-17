@@ -186,41 +186,55 @@ test('the objective stepper is kept at In full, and equal chances leave a genuin
   await expect(host.locator('.ig-add-strip')).toHaveCount(0);
 });
 
-/** Everything in the figure on screen that spills out of its box. The fit test stops after a few presses of Next. */
-const spills = (host: Locator): Promise<string[]> =>
-  host.evaluate((fig) =>
-    [fig, ...fig.querySelectorAll('*')].flatMap((e) => {
-      if (!(e instanceof HTMLElement) || e instanceof HTMLInputElement || !e.checkVisibility()) return [];
-      if (['inline', 'contents'].includes(getComputedStyle(e).display)) return [];
-      const [tall, wide] = [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth];
-      return tall > 3 || wide > 3 ? [`${e.className || e.tagName}: ${tall}px tall, ${wide}px wide`] : [];
-    }),
-  );
+/**
+ * How much height the figure on screen has to spare, in pixels; negative when it scrolls. The fit test stops after a
+ * few presses of Next, and Linux fonts are taller, so every beat and step is measured here.
+ */
+const spare = (host: Locator): Promise<number> =>
+  host.evaluate((fig) => {
+    const main = fig.querySelector('.fig-main')!;
+    const over = main.scrollHeight - main.clientHeight;
+    if (over > 3) return -over;
+    const beat = fig.querySelector('.ig-beat');
+    if (beat) return fig.querySelector('.story-stage')!.clientHeight - beat.getBoundingClientRect().height;
+    return fig.parentElement!.clientHeight - fig.getBoundingClientRect().height;
+  });
 
 for (const [width, height] of [
   [390, 664],
   [678, 466],
   [320, 568],
 ]) {
-  test(`nothing scrolls at ${width}×${height}, on every beat and at every depth`, async ({ page }) => {
-    test.setTimeout(120_000);
+  test(`nothing scrolls at ${width}×${height}, on every beat and step and at every depth`, async ({ page }) => {
+    test.setTimeout(180_000);
     await page.setViewportSize({ width, height });
     await reading(page, 1);
+    await open(page, 'instructgpt');
+    await page.evaluate(() => document.fonts.ready);
+    const over = await page.locator('.view.on .step.on .step-text').evaluate((text) => text.scrollHeight - text.clientHeight);
+    expect(over, 'first screen').toBeLessThanOrEqual(1);
     for (const depth of [1, 2, 3]) {
       const route = await figure(page, 'ig-route');
       if (depth > 1) {
         await page.locator('.view.on .pg-depth').click();
         await page.locator(`#depth [data-depth="${depth}"]`).click();
       }
-      await page.evaluate(() => document.fonts.ready);
       for (let n = 1; n <= 5; n++) {
         await expect(route.locator('.story-title')).toContainText(`${n} of 5`);
-        expect(await spills(route), `beat ${n}, depth ${depth}`).toEqual([]);
+        expect(await spare(route), `beat ${n}, depth ${depth}`).toBeGreaterThanOrEqual(8);
         await route.getByRole('button', { name: n < 5 ? 'Next' : 'Start again', exact: true }).click();
       }
       for (const id of ['ig-pair', 'ig-results', 'ig-drift', 'ig-loss']) {
         const host = await figure(page, id);
-        expect(await spills(host), `${id}, depth ${depth}`).toEqual([]);
+        // the far left of the slider has the longest caption
+        if (id === 'ig-pair') await host.getByRole('slider').press('Home');
+        const next = host.getByRole('button', { name: 'Next', exact: true });
+        const stepped = id === 'ig-loss' || (id === 'ig-drift' && depth === 3);
+        for (let step = 1; ; step++) {
+          expect(await spare(host), `${id}, step ${step}, depth ${depth}`).toBeGreaterThanOrEqual(8);
+          if (!stepped || (await next.isDisabled())) break;
+          await next.click();
+        }
       }
     }
   });
