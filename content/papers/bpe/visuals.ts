@@ -180,20 +180,19 @@ function build(host: HTMLElement): void {
     );
     if (animate) {
       for (const segment of race.querySelectorAll<HTMLElement>('.bpe-segment')) {
-        const source = diagram.querySelector(`[data-corpus="${segment.dataset.word}"] .bpe-tiles`)?.getBoundingClientRect();
-        const target = segment.getBoundingClientRect();
-        if (source)
-          UI.tween(host, 450, (t) => {
-            segment.style.translate = `${(source.left - target.left) * (1 - t)}px ${(source.top - target.top) * (1 - t)}px`;
-            segment.style.opacity = String(t);
-          });
+        // Build each contribution in its own lane so it never crosses another word or bar.
+        const percent = parseFloat(segment.style.width);
+        segment.style.width = '0%';
+        UI.tween(host, 450, (t) => {
+          segment.style.width = `${percent * t}%`;
+        });
       }
       for (const tile of diagram.querySelectorAll<HTMLElement>('.bpe-arrive')) {
         const [left, right] = tile.querySelectorAll<HTMLElement>('.bpe-join-part');
         if (!left || !right) continue;
         UI.tween(host, 400, (t) => {
-          left.style.translate = `${-(1 - t) * 0.48}em`;
-          right.style.translate = `${(1 - t) * 0.48}em`;
+          left.style.translate = `${-(1 - t) * 3}px`;
+          right.style.translate = `${(1 - t) * 3}px`;
         });
       }
       const rule = diagram.querySelector<HTMLElement>('.bpe-rule-new');

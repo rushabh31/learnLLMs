@@ -1,6 +1,6 @@
 /*
  * The frame: top bar, stage, pager, lesson list, start page, and the steps a lesson is cut into.
- * With JavaScript nothing scrolls: the screen is the bar, one stage and the pager. Rules that would
+ * With JavaScript the bar and pager stay put while the active pane can scroll. Rules that would
  * break the plain scrolling article (what a reader without JavaScript gets) are scoped under .js.
  */
 :root {
@@ -26,7 +26,7 @@
   overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: var(--bar) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .js main {
   min-height: 0;
@@ -58,11 +58,11 @@
 .bar {
   position: relative;
   z-index: 30;
-  height: var(--bar);
+  height: calc(var(--bar) + env(safe-area-inset-top));
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 var(--gut);
+  padding: env(safe-area-inset-top) var(--gut) 0;
   background: var(--paper);
   border-bottom: 1px solid var(--line2);
 }
@@ -285,7 +285,7 @@ html:not(.js) .bar {
 .pager {
   position: relative;
   z-index: 2;
-  height: calc(var(--pager) + env(safe-area-inset-bottom));
+  min-height: calc(var(--pager) + env(safe-area-inset-bottom));
   padding: 0 max(var(--gut), calc((100% - 1120px) / 2)) env(safe-area-inset-bottom);
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -329,6 +329,7 @@ html:not(.js) :is(.pager, .depth-pop, .maths-launch) {
   }
 }
 .pager .pg-next {
+  grid-column: 4;
   max-width: min(260px, 48vw);
   padding: 3px 18px;
   line-height: 1.15;
@@ -501,6 +502,12 @@ html:not(.js) :is(.pager, .depth-pop, .maths-launch) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: safe center;
+}
+/* Intro diagrams have no .fig-main tray of their own. Keep the diagram and its
+   controls together when the phone turns or its browser chrome returns. */
+.js .step-fig:has(> [data-concept-visual]) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* stacked: words and figure are two faces of the step */
 .js .step.on:has(> .step-text):has(> .step-fig) {
@@ -979,6 +986,7 @@ html:not(.js) .deeper {
   color: var(--ink);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-top: calc(50px + env(safe-area-inset-top));
 }
 .toc-body {
   min-height: 100%;
@@ -1147,7 +1155,7 @@ html:not(.js) .deeper {
   }
 }
 
-/* ---------- start page: one screen ---------- */
+/* ---------- start page ---------- */
 .hero-copy h1 {
   font-size: clamp(32px, 9cqi, 64px);
   line-height: 0.98;
@@ -1192,21 +1200,48 @@ html:not(.js) .deeper {
 html:not(.js) :is(.lk[data-open-toc], .menu-btn) {
   display: none;
 }
-.js .home .step.on:has(> .step-text):has(> .step-fig) {
+/* Give the introduction and live result one scroll surface when the available height changes. */
+.js .home .stage {
+  overflow-y: auto;
+  padding-bottom: calc(var(--stage-pad) + env(safe-area-inset-bottom));
+}
+.js #home .step {
+  animation: none;
+  grid-auto-rows: max-content;
   --faces: 1;
   display: grid;
+  height: auto;
+  min-height: 100%;
   grid-template-columns: minmax(0, 1fr);
-  align-content: safe center;
+  align-content: center;
   gap: 16px;
 }
-.js .home .step.on:has(> .step-text) > .step-fig {
+.js .hero-copy {
+  overflow: visible;
+  max-height: none;
+}
+.js #home .step-fig {
   display: block;
   container: none;
   max-width: 640px;
   margin-inline: auto;
 }
+.hero-copy {
+  container-type: inline-size;
+}
+@container (max-width: 490px) {
+  .cta-row .btn {
+    width: 100%;
+  }
+  .cta-row .pg-depth {
+    margin-left: auto;
+  }
+  .cta-row :is(.lk, .pg-depth) {
+    min-height: 44px;
+  }
+}
 .demo {
-  background: var(--card);
+  background: var(--panel);
   border: 1px solid var(--line2);
   border-radius: 18px;
   padding: 12px;
@@ -1222,14 +1257,25 @@ html:not(.js) :is(.lk[data-open-toc], .menu-btn) {
 .demo .toks {
   font-size: clamp(15px, 4.4cqi, 19px);
 }
-.demo .tok {
-  gap: 4px;
-}
 .demo .tok > .w {
-  padding: 0.45em 0.5em 0.42em;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  min-height: 44px;
 }
-.demo .mt2 {
-  margin-top: 0;
+@container (max-width: 460px) {
+  .demo .toks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .demo .blank:nth-child(5) {
+    grid-column: span 2;
+  }
+  .demo .tok > .w {
+    width: 100%;
+    justify-content: center;
+  }
 }
 .demo .bars {
   gap: 4px;
@@ -1268,46 +1314,15 @@ html:not(.js) :is(.lk[data-open-toc], .menu-btn) {
   width: 9px;
   height: 9px;
 }
-@container stage (max-height: 620px) {
-  .js .home .hero-copy h1 {
-    font-size: 34px;
-  }
-  .js .home .hero-lede {
-    font-size: 16px;
-  }
-}
-@container stage (max-height: 440px) {
-  .js .home .hero-copy h1 {
-    font-size: 28px;
-  }
-  .js .home .hero-lede {
-    font-size: 15.5px;
-  }
-  .js .home .step-text > * + * {
-    margin-top: 10px;
-  }
-}
-/* two columns when both get a comfortable width, and always on a phone held sideways */
-@container stage (min-width: 680px) {
-  .js .home .step.on:has(> .step-text):has(> .step-fig) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+/* Keep both columns wide enough for an edited sentence, even in landscape. */
+@container stage (min-width: 680px) or ((min-width: 600px) and (max-height: 460px)) {
+  .js #home .step {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
-    gap: 28px;
+    gap: clamp(24px, 4cqi, 52px);
   }
-  .js .home .hero-copy h1 {
-    font-size: clamp(30px, 5cqi, 60px);
-  }
-}
-@media (min-width: 600px) and (max-height: 520px) {
-  .js .home .step.on:has(> .step-text):has(> .step-fig) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 22px;
-  }
-}
-@container stage (min-width: 960px) {
-  .js .home .step.on:has(> .step-text):has(> .step-fig) {
-    gap: 52px;
+  .hero-copy h1 {
+    font-size: clamp(32px, 10cqi, 60px);
   }
 }
 
@@ -1403,7 +1418,11 @@ html:not(.js) .home .step-fig {
 }
 
 /* ---------- papers ---------- */
-/* the list of papers: one screen, never scrolled; checkPapersPage in load.ts limits how much it may hold */
+/* The shelf and its introduction move together when the available height shrinks. */
+.js .papers .stage {
+  overflow-y: auto;
+  padding-bottom: calc(var(--stage-pad) + env(safe-area-inset-bottom));
+}
 .pill {
   display: inline-flex;
   align-items: center;
@@ -1429,6 +1448,8 @@ a.pill {
 }
 .js .papers .step.on {
   display: grid;
+  height: auto;
+  min-height: 100%;
   grid-auto-rows: max-content;
   grid-template-columns: minmax(0, 1fr);
   align-content: safe center;
@@ -1440,7 +1461,8 @@ a.pill {
   letter-spacing: -0.03em;
 }
 .js .papers .step-text {
-  min-height: min-content;
+  overflow: visible;
+  max-height: none;
 }
 @container stage (max-height: 620px) {
   .js .papers .plist a {
@@ -1857,9 +1879,6 @@ html:not(.js) .pg-depth {
 }
 
 /* Sentence tiles feed the highlighted guess. Details share the same live model run. */
-.demo {
-  background: var(--panel);
-}
 .demo-h {
   display: flex;
   align-items: center;
@@ -1976,62 +1995,11 @@ html:not(.js) .pg-depth {
   border-radius: 3px;
   padding-inline: 3px;
 }
-@container stage (max-width: 360px) {
-  .js .home .step.on:has(> .step-text):has(> .step-fig) {
-    gap: 9px;
-  }
-}
 [data-concept-visual] {
   width: 100%;
   max-width: 640px;
   min-width: 0;
   margin-inline: auto;
-}
-
-@container stage (max-width: 380px) {
-  .cta-row {
-    gap: 5px 9px;
-  }
-  .cta-row .btn.big-btn {
-    padding-inline: 12px;
-  }
-}
-@container stage (max-width: 340px) and (max-height: 540px) {
-  .js .home .hero-copy h1 {
-    font-size: 29px;
-  }
-  .js .home .hero-lede {
-    font-size: 15px;
-    line-height: 1.35;
-  }
-  .js .home .step-text > * + * {
-    margin-top: 8px;
-  }
-  .demo-h {
-    gap: 4px 7px;
-  }
-  .demo-relay {
-    height: 17px;
-  }
-  .demo {
-    padding: 8px;
-  }
-}
-
-@container stage (max-width: 340px) {
-  .cta-row .btn.big-btn {
-    padding-inline: 5px;
-    font-size: 14px;
-  }
-  .cta-row .lk {
-    font-size: 14px;
-  }
-  .cta-row .pg-depth {
-    padding-inline: 7px;
-  }
-  .cta-row {
-    gap: 5px 4px;
-  }
 }
 
 @container stage (max-width: 500px) and (max-height: 650px) {
@@ -2115,14 +2083,41 @@ html:not(.js) .pg-depth {
   }
 }
 
-@media (max-width: 340px) and (max-height: 580px) {
+@media (max-width: 500px) and (max-height: 600px) {
   :root {
-    --gut: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --gut: max(8px, 4vw - 5px, env(safe-area-inset-left), env(safe-area-inset-right));
     --stage-pad: 6px;
     --pager: 48px;
     --bar: 44px;
   }
-  .pg-count {
+}
+@media (max-width: 375px) {
+  .pager {
+    gap: 4px;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .pager .pg-depth {
+    padding-inline: 7px;
+  }
+  .pager .pg-next {
+    padding-inline: 10px;
+  }
+  .pager .pg-next.leave {
+    max-width: 118px;
+  }
+}
+@media (max-width: 349px) {
+  .pager .pg-depth i {
     display: none;
   }
+  .pager .pg-next.leave {
+    max-width: 132px;
+  }
+}
+/* Native dialogs and popovers are centred in the usable part of the screen. */
+:is(.about, #depth-welcome, #maths) {
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  overscroll-behavior: contain;
 }

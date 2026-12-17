@@ -228,6 +228,11 @@
     width: min(100%, 360px, 72cqh);
   }
 }
+@container pane (max-width: 490px) and (max-height: 430px) {
+  .arch .fig-side {
+    width: min(100%, max(248px, 64cqh));
+  }
+}
 
 .arch-label-paper {
   fill: var(--panel);

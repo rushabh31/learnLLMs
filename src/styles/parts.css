@@ -298,8 +298,10 @@
   color: var(--on-mark);
   border-color: transparent;
 }
-button.tok:hover > .w {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  button.tok:hover > .w {
+    transform: translateY(-2px);
+  }
 }
 button.tok:active > .w {
   transform: translateY(1px);
@@ -381,9 +383,11 @@ button.tok:active > .w {
     box-shadow 0.2s,
     background-color 0.2s;
 }
-.btn:hover:not([disabled]) {
-  transform: translateY(-1px);
-  box-shadow: var(--rest);
+@media (hover: hover) {
+  .btn:hover:not([disabled]) {
+    transform: translateY(-1px);
+    box-shadow: var(--rest);
+  }
 }
 .btn:active:not([disabled]) {
   transform: scale(0.97);
@@ -1089,7 +1093,7 @@ input[type='range']:active::-webkit-slider-thumb {
   font-size: 12px;
   color: var(--deep);
 }
-@container pane (max-width: 332px) and (max-height: 480px) {
+@container pane (max-width: 500px) and (max-height: 480px) {
   .fig {
     padding: 8px;
   }
@@ -1106,11 +1110,13 @@ input[type='range']:active::-webkit-slider-thumb {
     padding: 5px 8px;
     font-size: 13px;
   }
-  .fig .row > button {
-    flex-shrink: 1;
-  }
   .fig .pad {
     padding: 7px;
+  }
+}
+@container pane (max-width: 332px) and (max-height: 480px) {
+  .fig .row > button {
+    flex-shrink: 1;
   }
 }
 

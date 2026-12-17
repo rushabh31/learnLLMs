@@ -40,7 +40,11 @@ export async function mountVisuals(step: HTMLElement, done: (lessonId: string) =
       const name = host.dataset.fig!;
       try {
         // the folder under content/ whose visuals.ts builds it, written into the page at build time
-        const { default: figures } = await loaders[`/content/${host.dataset.src}/visuals.ts`]();
+        const src = host.dataset.src!;
+        const [, { default: figures }] = await Promise.all([
+          src.startsWith('lessons/') && import('../styles/lesson-figures.css'),
+          loaders[`/content/${src}/visuals.ts`](),
+        ]);
         if (host.offsetParent === null) {
           // the learner moved on while the code was downloading; build it when they come back
           delete host.dataset.on;

@@ -42,3 +42,15 @@
   border-block-end: 1px dashed var(--deep);
   padding: 2px 3px;
 }
+
+/* The moving words share one track. The stamps remain in a separate, fixed row. */
+[data-fig='aiayn-order'] .toks {
+  justify-items: center;
+  row-gap: 4px;
+}
+[data-fig='aiayn-order'] .tok {
+  display: contents;
+}
+[data-fig='aiayn-order'] .tok > .s {
+  grid-row: 2;
+}

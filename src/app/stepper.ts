@@ -151,7 +151,7 @@ export function wireSteps(done: (lessonId: string) => void): void {
       down.size > 1 ||
       !(t instanceof Element) ||
       !t.closest('.lesson.on .stage') ||
-      t.closest('input, [data-noswipe]')
+      t.closest('input, select, textarea, [data-noswipe]')
     )
       return;
     from = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
@@ -173,7 +173,7 @@ export function wireSteps(done: (lessonId: string) => void): void {
   window.addEventListener('resize', () => {
     const step = current();
     if (!view || !step) return;
-    if (faces(step) < 2) delete step.dataset.face;
+    // The split view shows both panes. Preserve the selected face for folding back.
     paintPager(view, step);
     void mountVisuals(step, onDone);
   });

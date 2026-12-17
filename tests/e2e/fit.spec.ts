@@ -1,5 +1,5 @@
 /**
- * The promise of the layout: with JavaScript, nothing scrolls and nothing is cut off. Every screen of every
+ * The document stays fixed. Home can scroll vertically within its stage. Every screen of every
  * page is measured at every size in playwright.config.ts, before and after its controls are used.
  *
  * FIT_FIGS=0 leaves the figures themselves out (the walk still passes through them).
@@ -45,7 +45,11 @@ function checkScreen({ figs, scrollOk }: { figs: boolean; scrollOk: string[] }):
     top: r.top + parseFloat(cs.paddingTop),
     bottom: r.bottom - parseFloat(cs.paddingBottom),
   };
-  const inside = (b: DOMRect): boolean => b.left >= S.left - 1 && b.right <= S.right + 1 && b.top >= S.top - 1 && b.bottom <= S.bottom + 1;
+  // Measure all home content in the stage's scroll coordinates. Leave the window bounds for the bar and pager unchanged.
+  const scrollHome = home && /auto|scroll/.test(cs.overflowY);
+  const top = S.top - (scrollHome ? stage.scrollTop : 0);
+  const bottom = S.bottom + (scrollHome ? stage.scrollHeight - stage.clientHeight - stage.scrollTop : 0);
+  const inside = (b: DOMRect): boolean => b.left >= S.left - 1 && b.right <= S.right + 1 && b.top >= top - 1 && b.bottom <= bottom + 1;
 
   // a listed figure may scroll inside its tray; everything else stays strict
   let scroller: HTMLElement | null = null;
@@ -71,7 +75,7 @@ function checkScreen({ figs, scrollOk }: { figs: boolean; scrollOk: string[] }):
     if (!b.width && !b.height) continue;
     if (!inside(b)) {
       problems.push(
-        `outside the stage: ${name(e)} [${Math.round(b.left)},${Math.round(b.top)} to ${Math.round(b.right)},${Math.round(b.bottom)}], stage [${Math.round(S.left)},${Math.round(S.top)} to ${Math.round(S.right)},${Math.round(S.bottom)}]`,
+        `outside the stage: ${name(e)} [${Math.round(b.left)},${Math.round(b.top)} to ${Math.round(b.right)},${Math.round(b.bottom)}], stage [${Math.round(S.left)},${Math.round(top)} to ${Math.round(S.right)},${Math.round(bottom)}]`,
       );
     }
   }
@@ -94,7 +98,8 @@ function checkScreen({ figs, scrollOk }: { figs: boolean; scrollOk: string[] }):
       const s = getComputedStyle(e);
       if (s.display === 'inline' || s.display === 'contents') continue;
       const slack = s.overflowX === 'visible' && s.overflowY === 'visible' ? 3 : 1;
-      if (e.scrollHeight > e.clientHeight + slack) problems.push(`too tall by ${e.scrollHeight - e.clientHeight}px: ${name(e)}`);
+      if (!(scrollHome && e === stage) && e.scrollHeight > e.clientHeight + slack)
+        problems.push(`too tall by ${e.scrollHeight - e.clientHeight}px: ${name(e)}`);
       if (e.scrollWidth > e.clientWidth + slack) problems.push(`too wide by ${e.scrollWidth - e.clientWidth}px: ${name(e)}`);
     }
   }
@@ -359,4 +364,74 @@ test('fit home: with progress saved', async ({ page }, info) => {
   const { problems, check } = checker(page, info.project.name);
   await check();
   expect([...problems]).toEqual([]);
+});
+
+test('home keeps the resume controls and the entire prediction reachable as the screen folds', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.setViewportSize({ width: 382, height: 541 });
+  await page.addInitScript(
+    (ids) => {
+      localStorage.setItem('llm-depth', '3');
+      localStorage.setItem('llmj2', JSON.stringify({ done: Object.fromEntries(ids.map((id) => [id, 1])) }));
+    },
+    course.lessons.slice(0, -1).map((lesson) => lesson.id),
+  );
+  await open(page, 'home');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('#cta')).toHaveText(`Continue with lesson ${course.lessons.length}`);
+  const { problems, check } = checker(page, info.project.name);
+  const stage = page.locator('#home > .stage');
+  const depth = stage.locator('.pg-depth');
+  const demo = stage.locator('.demo');
+  await check('initial');
+  expect([...problems]).toEqual([]);
+  for (const word of ['cat', 'dog', 'sat']) await demo.getByRole('button', { name: 'Change the word ' + word }).click();
+
+  for (const [level, name, last] of [
+    [1, 'Idea', '.demo-summary'],
+    [2, 'Closer', '.bar-row:last-child'],
+    [3, 'In full', '.demo-calc span:last-child'],
+  ] as const) {
+    await depth.click();
+    await page.locator(`#depth [data-depth="${level}"]`).click();
+    await expect(depth).toHaveAccessibleName('Depth: ' + name);
+    await expect(depth).toBeFocused();
+    for (const [width, height] of [
+      [320, 480],
+      [380, 540],
+      [390, 664],
+      [466, 550],
+      [678, 370],
+      [626, 640],
+      [890, 510],
+      [382, 541],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await settle(page);
+      await check(`${name} at ${width}×${height}`);
+      expect([...problems]).toEqual([]);
+      await stage.evaluate((el) => (el.scrollTop = 0));
+      await expect(stage.locator('h1')).toBeInViewport({ ratio: 1 });
+      const layout = await stage.evaluate((el) => {
+        const buttons = el.querySelector('.cta-row')!.getBoundingClientRect();
+        const model = el.querySelector('.demo')!.getBoundingClientRect();
+        return buttons.bottom <= model.top || buttons.right <= model.left;
+      });
+      expect(layout, 'the prediction clears the resume controls').toBe(true);
+      await stage.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await expect(demo.locator(last)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.bar')).toBeInViewport({ ratio: 1 });
+    }
+    await expect(demo.locator('.swap')).toHaveText(['bird', 'slept']);
+  }
+  await demo.getByRole('button', { name: 'Change the word slept' }).click();
+  await check('ate');
+  expect([...problems]).toEqual([]);
+  for (const button of ['About', 'Lessons']) {
+    await stage.getByRole('button', { name: button, exact: true }).click();
+    await expect(page.locator(button === 'About' ? '#about' : '#toc')).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('#cta').click();
+  await expect(page.locator('.view.on')).toHaveId(course.lessons.at(-1)!.id);
 });

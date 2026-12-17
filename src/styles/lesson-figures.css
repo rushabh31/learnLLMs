@@ -1,0 +1,5 @@
+/* Legacy figures share selectors across lessons. Load with the first lesson figure. */
+@import './lessons-a.css';
+@import './lessons-b.css';
+@import './lessons-c.css';
+@import './lessons-d.css';

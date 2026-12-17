@@ -8,16 +8,12 @@ export default defineVisuals({
   'home-demo': (host) => {
     const sentence = h('div.demo-sentence');
     const relay = h('div.demo-relay', { 'aria-hidden': 'true' });
-    const line = (d: string): SVGPathElement => s('path', { d, pathLength: 1 });
+    // A brace connects the whole sentence to its prediction, even when the tiles wrap.
     const paths = (): SVGSVGElement =>
       s(
         'svg',
         { viewBox: '0 0 360 32', preserveAspectRatio: 'none' },
-        line('M28 0 C28 22 180 5 180 32'),
-        line('M104 0 C104 21 180 7 180 32'),
-        line('M180 0 V32'),
-        line('M256 0 C256 21 180 7 180 32'),
-        line('M332 0 C332 22 180 5 180 32'),
+        s('path', { d: 'M4 5 Q4 15 16 15 H164 Q180 15 180 32 M356 5 Q356 15 344 15 H196 Q180 15 180 32', pathLength: 1 }),
       );
     set(relay, paths());
     const result = h('div.demo-result');

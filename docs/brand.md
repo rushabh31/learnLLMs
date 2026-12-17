@@ -216,7 +216,7 @@ A good lesson has 2 to 4 figures on the main path and one in its level 3 section
 
 - A paragraph is never split. Keep each one under 600 characters. `npm run content:check` refuses one over 900.
 - The cut is mechanical, so check it. A formula can be separated from the sentence that introduces it if the two together cross 620. When that happens, shorten the text or put a `heading` where you want the screen to start. Aim for one idea per screen: a few sentences and at most two formula lines.
-- Nothing scrolls. `tests/e2e/fit.spec.ts` opens every screen at eight sizes and fails if anything scrolls, is cut off, is scaled down, is hidden to make room, or is set smaller than 11px.
+- Design each step to fit the viewports in `playwright.config.ts`. Keep labels legible and all controls reachable. On shorter screens, let the active pane scroll vertically between the header and pager. Keep the home introduction and model together in one scroll area. See the [mobile layout checks](mobile-testing.md) and [reader guide](mobile-reader.md).
 
 ### Numbers
 
@@ -634,7 +634,7 @@ Then `takeaway`, optional `more` sections and one `check` question. No recap lis
 - **The first screen of a paper** names the six parts as links to the first screen of each part, and the lessons in `needs` as pills: "Easier after", then "Lesson N · Title". The numbers come from the course order and are never typed. In the pager, the marks are grouped by part.
 - **The list of papers (`/papers/`) has two published cards per screen and up to six planned rows per screen.** Published cards carry their lesson pills. A planned row lists the year, name and lesson number. The page selector works with a keyboard and without JavaScript.
 - **The year of a planned paper is the year of its first arXiv version**, checked at the address in its `url`.
-- **Contents** opens a shared index on the current lesson track or the Papers tab. Course and Papers in the header link straight to the section landing pages. The index fits one lesson track or the four published and three planned papers on supported screens. Its controls stay visible when the list scrolls on smaller screens or as new papers are added.
+- **Contents** opens a shared index on the current lesson track or the Papers tab. Course and Papers in the header link straight to the section landing pages. The tabs and close button stay visible when the list scrolls.
 - A paper may add a `watch` action to open a main-path figure directly from its first screen. The Transformer paper previews its reader and writer before opening the translation demonstration.
 
 ### Every claim carries its source
