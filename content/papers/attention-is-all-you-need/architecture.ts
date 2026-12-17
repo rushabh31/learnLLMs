@@ -6,31 +6,31 @@ import './architecture.css';
 const stages = [
   [
     'Read three words',
-    'Each word opens its own row of numbers.',
+    'Each word opens its own list of numbers.',
     'The word selects an address in a shared lookup table.',
     'The model scales each lookup entry by √512. These marks show a short excerpt.',
   ],
   [
     'Add word order',
-    'Add a different position stamp to each word’s row.',
+    'Add a different position stamp to each word’s list.',
     'Switch the stamps off to compare each excerpt with the sum.',
     'One coordinate of the cat row adds sin(1) to its scaled lookup.',
   ],
   [
     'Who sleeps?',
-    'The “sleeps” row draws hints from all three words. Try the other head.',
+    '“sleeps” collects hints from all three words. Try the other head.',
     'A thicker path carries a larger share. Every position collects its own blend in parallel.',
     'These values show one feature in one head. Join eight 64-wide outputs and project to 512.',
   ],
   [
     'Keep the original too',
-    'Add the row before and after attention. Then centre and rescale the sum.',
+    'The word keeps its old list and adds what attention found. A tidy-up step keeps the numbers in range.',
     'The shortcut preserves a path around attention.',
     'A separate two-feature example divides by spread 1. It omits epsilon and learned scale and shift.',
   ],
   [
     'Work on each word',
-    'Each row widens, replaces negatives with zero, then narrows again. The reader keeps the finished rows as memory.',
+    'Each word then thinks on its own: a small network reworks its list.',
     'The same network works on each word. Add and normalise again. After six layers the three rows become memory.',
     'Each layer widens 512 → 2048 → 512 with ReLU. The sixth layer leaves three English rows in memory.',
   ],
@@ -48,15 +48,15 @@ const stages = [
   ],
   [
     'Look back at English',
-    '“Die” asks the English memory for clues. The thickest line brings the biggest clue, from “cat”.',
+    '“Die” looks back at the three English words. The thickest line shows that it takes the most from “cat”.',
     'The writer can read all three rows in memory. Here “cat” contributes 75% of the mix.',
     'Q comes from the writer, K and V from the reader. Add and normalise around each of the three sublayers, finishing with feed-forward. Repeat six layers.',
   ],
   [
     'Which word comes next?',
-    '“Katze” wins this tiny choice. The paper used beam search.',
+    '“Katze” wins this tiny choice.',
     'The three chances divide one whole for this toy vocabulary.',
-    'Exponentiate the scores to get weights, then divide the largest weight by their sum.',
+    'Exponentiate the scores to get weights, then divide the largest weight by their sum. The paper used beam search.',
   ],
   [
     'Write it and repeat',
@@ -429,7 +429,7 @@ export const architecture: Visual = (host) => {
         break;
       case 8:
         operation = [
-          label(138, 38, 'From the Die row', 'arch-note'),
+          label(138, 38, 'After “Die”', 'arch-note'),
           edge('M138 44 V55'),
           vocab.map((word, i) => {
             const share = Math.round(100 * softmax(logits)[i]);
@@ -507,7 +507,7 @@ export const architecture: Visual = (host) => {
     f.say(
       written === 4 && stage === 9
         ? {
-            idea: 'The English rows stayed in place as the writer finished the sentence.',
+            idea: 'The English lists stayed in place as the writer finished the sentence.',
             closer: 'The writer checked the same English rows on every pass.',
             full: 'The mask grew with the prefix. The fourth choice was stop.',
           }

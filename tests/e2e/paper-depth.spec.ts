@@ -22,6 +22,15 @@ async function chooseDepth(page: Page, depth: 1 | 2 | 3): Promise<void> {
   await page.locator(`#depth [data-depth="${depth}"]`).click();
 }
 
+test('the Idea path is short and shows the whole machine after the problem and the idea', async ({ page }) => {
+  await open(page, paper);
+  const main = page.locator('.view.on .step:not([data-optional])');
+  expect(await main.count()).toBeLessThanOrEqual(13);
+  const figures = await main.locator('[data-fig^="aiayn-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-fig')));
+  expect(figures).toEqual(['relay', 'direct', 'order', 'architecture', 'results', 'pairs'].map((name) => `aiayn-${name}`));
+  await expect(page.locator('[data-fig="aiayn-stack"]')).toHaveCount(0);
+});
+
 test('the relay keeps its chosen path and sentence when the depth changes', async ({ page }) => {
   const relay = await figure(page, 'relay');
   await expect(relay.locator('.relay-route').first()).toHaveCSS('fill', 'none');
@@ -94,7 +103,7 @@ test('Idea readers can open each optional section and keep their place when chan
     const active = page.locator('.view.on .step.on');
     await expect(active).toHaveAttribute('data-optional', '');
     const host = active.locator(`[data-fig="aiayn-${name}"]`);
-    for (let i = 0; i < 6 && !(await host.isVisible()); i++) await press(page, 'next');
+    for (let i = 0; i < 24 && !(await host.isVisible()); i++) await press(page, 'next');
     await expect(host).toBeVisible();
     const address = page.url();
     await chooseDepth(page, 3);
@@ -117,8 +126,33 @@ test('the translation check gives a clue for each misconception', async ({ page 
   await expect(step.locator('.cw')).toContainText('The encoder sees the whole English phrase');
 });
 
+test('the translation comparison is two pairs of bars at Idea and gains the log axis at Closer', async ({ page }) => {
+  const results = await figure(page, 'results');
+  await expect(results.locator('.pub-bars')).toHaveCount(2);
+  for (const bars of await results.locator('.pub-bars').all()) await expect(bars).toBeVisible();
+  await expect(results.getByText('27.3 points')).toBeVisible();
+  await expect(results.getByText('26.36 points')).toBeVisible();
+  await expect(results.getByText('about 23 times less')).toBeVisible();
+  await expect(results.getByText('Transformer (base model) and ConvS2S Ensemble', { exact: false })).toBeVisible();
+  await expect(results.locator('.fig-say')).toContainText('Better score, a fraction of the work.');
+  await expect(results.locator('svg.chart')).toBeHidden();
+  await expect(results.getByRole('button', { name: 'English → French' })).toBeHidden();
+  const [ours, prior] = await results
+    .locator('.pub-bars')
+    .nth(1)
+    .locator('i')
+    .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().width));
+  expect(prior / ours).toBeGreaterThan(20);
+  expect(prior / ours).toBeLessThan(27);
+  await chooseDepth(page, 2);
+  await expect(results.locator('svg.chart')).toBeVisible();
+  await expect(results.getByText('10¹⁸')).toBeVisible();
+  await expect(results.locator('.pub-bars').first()).toBeHidden();
+});
+
 test('the translation comparison keeps the French base result and reports its deficit', async ({ page }) => {
   const results = await figure(page, 'results');
+  await chooseDepth(page, 2);
   await results.getByRole('button', { name: 'English → French' }).click();
   const base = results.getByRole('button', { name: 'Paper, base' });
   await base.click();
@@ -131,20 +165,16 @@ test('the translation comparison keeps the French base result and reports its de
   await expect(results.locator('.pub-readout')).toContainText('+0.51 BLEU');
 });
 
-test('the stack connects the reader to the paper writer and shows the tiny model alone', async ({ page }) => {
-  const stack = await figure(page, 'stack');
-  await chooseDepth(page, 3);
-  await expect(stack.locator('.tower')).toHaveCount(2);
-  await stack.getByRole('button', { name: 'Paper, big' }).click();
-  await expect(stack.locator('.pub-readout')).toContainText('1024 ÷ 16 = 64');
-  await stack.getByRole('button', { name: 'Ours', exact: true }).click();
-  await expect(stack.locator('.tower')).toHaveCount(1);
-  await expect(stack.getByText('Input attention', { exact: true })).toHaveCount(0);
-  await expect(stack.locator('.pub-readout')).toContainText('16 ÷ 2 = 8');
-});
-
 test('head counts are measured stops with an eight- and sixteen-head tie', async ({ page }) => {
-  const heads = await figure(page, 'headcount');
+  await open(page, paper);
+  await open(page, `${paper}/${await page.locator('.view.on .step[data-kind="take"]').getAttribute('data-step')}`);
+  await page
+    .locator('.view.on .step.on')
+    .getByRole('link', { name: /Read beyond the paper/ })
+    .click();
+  const heads = page.locator('.view.on .step.on [data-fig="aiayn-headcount"]');
+  for (let i = 0; i < 12 && !(await heads.isVisible()); i++) await press(page, 'next');
+  await expect(heads).toBeVisible();
   const slider = heads.getByRole('slider', { name: 'Heads' });
   await expect(slider).toHaveAttribute('aria-valuetext', '8 heads');
   await slider.press('ArrowRight');

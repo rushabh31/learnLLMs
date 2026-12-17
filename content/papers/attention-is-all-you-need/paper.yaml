@@ -14,8 +14,8 @@ watch:
   visual: aiayn-architecture
 subtitle: The paper that introduced the transformer
 heading: The paper that let words look straight at each other
-lead: Eight researchers introduced the **Transformer** in 2017 [[venue]]. See how attention lets it read
-  a whole sentence at once [[proposal]], and try it in our tiny next-word model.
+lead: Models used to read one word at a time. This paper let every word look at all the others at once. Its
+  **Transformer** design is behind today’s language models. [[proposal]]
 
 paper:
   authors:
@@ -38,9 +38,6 @@ needs:
   - context
 
 sources:
-  venue:
-    where: Title page
-    quote: 31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.
   task:
     where: Abstract
     quote: Experiments on two machine translation tasks show these models to be superior in quality while being
@@ -110,10 +107,6 @@ sources:
   learned-stamps:
     where: Table 3, row (E)
     quote: positional embedding instead of sinusoids 4.92 25.7
-  sublayers:
-    where: Section 3.1
-    quote: Each layer has two sub-layers. The first is a multi-head self-attention mechanism, and the second is a
-      simple, position-wise fully connected feed-forward network.
   third-part:
     where: Section 3.1
     quote: In addition to the two sub-layers in each encoder layer, the decoder inserts a third sub-layer, which
@@ -126,13 +119,6 @@ sources:
     where: Section 3.1
     quote: That is, the output of each sub-layer is LayerNorm(x + Sublayer(x)), where Sublayer(x) is the
       function implemented by the sub-layer itself.
-  base-size:
-    where: Table 3
-    quote: base 6 512 2048 8 64 64 0.1 0.1 100K 4.92 25.8 65
-  data:
-    where: Section 5.1
-    quote: We trained on the standard WMT 2014 English-German dataset consisting of about 4.5 million sentence
-      pairs.
   machine:
     where: Section 5.2
     quote: We trained our models on one machine with 8 NVIDIA P100 GPUs.
@@ -148,20 +134,14 @@ sources:
     quote: On the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big) in
       Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0 BLEU,
       establishing a new state-of-the-art BLEU score of 28.4.
+  base-score:
+    where: Section 6.1
+    quote: Even our base model surpasses all previously published models and ensembles, at a fraction of the
+      training cost of any of the competitive models.
   one-head:
     where: Section 6.2
     quote: While single-head attention is 0.9 BLEU worse than the best setting, quality also drops off with too
       many heads.
-  parsing:
-    where: Section 6.3
-    quote: Our results in Table 4 show that despite the lack of task-specific tuning our model performs
-      surprisingly well, yielding better results than all previously reported models with the exception of the
-      Recurrent Neural Network Grammar
-  neighbours:
-    where: Section 4
-    quote: To improve computational performance for tasks involving very long sequences, self-attention could be
-      restricted to considering only a neighborhood of size r in the input sequence centered around the
-      respective output position.
   less-queue:
     where: Section 7
     quote: Making generation less sequential is another research goals of ours.
@@ -211,90 +191,63 @@ sources:
 
 question:
   - heading: Read together, write in order?
-  - text: Try finishing “The cat sleeps” → “Die ___”. A translator can see all three English words before writing
-      any German words. How can a model read them together and still write the German words in order?
-  - text: The authors tested this on English to German and English to French translation [[task]].
-      They replaced the sequence of hand-offs in recurrent models with [attention](#context) [[proposal]].
-  - visual: aiayn-architecture
+  - text: Try finishing “The cat sleeps” → “Die ___”. A translator sees all three English words before writing
+      any German. How can a model take in a whole sentence together and still write its answer one word after
+      another? The authors tested their answer on translating English into German and French. [[task]]
 
 obstacle:
   - heading: One word at a time is a relay
-  - text: In a recurrent model, each word updates a note from the preceding word [[note]]. In “The cat sat on
-      the ___”, the last “the” uses its note to guess the blank. Follow a message from “cat” to that guess.
+  - text: Many earlier models read like a relay. Each word updates a note and hands it to the next word. In “The
+      cat sat on the ___”, whatever “cat” has to say reaches the blank only after passing through every word
+      between. How far does that message have to travel? [[note]]
   - visual: aiayn-relay
-  - heading: The distance matters
-  - text: Each update in a relay needs the previous one, which limits parallel work within one training
-      example [[no-hurry]]. Words farther apart also need more hand-offs [[relay-row]].
-  - heading: Another way to read together
-  - text: Some models used convolutions to process several words together. In the systems the paper
-      compares, the path still grew with the distance between words [[other-models]].
+  - text: Two things go wrong. Words that are far apart need many hand-offs to reach each other. And each hand-off
+      must wait for the one before, so a computer cannot work on the whole sentence together. [[relay-row]] [[no-hurry]]
 
 idea:
   - heading: Let every word look for itself
-  - text: Attention connects words directly. Each word asks a question and checks it against a label from
-      each available word. Better matches get a larger share of the blend [[weighted]].
-  - text: One head can blend several words. Several **heads** can make different blends at the same
-      time [[heads-why]]. Compare the two heads in our small model [[ours]].
+  - text: Attention connects words directly. Each word asks a question, and every other word holds up a label.
+      Where the label matches the question well, that word gets a large share of the looker’s attention. No message
+      has to travel down a line. [[weighted]]
+  - text: One look blends several words. The model can also look in several ways at once, and each way is called
+      a **head**. Where do the two heads of our small model look? [[heads-why]] [[ours]]
   - visual: aiayn-direct
   - heading: Give each word its place
-  - text: A relay visits words in order. Attention needs a separate way to tell word positions apart.
-      The paper gives each word a **position stamp** before attention starts [[position]].
-  - text: The stamp uses sine and cosine pairs [[sines]]. The authors also tried learning the stamps,
-      as our model does, with nearly the same result on their development set [[learned-stamps]].
+  - text: A relay knows the order of the words because it visits them in order. Attention sees them all together,
+      so order would be lost. The paper stamps each word with its position before attention begins. What happens to
+      our model’s guess if we shuffle the words, with the stamps and without them? [[position]] [[ours]]
+  - visual: aiayn-order
 
 works:
-  - heading: Shuffle the words, keep the guess
-  - text: In our one-layer model, keep the last “the” fixed and rearrange the earlier words. Wipe the
-      position stamps and the last word now sees the same collection of earlier words in every order.
-      Compare the chance of “mat” across shuffles [[ours]].
-  - visual: aiayn-order
-  - heading: One stack reads, one writes
-  - text: The **encoder** reads the whole input. The **decoder** looks at the encoder's output and at the
-      translation so far [[third-part]] [[mask]]. In each layer, attention moves information between words.
-      A separate transformation works on each word by itself [[sublayers]].
-  - text: The paper's base model has six layers per stack and 512 numbers per word [[base-size]].
-      Our model has one writing layer and {{width}} numbers per word [[ours]].
-  - visual: aiayn-stack
-  - heading: Training and writing use different inputs
-  - list:
-      - At training time the target translation is known. The writer can compute different positions together, with a mask that blocks later words [[parallel-target]].
-      - At generation time each new word becomes part of the input for the next guess [[less-queue]].
-      - Our model only completes text. It has no encoder and skips the layer normalisation used in the paper [[layernorm]] [[ours]].
+  - heading: Watch the whole machine translate
+  - text: Put the pieces together. One half of the model, the **encoder**, reads the whole English sentence. The
+      other half, the **decoder**, writes the German one word at a time, looking at the encoder’s result and at
+      what it has written so far. [[third-part]] [[mask]]
+  - visual: aiayn-architecture
 
 found:
-  - heading: Compare scores and training work
-  - text: The authors trained on about 4.5 million English–German pairs [[data]]. They measured translation
-      quality with **BLEU**, where a higher score is better. Their big model beat the best earlier German
-      result, including systems that combined models [[best-score]].
-  - heading: Compare base and big
-  - text: The base model took 12 hours on eight P100 graphics cards [[hours]] [[machine]]. Compare base and
-      big for each language pair. The chart uses the scores and estimated training operations in
-      Table 2 [[results-table]].
+  - heading: A better translation for far less training
+  - text: The authors measured translation quality with a score called **BLEU**, where higher is better. Their
+      large model beat the best earlier result for English to German, including systems that combined several
+      models into one answer. [[best-score]]
+  - text: It was also much cheaper to train. A smaller version trained in 12 hours on one machine with eight
+      graphics cards. [[hours]] [[machine]]
+  - text: Even that smaller version beat every earlier system for English to German, and it needed only a fraction
+      of their training work. [[base-score]]
   - visual: aiayn-results
-  - heading: How many heads fit?
-  - text: The authors also varied the head count while keeping the combined width fixed [[heads-cost]].
-      Each head gets fewer numbers as the count goes up. Compare the scores on the English-to-German
-      development set, a separate set from the Table 2 results [[one-head]].
-  - visual: aiayn-headcount
-  - text: They also tested the model on finding the grammar of an English sentence. It beat all but one
-      of the earlier systems in their comparison [[parsing]].
 
 limits:
   - heading: Looking everywhere costs work
-  - text: Full attention among four words checks 4 × 4 = 16 pairs. With eight words, it checks 8 × 8 = 64.
-      The work for those pairs grows with the square of the length [[look-row]].
+  - text: Full attention among four words checks 4 × 4 = 16 pairs. Among eight words it checks 8 × 8 = 64. Double
+      the length and the work of comparing words grows four times, which makes very long texts costly. [[look-row]]
   - visual: aiayn-pairs
-  - heading: Limit where each word looks
-  - text: The decoder's mask blocks later words in each row [[mask]]. For long inputs, the authors suggest
-      limiting attention to nearby positions as another way to reduce the number of pairs [[neighbours]].
-  - text: The authors left faster generation as future work [[less-queue]]. They also wanted to try
-      attention on images, audio and video. The [Images](#see) lesson follows one of those ideas [[beyond-text]].
-
+  - text: The model also still writes one word at a time, and the authors left faster writing for later. They
+      wanted to try attention on images and sound too. The [Images](#see) lesson follows that idea. [[less-queue]] [[beyond-text]]
   - text: '**Illustration credit.** Jay Alammar’s [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)
       inspired the walkthrough’s progression from a whole translation into a single position and back to the sentence.'
 
-takeaway: The Transformer can read a whole input together. Its writer still generates one word at a time,
-  using the source and what it has written so far.
+takeaway: Let every word look straight at every other word, and nothing has to be passed down a line. The
+  Transformer reads a whole sentence together, trains far faster, and still writes one word at a time.
 
 more:
   - title: The maths, gently
@@ -326,6 +279,26 @@ more:
   - title: Read beyond the paper
     hint: see later work and unpack the abstract
     body:
+      - heading: More from the paper
+      - text: The main path left a few things out, in case one of them makes you curious. Later work and a guide to
+          reading the paper yourself come after them.
+      - heading: Another way to read together
+      - text: Some models read several words together by sliding a small window over them, called a
+          **convolution**. In the systems the paper compares, words far apart still took more steps to
+          connect. [[other-models]]
+      - heading: Stamps made of waves, or learned
+      - text: The paper makes its position stamps out of sine and cosine waves of different speeds. [[sines]]
+      - text: The authors also tried letting the model learn its stamps, as our small model does. The result on
+          their development set was nearly the same. [[learned-stamps]]
+      - heading: How many heads fit?
+      - text: The authors varied the head count while keeping the combined width fixed, so each head gets fewer
+          numbers as the count goes up. Which count translated best on their development set? [[heads-cost]] [[one-head]]
+      - visual: aiayn-headcount
+      - heading: Training and writing use different inputs
+      - list:
+          - At training time the target translation is known. The writer can compute different positions together, with a mask that blocks later words [[parallel-target]].
+          - At generation time each new word becomes part of the input for the next guess [[less-queue]].
+          - Our model only completes text. It has no encoder and skips the layer normalisation used in the paper [[layernorm]] [[ours]].
       - heading: What came after
       - text: Later papers tried the reading and writing halves on their own.
       - list:

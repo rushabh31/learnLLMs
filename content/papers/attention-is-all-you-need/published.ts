@@ -2,7 +2,6 @@
 import * as LM from '@/model/engine';
 import { UI, h, s, set } from '@/ui';
 import type { Visual } from '@/visuals/define';
-import { model } from '@/visuals/shared';
 import { signedNumber, stampPair, waveDivisor } from './maths';
 import './published.css';
 
@@ -26,11 +25,8 @@ const TABLE_2: readonly { name: string; kind: 'one' | 'several' | 'base' | 'big'
   { name: 'Transformer (big)', kind: 'big', de: { bleu: 28.4, cost: 2.3e19 }, fr: { bleu: 41.8, cost: 2.3e19 } },
 ];
 
-/** Table 3, rows "base" and "big". Layers is N, in each of the two halves. */
-const TABLE_3_SIZES = {
-  base: { layers: 6, heads: 8, width: 512, params: 65e6 },
-  big: { layers: 6, heads: 16, width: 1024, params: 213e6 },
-};
+/** Table 3, row "base": numbers per word. */
+const WIDTH = 512;
 
 /** Table 3, rows "base" and (A): heads and BLEU on the development set, newstest2013. */
 const TABLE_3_HEADS: readonly (readonly [heads: number, bleu: number])[] = [
@@ -153,113 +149,45 @@ export const relay: Visual = (host) => {
   draw();
 };
 
-type Size = 'base' | 'big' | 'ours';
-
-export const stack: Visual = (host) => {
-  const f = UI.fig(host, { do: 'Switch between the paper’s models and ours', tag: 'Published sizes' });
-  const ours = { layers: 1, heads: LM.NH, width: LM.D, params: model().n };
-  const sizes = { ...TABLE_3_SIZES, ours };
-  const drawing = s('svg', { class: 'chart pub-stack', width: '100%', viewBox: '0 0 320 142', role: 'img' });
-  const strip = h('div.depth-closer.pub-ops');
-  const math = h('div.depth-full.pub-readout');
-  let width = 63;
-
-  const draw = (v: Size): void => {
-    const m = sizes[v];
-    const paper = v !== 'ours';
-    const tower = (x: number, reader: boolean): SVGGElement => {
-      const layers = range(m.layers).map((i) =>
-        s('rect', { x: -0.5, y: 25 + i * 14, width: 1, height: 12, rx: 0.025, class: 'stack-layer' }),
-      );
-      const heads = range(m.heads - 1).map((i) => {
-        const split = (i + 1) / m.heads - 0.5;
-        return s('line', { x1: split, x2: split, y1: 25, y2: 37, class: 'ax' });
-      });
-      return s(
-        'g',
-        {},
-        s('g', { class: 'tower', transform: `translate(${x} 0) scale(${width} 1)` }, layers, heads),
-        s('text', { x, y: 13, 'text-anchor': 'middle' }, `${reader ? 'Reader' : 'Writer'} · ${m.layers}`),
-        s('text', { x, y: 131, 'text-anchor': 'middle' }, reader ? 'Full input' : 'Masked output'),
-      );
-    };
-    const rx = 74;
-    const wx = paper ? 246 : 160;
-    const target = v === 'big' ? 126 : v === 'base' ? 63 : 40;
-    const link = s('path', { class: 'pub-link' });
-    drawing.setAttribute('viewBox', paper ? '0 0 320 142' : '0 0 320 78');
-    set(
-      drawing,
-      paper ? tower(rx, true) : null,
-      tower(wx, false),
-      paper ? link : null,
-      paper
-        ? s('text', { x: 160, y: 121, 'text-anchor': 'middle' }, 'Input attention')
-        : s('text', { x: wx, y: 62, 'text-anchor': 'middle' }, 'Masked output'),
+/** At Idea: the base model against the best-scoring earlier system for English to German, as two pairs of bars. */
+function plainBars(): readonly [score: HTMLElement, work: HTMLElement] {
+  const rows = TABLE_2.flatMap((m) => (m.de ? [{ ...m, ...m.de }] : []));
+  const ours = rows.find((r) => r.kind === 'base')!;
+  const prior = rows.filter((r) => r.kind === 'one' || r.kind === 'several').reduce((best, r) => (r.bleu > best.bleu ? r : best));
+  const bar = (label: string, share: number, value: string, first: boolean): HTMLElement =>
+    h(
+      'div.pub-bar',
+      { cls: first ? 'pub-ours' : null },
+      h('span', label),
+      value ? h('b', value) : null,
+      h('i', { style: { width: `${(share * 100).toFixed(2)}%` } }),
     );
-    if (!paper) drawing.querySelector('g > text:last-child')?.remove();
-    drawing.setAttribute(
-      'aria-label',
-      paper
-        ? `${m.layers} layers read the full input and feed the writer’s input attention. ${m.layers} layers write with masked attention.`
-        : 'One writer layer with masked attention.',
-    );
-    const span = (w: number): void => {
-      drawing
-        .querySelectorAll('.tower')
-        .forEach((e, i) => e.setAttribute('transform', `translate(${paper && i === 0 ? rx : wx} 0) scale(${w} 1)`));
-      link.setAttribute('d', `M${rx + w / 2} 100 H${wx - w / 2} l-5 -4 m5 4 l-5 4`);
-    };
-    stop?.stop();
-    const from = width;
-    span(from);
-    stop = UI.tween(
-      host,
-      280,
-      (t) => {
-        width = from + (target - from) * t;
-        span(width);
-      },
-      () => span(target),
-    );
-    set(
-      strip,
-
-      h('span', paper ? 'Writer · look back → read input → transform' : 'Writer · look back → transform'),
-      paper ? h('span', 'Reader · full attention → transform') : null,
-    );
-    math.textContent = `${m.width} ÷ ${m.heads} = ${m.width / m.heads} per head · ${UI.big(m.params)} parameters · ours ${UI.num(ours.params)}`;
-    const summary = `${m.heads} heads share ${UI.num(m.width)} numbers per word in each layer.`;
-    const walk = host.closest('.view')?.querySelector('.paper-watch a')?.getAttribute('href');
-    const back = walk ? ` <a href="${walk}">Watch a translation</a>.` : '';
-    f.say({
-      idea: summary + back,
-      closer:
-        (paper
-          ? 'The writer looks back at its own words, then reads the reader’s output.'
-          : 'Our single layer looks back, then transforms each word.') + back,
-      full: (paper ? `About ${UI.big(m.params / ours.params)} times our model’s parameters.` : summary) + back,
-    });
-  };
-  let stop: ReturnType<typeof UI.tween> | undefined;
-  UI.add(f.body, [
-    UI.seg<Size>(
-      [
-        ['base', 'Paper, base'],
-        ['big', 'Paper, big'],
-        ['ours', 'Ours'],
-      ],
-      'base',
-      draw,
-      { label: 'Model' },
+  const group = (title: string, hint: string, ...bars: HTMLElement[]): HTMLElement =>
+    h('div.pub-bars', h('p', h('b', title), ` (${hint})`), bars);
+  const most = Math.max(ours.cost!, prior.cost!);
+  return [
+    group(
+      'Translation score',
+      'higher is better',
+      bar('Transformer', 1, `${ours.bleu} points`, true),
+      bar('Best earlier system', prior.bleu / ours.bleu, `${prior.bleu} points`, false),
     ),
-  ]);
-  UI.add(f.side, [drawing, strip, math, note('Table 3 of the paper and our model.')]);
-  draw('base');
-};
+    h(
+      'div',
+      group(
+        'Training work',
+        'lower is better',
+        bar('Transformer', ours.cost! / most, `about ${Math.round(prior.cost! / ours.cost!)} times less`, true),
+        bar('Best earlier system', prior.cost! / most, '', false),
+      ),
+      note(`English to German: ${ours.name} and ${prior.name}. Table 2.`),
+    ),
+  ];
+}
 
 export const results: Visual = (host) => {
-  const f = UI.fig(host, { do: 'Compare a Transformer with the prior leader', tag: 'Published results' });
+  const f = UI.fig(host, { do: 'Compare the Transformer with the best earlier system', tag: 'Published results' });
+  const [score, work] = plainBars();
   const box = h('div');
   const key = h('div.depth-closer.pub-key');
   const math = h('div.depth-full.pub-readout');
@@ -268,6 +196,7 @@ export const results: Visual = (host) => {
   let prev: SVGCircleElement | undefined;
 
   const draw = (animate = false): void => {
+    score.hidden = work.hidden = depth() > 1;
     const pts = TABLE_2.flatMap((m) => {
       const p = m[pair];
       return p ? [{ name: m.name, kind: m.kind, ...p }] : [];
@@ -366,14 +295,14 @@ export const results: Visual = (host) => {
     );
     key.textContent = '□ Ensemble · ○ Single system';
     math.textContent = `${b} − ${d} = ${signed(b - d)} BLEU · ${(selected.cost! / prior.cost!).toPrecision(2)}× the prior leader’s cost`;
-    const summary = `In ${de ? 'German' : 'French'}, ${size} scores ${b > d ? 'higher' : 'lower'} at <b>${b}</b> BLEU. The ${prior.name} scored <b>${d}</b>.`;
     f.say({
-      idea: summary,
-      closer: `Each cost tick is ten times the work. ${prior.name} led the earlier systems.`,
+      idea: 'Better score, a fraction of the work.',
+      closer: `In ${de ? 'German' : 'French'}, ${size} scores ${b > d ? 'higher' : 'lower'} at <b>${b}</b> BLEU. The ${prior.name} scored <b>${d}</b>. Each cost tick is ten times the work.`,
       full: `${size === 'big' ? 'Big' : 'Base'} scored <b>${b}</b> vs. ${prior.name}’s <b>${d}</b>.`,
     });
   };
-  UI.add(f.body, [
+  const choices = h('div.depth-closer.pub-choices');
+  UI.add(choices, [
     UI.seg<Pair>(
       [
         ['de', 'English → German'],
@@ -399,14 +328,15 @@ export const results: Visual = (host) => {
       { label: 'Transformer size' },
     ),
   ]);
-  UI.add(f.side, [box, key, math, note('Table 2 · BLEU ↑ · training operations →')]);
+  UI.add(f.body, [score, choices]);
+  UI.add(f.side, [work, h('div.depth-closer', box, key, math, note('Table 2 · BLEU ↑ · training operations →'))]);
   host.querySelector('.fig-say')!.addEventListener('learn-depth', () => draw());
   draw();
 };
 
 export const headcount: Visual = (host) => {
   const f = UI.fig(host, { do: 'Divide the same budget among more heads', tag: 'Published results' });
-  const width = TABLE_3_SIZES.base.width;
+  const width = WIDTH;
   const best = Math.max(...TABLE_3_HEADS.map(([, v]) => v));
   const strip = h('div.pub-split', { 'aria-hidden': 'true' });
   const cap = h('div.pub-readout');
