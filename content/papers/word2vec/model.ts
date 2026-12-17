@@ -1,28 +1,35 @@
+/** The numbers behind the Word2Vec figures. No DOM, so the unit test runs the same code as the page. */
+import * as LM from '@/model/engine';
+
+/** The `n` words whose lists point most nearly the same way as the list for `word`, best first, with their cosine. */
+export function nearest(M: LM.Model, word: string, n = 3): [word: string, score: number][] {
+  const list = M.emb(LM.id[word]);
+  return LM.vocab
+    .map((other, i): [string, number] => [other, LM.cos(list, M.emb(i))])
+    .filter(([other]) => other !== word)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n);
+}
+
+/** Percent of questions answered exactly, as [CBOW, skip-gram]. Table 3: same training text, 640 numbers per word. */
+export const results = { meaning: [24, 55], grammar: [64, 59] } as const;
+
 export type V = readonly [number, number];
-export const sentence = ['the', 'cat', 'sat', 'on', 'the', 'mat'];
-export const neighbors = (radius: number): number[] => sentence.flatMap((_, i) => (i !== 2 && Math.abs(i - 2) <= radius ? [i] : []));
-export const vector = (word: string, cat = 4): V => (word === 'cat' ? [cat, 2] : word === 'on' ? [0, 4] : [2, 1]);
-export const sum = (rows: V[], lane: 0 | 1): number => rows.reduce((total, row) => total + row[lane], 0);
-export const mean = (rows: V[]): V => [sum(rows, 0) / rows.length, sum(rows, 1) / rows.length];
-export const results = { Meaning: [24, 55], Grammar: [64, 59] } as const;
-export const analogy = {
+/** Invented points on a map, each [across, up]. */
+export const map = {
   big: [1, 1],
+  biggest: [1, 3],
   small: [3, 1],
-  smallest: [2, 2],
+  smallest: [3, 3],
   smaller: [3, 1.5],
 } as const;
-export const offset = (height: number): V => [0, height - analogy.big[1]];
-export const goal = (height: number): V => [analogy.small[0] + offset(height)[0], analogy.small[1] + offset(height)[1]];
+/** Where the step from big to biggest lands when it is taken from small. */
+export const landing: V = [map.small[0] + map.biggest[0] - map.big[0], map.small[1] + map.biggest[1] - map.big[1]];
 export const direction = (a: V, b: V) => {
   const products: V = [a[0] * b[0], a[1] * b[1]];
-  const squares = ([x, y]: V): V => [x * x, y * y];
-  const aSquares = squares(a);
-  const bSquares = squares(b);
-  const aArea = aSquares[0] + aSquares[1];
-  const bArea = bSquares[0] + bSquares[1];
-  const aLength = Math.sqrt(aArea);
-  const bLength = Math.sqrt(bArea);
   const dot = products[0] + products[1];
-  const denominator = aLength * bLength;
-  return { products, aSquares, bSquares, aArea, bArea, aLength, bLength, dot, denominator, score: Math.min(1, dot / denominator) };
+  const aLength = Math.hypot(...a);
+  const bLength = Math.hypot(...b);
+  const lengths = aLength * bLength;
+  return { products, dot, aLength, bLength, lengths, score: Math.min(1, dot / lengths) };
 };

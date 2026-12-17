@@ -1,8 +1,8 @@
 [
   {
     "title": "Compare directions",
-    "ask": "Which candidate points closest to the landing point?",
-    "key": "Move “small” up two squares to [3, 3]. Ray a runs from zero to that point and b runs from zero to the candidate. Double bars mean length. A direction match scores 1.",
+    "ask": "Which word points most nearly the same way as the landing point?",
+    "key": "The landing point is 3 across and 3 up. Draw an arrow from zero to it (a) and another from zero to the word being tested (b). Double bars mean length. The same direction scores 1.",
     "rule": "cosine = (a · b) / (‖a‖ × ‖b‖)",
     "unit": "cosine similarity",
     "cases": [
@@ -10,42 +10,42 @@
         "label": "smallest",
         "steps": [
           [
-            "For “smallest” at [2, 2], each coordinate gives 3 times 2. Two sixes make 12.",
-            "3 × 2 + 3 × 2 = 12",
-            "a · b = aₓbₓ + aᵧbᵧ = 3 × 2 + 3 × 2 = 12",
+            "“Smallest” is at 3 across and 3 up. Multiply across, multiply up and add. Two nines make 18.",
+            "3 × 3 + 3 × 3 = 18",
+            "a · b = 3 × 3 + 3 × 3 = 18",
             null,
             {
               "label": "Sum of products",
-              "value": 12,
+              "value": 18,
               "unit": "square units"
             }
           ],
           [
-            "“Smallest” lies 2 squares right and 2 up. Square each distance, add and take the square root.",
-            "√(4 + 4) ≈ 2.828",
-            "‖b‖ = √(2² + 2²) = √8 ≈ 2.82843",
+            "How long is the arrow to “smallest”? Square each of its numbers, add and take the square root.",
+            "√(9 + 9) ≈ 4.243",
+            "‖b‖ = √(3² + 3²) = √18 ≈ 4.24264",
             null,
             {
-              "label": "Candidate length",
-              "value": 2.8284271247461903,
+              "label": "Length of the second arrow",
+              "value": 4.242640687119285,
               "unit": "squares"
             }
           ],
           [
-            "The landing ray goes 3 right and 3 up. Multiply its length, √18, by the length of “smallest”.",
-            "√18 × √8 = √144 = 12",
-            "‖a‖ ‖b‖ = √(3² + 3²) × √(2² + 2²) = 12",
+            "The arrow to the landing point has the same length. Multiply the two lengths.",
+            "√18 × √18 = 18",
+            "‖a‖ ‖b‖ = √18 × √18 = 18",
             null,
             {
-              "label": "Length product",
-              "value": 12,
+              "label": "Lengths multiplied",
+              "value": 18,
               "unit": "square units"
             }
           ],
           [
-            "Divide out the lengths. “Smallest” scores 1 because it points exactly along the landing ray.",
-            "12 ÷ 12.000 ≈ 1.000",
-            "cos(a, b) = (a · b)/(‖a‖ ‖b‖) ≈ 12/12.00000 ≈ 1.00000",
+            "Divide the sum by the lengths. “Smallest” scores 1 because its arrow points exactly the same way.",
+            "18 ÷ 18 = 1",
+            "cos(a, b) = (a · b)/(‖a‖ ‖b‖) = 18/18 = 1",
             1
           ]
         ]
@@ -54,9 +54,9 @@
         "label": "smaller",
         "steps": [
           [
-            "For “smaller” at [3, 1.5], matching coordinates give 9 and 4.5. Add them to get 13.5.",
+            "“Smaller” is at 3 across and 1.5 up. Multiplying across gives 9 and multiplying up gives 4.5. Add them.",
             "3 × 3 + 3 × 1.5 = 13.5",
-            "a · b = aₓbₓ + aᵧbᵧ = 3 × 3 + 3 × 1.5 = 13.5",
+            "a · b = 3 × 3 + 3 × 1.5 = 13.5",
             null,
             {
               "label": "Sum of products",
@@ -65,29 +65,29 @@
             }
           ],
           [
-            "“Smaller” lies 3 squares right and 1.5 up. Square those distances, add and take the square root.",
+            "How long is the arrow to “smaller”? Square each of its numbers, add and take the square root.",
             "√(9 + 2.25) ≈ 3.354",
             "‖b‖ = √(3² + 1.5²) = √11.25 ≈ 3.35410",
             null,
             {
-              "label": "Candidate length",
+              "label": "Length of the second arrow",
               "value": 3.3541019662496847,
               "unit": "squares"
             }
           ],
           [
-            "The landing ray goes 3 right and 3 up. Multiply its length, √18, by the length of “smaller”.",
+            "The arrow to the landing point has length √18. Multiply the two lengths.",
             "√18 × √11.25 ≈ 14.230",
-            "‖a‖ ‖b‖ = √(3² + 3²) × √(3² + 1.5²) ≈ 14.23025",
+            "‖a‖ ‖b‖ = √18 × √11.25 ≈ 14.23025",
             null,
             {
-              "label": "Length product",
+              "label": "Lengths multiplied",
               "value": 14.230249470757707,
               "unit": "square units"
             }
           ],
           [
-            "Divide out the lengths. “Smaller” scores about 0.949. Its larger starting sum hides a weaker direction match.",
+            "Divide the sum by the lengths. “Smaller” scores about 0.949, because its arrow points a little lower.",
             "13.5 ÷ 14.230 ≈ 0.949",
             "cos(a, b) = (a · b)/(‖a‖ ‖b‖) ≈ 13.5/14.23025 ≈ 0.94868",
             0.9486832980505138
@@ -95,7 +95,7 @@
         ]
       }
     ],
-    "anchor": "For the default landing point",
-    "related": ["First move the gap arrow from"]
+    "anchor": "Take “smallest”, which sits 3 across",
+    "related": ["First take the step from"]
   }
 ]

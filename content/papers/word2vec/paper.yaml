@@ -1,83 +1,96 @@
 title: Efficient Estimation of Word Representations in Vector Space
 subtitle: Two ways to learn word vectors from nearby text
 topic: Word2Vec
-heading: Can a missing word teach us about its neighbours?
-lead: Hide “sat” in “the cat sat on the mat”. What clues do “cat” and “on” give you? Now try turning that puzzle around [[tasks]].
-watch: { label: Watch the words teach each other, visual: word2vec-window }
+heading: How can a computer learn that cat and kitten are alike?
+lead: Nobody tells it. Word2Vec reads a great deal of text and gives every word a list of numbers. Words that are used in the same places end up with similar lists. [[goal]]
+watch: { label: Watch one round of the guessing game, visual: word2vec-window }
 paper:
   authors: [Tomas Mikolov, Kai Chen, Greg Corrado, Jeffrey Dean]
   year: 2013
   venue: ICLR 2013 Workshop
   url: https://arxiv.org/abs/1301.3781v3
   version: arXiv version 3, 7 September 2013
-  checked: '2026-12-16'
+  checked: '2026-12-17'
 needs: [vectors]
 sources:
+  goal:
+    where: Section 1.1
+    summary: The goal is to learn high-quality word vectors from huge data sets with billions of words. The authors expect that similar words will tend to be close to each other in the learned vectors.
   cost:
     where: Section 3
     summary: The authors remove a costly hidden layer to make it practical to learn word vectors from more text.
+  more-text:
+    where: Table 2
+    summary: With the same model and the same length of list, accuracy on the word test generally rises as the training text grows from 24 million to 783 million words.
   tasks:
     where: Figure 1
     summary: CBOW averages the neighbours to predict the centre. Skip-gram takes the centre as input and predicts individual neighbours.
+  bag:
+    where: Section 3.1
+    quote: the order of words in the history does not influence the projection
   sample:
     where: Section 3.2
     summary: Skip-gram samples the window radius. Nearby words qualify for more draws than distant words.
   test:
     where: Section 4.1
-    summary: Transfer the difference between two word vectors to a third. Exclude the input words and pick the candidate with the smallest cosine distance. The exact single-word reference answer is required.
+    summary: Transfer the difference between two word vectors to a third and pick the closest word by cosine distance. Only the exact single word counts. The authors believe usefulness in applications should correlate with this accuracy.
   results:
     where: Table 3
     summary: With the same training data and 640 numbers per word, CBOW scores 24% on meaning and 64% on grammar. Skip-gram scores 55% and 59%.
+  learned:
+    where: Section 6
+    quote: We observed that it is possible to train high quality word vectors using very simple model architectures
 question:
-  - heading: Where could the numbers come from?
-  - text: A [vector](#vectors) gives each word an ordered list of numbers. You could assign those numbers by hand, but the paper asks what a model can learn from the words already around it [[tasks]].
+  - heading: What would good numbers look like?
+  - text: The course model keeps a [list of numbers](#vectors) for every word. Good lists put “cat” close to “kitten” and far from “deck”, so whatever the model learns about one word helps with the other.
+  - text: Someone has to choose those numbers. Writing them by hand for every word in a language is hopeless. The paper asks whether a model can work them out just by reading. [[goal]]
 obstacle:
-  - heading: The practice examples are everywhere
-  - text: Earlier neural models took more computation for each example. The authors tried a simpler design so they could practise on more text [[cost]].
+  - heading: Earlier models learned too slowly
+  - text: Models before this one could learn such lists, but each sentence took a lot of computing, so they could not get through much text. The authors removed the costly part. The simpler model could read far more text in the same time, and more text gave better lists. [[cost]] [[more-text]]
 idea:
-  - heading: Use the sentence as its own answer key
-  - text: Keep the answer hidden while the neighbours supply clues. Then compare the predicted word to the answer already in the text. Skip-gram turns the task around [[tasks]].
+  - heading: Hide a word and guess it from its neighbours
+  - text: Take any sentence and cover one word. Ask the model to guess the covered word from the words on each side. The sentence already holds the answer, so nobody has to mark anything by hand.
+  - text: Each wrong guess nudges the lists of the words involved, so the next guess is a little better. This game is called **CBOW**. The paper also plays it the other way round, showing one word and guessing its neighbours. That version is called **skip-gram**. [[tasks]]
   - visual: word2vec-window
-  - text: The same sentence gives two training pairs at radius one. Widen the skip-gram window to get four pairs, including both occurrences of “the”. A shorter sampled radius brings distant words in less often [[sample]].
+  - text: Two words that fit the same gaps get the same nudges, again and again. After enough text their lists look alike. No one told the model that “cat” and “kitten” are related. It only saw that they keep the same company.
 works:
-  - heading: Share out the clues
-  - text: CBOW stands for Continuous Bag-of-Words. Each word supplies its row of numbers. Put the first entries in one lane and the second in another. Share each total among the same number of trays as context positions [[tasks]].
-  - visual: word2vec-average
-  - text: The invented first entries are 4 and 0. Their total, 4, divided across two places gives 2 per place. Swap the order and both averages stay put. The row is a learned list and the individual lanes in this drawing have no assigned meanings [[tasks]].
+  - heading: See it in the course model
+  - text: Our small model was not trained with this game. It learned by guessing the next word. The same thing happened anyway. Words that turn up in the same places got similar lists. Pick a word and look at its nearest neighbours. [[ours]]
+  - visual: word2vec-near
 found:
-  - heading: Which relationships improved?
-  - text: The authors used the same training data and 640 numbers per word. Look at meaning and grammar separately [[results]].
+  - heading: The test asks the lists to finish a pattern
+  - text: The authors tested the lists with questions such as this one. Athens is to Greece as Oslo is to what? To answer, take the step that leads from the list for Athens to the list for Greece. Make the same step from Oslo and see which word is nearest. Only the exact word, Norway, counts. [[test]]
   - visual: word2vec-evidence
-  - text: Skip-gram leads on meaning and CBOW leads on grammar in this table. The paper gives another column for a separate Microsoft Research test. The ruler shows percentages, with the full width representing every question in the relevant test category [[results]].
+  - text: Skip-gram answered 55% of the meaning questions exactly and CBOW 24%. On grammar questions, such as big to biggest, CBOW scored 64% and skip-gram 59%. Simple guessing games, played on enough text, had learned relations nobody put in. [[results]] [[learned]]
 limits:
-  - heading: The answer has to match
-  - text: The test takes one word per answer and counts a synonym as a miss if it differs from the reference. Multi-word answers such as “New York” are outside the test [[test]].
-  - heading: Illustration credits
-  - text: "Jay Alammar’s [illustrated guide to word vectors](https://jalammar.github.io/illustrated-word2vec/). Its moving window shows which words provide clues and which words the model learns to predict."
-takeaway: Predicting words from nearby words gives the model practice that shapes the numbers in each word’s vector.
+  - heading: The test is strict and narrow
+  - text: Each question has one accepted answer of one word. A good synonym counts as a miss, and names of more than one word, such as “New York”, cannot be answers at all. So the scores show that the lists hold patterns. The authors believe better scores should mean more useful lists, but this test does not try them in a real task. [[test]]
+  - text: "**Illustrations.** The moving window follows Jay Alammar’s [illustrated guide to word vectors](https://jalammar.github.io/illustrated-word2vec/)."
+takeaway: Words that keep the same company get similar lists of numbers. The paper learned those lists from plain text, by hiding words and guessing them.
 more:
   - title: The maths, gently
-    hint: move an arrow from one word to another
+    hint: take the same step from another word
     body:
       - heading: What is to “small” as “biggest” is to “big”?
-      - text: Put “big” one square up and “biggest” three squares up. The gap is two squares. Start that same arrow at “small”. The invention here is the little map. The paper uses vectors learned from text [[test]].
+      - text: The test question can be drawn. Give each word two numbers, and the word becomes a point on a map. We made these points up. To get from “big” to “biggest” you take a step in one direction. Where do you land if you take the same step from “small”? [[test]]
       - visual: word2vec-arrow
-      - text: Follow rays from zero to compare directions. A word on the same ray matches perfectly in direction, even at a different distance from zero [[test]].
+      - text: The same step lands on the word you wanted. The paper does this with lists of hundreds of numbers instead of two. It never lands exactly, so it takes the word whose list points most nearly in the same direction. [[test]]
   - title: The maths, in full
-    hint: calculate the match one operation at a time
+    hint: measure how close two directions are
     advanced: true
     body:
+      - heading: How CBOW joins the neighbours
+      - text: CBOW adds the neighbours’ lists entry by entry and divides by how many there are, so their order does not matter. Skip-gram picks a different number of neighbours each time, so near words are used more often than far ones. [[bag]] [[sample]]
       - heading: Compare the direction of two lists
-      - text: First move the gap arrow from “small” to find the landing point. For cosine, start both rays at zero. Call the ray to the landing point a and the ray to the candidate b. The x entry counts squares right. The y entry counts squares up. Multiply matching entries and add the products. Divide by the product of both arrow lengths. This gives cosine similarity. For nonzero arrows, the paper’s closest cosine distance picks the highest similarity [[test]].
+      - text: First take the step from “big” to “biggest” again, starting at “small”, to find the landing point. Draw one arrow from zero to the landing point and another from zero to the word you want to test. Multiply the two numbers across, multiply the two numbers up and add. Divide by the two lengths multiplied together. This score is called **cosine similarity**, and the test keeps the word that scores highest. [[test]]
       - heading: Check the direction score
-      - text: Step through each product and length in “Move an arrow to a new word”.
-      - text: For the default landing point and “smallest”, the two matching products are 6 and 6, so their sum is 12. The length product is also 12. Dividing gives 1, a perfect match in direction [[test]].
+      - text: Take “smallest”, which sits 3 across and 3 up, exactly on the landing point. Multiplying and adding gives 18. The two lengths multiplied together also give 18. Dividing gives 1, the score for exactly the same direction. [[test]]
 check:
-  question: A CBOW example shows “dogs often bark loudly”. Hold “bark” out as the answer. What happens if the same neighbours enter the shared tray in reverse order?
-  options: [The average stays the same, The average changes, The centre word becomes the input]
+  question: Why do “cat” and “kitten” end up with similar lists of numbers?
+  options: [They appear among the same neighbours, A person marked them as related, They share some letters]
   answer: 1
   hints:
     - ""
-    - Look at what gets added in each lane before you share it out.
-    - Which model uses the centre as its input?
-  why: Each neighbour contributes the same row once. The order of adding the entries cannot change their average.
+    - The model only ever sees text. Nobody marks anything by hand.
+    - The game looks at whole words and their neighbours, never at spelling.
+  why: Words that fit the same gaps receive the same nudges, so their lists grow alike.
