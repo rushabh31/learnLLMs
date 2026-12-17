@@ -1,6 +1,6 @@
-# learnLLMs: style and brand guide
+# decodeLLMs: style and brand guide
 
-Everything that is added to learnLLMs follows this guide: lessons, optional maths, figures, and any page that carries the name. It is written for people and for Claude agents, and it should answer your question without you having to ask anyone.
+Everything that is added to decodeLLMs follows this guide: lessons, optional maths, figures, and any page that carries the name. It is written for people and for Claude agents, and it should answer your question without you having to ask anyone.
 
 Three other files go with it. This guide points to them instead of repeating them.
 
@@ -15,7 +15,7 @@ Three other files go with it. This guide points to them instead of repeating the
 
 ## Contents
 
-1. What learnLLMs is
+1. What decodeLLMs is
 2. Name and wordmark
 3. Voice
 4. The running example
@@ -34,7 +34,7 @@ Three other files go with it. This guide points to them instead of repeating the
 
 ---
 
-## 1. What learnLLMs is
+## 1. What decodeLLMs is
 
 A course of short lessons that explains large language models to people who have never studied them. It follows one sentence, "The cat sat on the \_\_\_", through a real transformer with 3,643 numbers that runs and trains in the reader's browser.
 
@@ -50,26 +50,26 @@ The feel is a quiet table in morning light: one sentence, one small machine, not
 
 ## 2. Name and wordmark
 
-| Thing    | Write it                           | Never                                            |
-| -------- | ---------------------------------- | ------------------------------------------------ |
-| The name | **learnLLMs**                      | LearnLLMs, Learn LLMs, learnLLMS, learn-llms     |
-| Tagline  | **LLMs from scratch**              | a full stop after it, title case, an exclamation |
-| In a URL | `learnllms` (package name, domain) | anywhere a person reads it as a name             |
+| Thing    | Write it                            | Never                                            |
+| -------- | ----------------------------------- | ------------------------------------------------ |
+| The name | **decodeLLMs**                      | DecodeLLMs, Decode LLMs, decodeLLMS, decode-llms |
+| Tagline  | **LLMs from scratch**               | a full stop after it, title case, an exclamation |
+| In a URL | `decodellms` (package name, domain) | anywhere a person reads it as a name             |
 
-- The name keeps its small "l" at the start of a sentence. If that looks wrong, rewrite the sentence so it does not start with the name.
-- Name and tagline together read "learnLLMs, LLMs from scratch" (as in `package.json`). The tagline is never used alone as the product's name.
+- The name keeps its small "d" at the start of a sentence. If that looks wrong, rewrite the sentence so it does not start with the name.
+- Name and tagline together read "decodeLLMs, LLMs from scratch" (as in `package.json`). The tagline is never used alone as the product's name.
 - Lessons do not mention the name. The reader is already here.
 
 **The wordmark** is text, not an image. Use the markup from `index.html` unchanged:
 
 ```html
-<a class="brand" href="%root%" aria-label="learnLLMs, start page"
-  ><span>learn<em>LLMs</em></span
+<a class="brand" href="%root%" aria-label="decodeLLMs, start page"
+  ><span>decode<em>LLMs</em></span
   ><span class="caret" aria-hidden="true"></span
 ></a>
 ```
 
-- "learn" is Newsreader, weight 600, 19px, letter-spacing −0.01em, in `--ink`.
+- "decode" is Newsreader, weight 600, 19px, letter-spacing −0.01em, in `--ink`.
 - "LLMs" is the same face in italic, weight 400, in `--ink2`.
 - The yellow block after it is the blank from the running sentence, waiting for its word: 0.95em wide, 0.62em high, radius 3px, `--mark`. It is the only decoration the mark has, and it is yellow because the blank is the thing being looked at.
 - Do not redraw the mark, recolour it, put it in capitals, add an icon, or animate the block. There is no other lockup. The tab icon is `public/favicon.svg`.

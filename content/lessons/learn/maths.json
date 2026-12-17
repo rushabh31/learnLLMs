@@ -8,37 +8,57 @@
       {
         "label": "Mat is right",
         "steps": [
-          ["Toy model gives the word that really occurs a 49.2% chance.", "49.2 out of 100", "p = 0.492", null],
           [
-            "Find the power of e that gives that fraction. The power is negative because the chance is below one.",
-            "ln(0.492) ≈ -0.7093",
-            "e^(-0.7093) ≈ 0.492",
-            null
+            "Toy model gives the word that really occurs a 49.2% chance.",
+            "49.2 out of 100",
+            "p = 0.492",
+            null,
+            {
+              "label": "Target chance",
+              "value": 49.2,
+              "unit": "percent"
+            }
           ],
           [
-            "Flip the sign to get the penalty. The larger chance earns the smaller penalty.",
-            "−(-0.7093) ≈ 0.7093 nats",
-            "L = −ln(0.492)",
-            0.709276562489829
-          ]
+            "Find the power of e that gives 0.492. It is about −0.709, negative because the chance is below one.",
+            "ln(0.492) ≈ -0.7093",
+            "e^(-0.7093) ≈ 0.492",
+            null,
+            {
+              "label": "Log chance",
+              "value": -0.709276562489829,
+              "unit": "nats"
+            }
+          ],
+          ["Flip the sign. Mat costs about 0.709 nats.", "−(-0.7093) ≈ 0.7093 nats", "L = −ln(0.492)", 0.709276562489829]
         ]
       },
       {
         "label": "Sofa is right",
         "steps": [
-          ["Toy model gives the word that really occurs a 21.3% chance.", "21.3 out of 100", "p = 0.213", null],
           [
-            "Find the power of e that gives that fraction. The power is negative because the chance is below one.",
-            "ln(0.213) ≈ -1.546",
-            "e^(-1.546) ≈ 0.213",
-            null
+            "Toy model gives the word that really occurs a 21.3% chance.",
+            "21.3 out of 100",
+            "p = 0.213",
+            null,
+            {
+              "label": "Target chance",
+              "value": 21.3,
+              "unit": "percent"
+            }
           ],
           [
-            "Flip the sign to get the penalty. The larger chance earns the smaller penalty.",
-            "−(-1.546) ≈ 1.546 nats",
-            "L = −ln(0.213)",
-            1.546463113272712
-          ]
+            "Find the power of e that gives 0.213. It is about −1.546, negative because the chance is below one.",
+            "ln(0.213) ≈ -1.546",
+            "e^(-1.546) ≈ 0.213",
+            null,
+            {
+              "label": "Log chance",
+              "value": -1.546463113272712,
+              "unit": "nats"
+            }
+          ],
+          ["Flip the sign. The rarer sofa costs about 1.546 nats.", "−(-1.546) ≈ 1.546 nats", "L = −ln(0.213)", 1.546463113272712]
         ]
       }
     ],
@@ -60,10 +80,15 @@
             1.0
           ],
           [
-            "Multiply the slope by a learning rate of 0.02.",
+            "Multiply the negative slope by 0.02. The amount to subtract is −0.0036576.",
             "0.02 × (−0.18288) = −0.0036576 weight units",
             "rate × slope = −0.0036576",
-            null
+            null,
+            {
+              "label": "Amount to subtract",
+              "value": -0.0036576,
+              "unit": "weight units"
+            }
           ],
           [
             "Subtract the signed product. The weight rises to move against the slope.",
@@ -82,7 +107,17 @@
             "w = 1, slope = 0.07668",
             1.0
           ],
-          ["Multiply the slope by a learning rate of 0.02.", "0.02 × (0.07668) = 0.0015336 weight units", "rate × slope = 0.0015336", null],
+          [
+            "Multiply the positive slope by 0.02. The amount to subtract is 0.0015336.",
+            "0.02 × (0.07668) = 0.0015336 weight units",
+            "rate × slope = 0.0015336",
+            null,
+            {
+              "label": "Amount to subtract",
+              "value": 0.0015336,
+              "unit": "weight units"
+            }
+          ],
           [
             "Subtract the signed product. The weight falls to move against the slope.",
             "1 − (0.0015336) = 0.9984664 weight units",
@@ -108,17 +143,32 @@
             "The toy model gives mat 49.2%, sofa 21.3% and all remaining answers 29.5%. Mat is right.",
             "Right-answer markers (1, 0, 0)",
             "p = (0.492, 0.213, 0.295); y = (1, 0, 0)",
-            null
+            null,
+            {
+              "label": "Mat marker",
+              "value": 1,
+              "unit": "indicator"
+            }
           ],
           [
             "The target is mat. Its negative log chance equals the log of the sum of powered scores minus its own score.",
             "Divide powered score by total, take the log, then negate",
             "−ln(exp(z_right)/Σ exp(z)) = ln(Σ exp(z)) − z_right",
-            null
+            null,
+            {
+              "label": "Target cost",
+              "value": 0.709276562489829,
+              "unit": "nats"
+            }
           ],
-          ["For mat, subtract its right-answer marker from its chance.", "0.492 − 1 = -0.508 slope units", "∂L/∂z_mat = -0.508", -0.508],
           [
-            "Do the same for sofa. The remaining slopes total 0.295. All slopes add to zero because the chances and markers each add to one.",
+            "Mat is right, so subtract one from its chance. Its slope is −0.508.",
+            "0.492 − 1 = -0.508 slope units",
+            "∂L/∂z_mat = -0.508",
+            -0.508
+          ],
+          [
+            "Sofa’s marker is zero, giving a slope of 0.213. The other slopes total 0.295, so all slopes sum to zero.",
             "0.213 − 0 = 0.213 slope units",
             "∂L/∂z_sofa = 0.213; all slopes: −0.508 + 0.213 + 0.295 = 0",
             0.213
@@ -132,17 +182,32 @@
             "The toy model gives mat 49.2%, sofa 21.3% and all remaining answers 29.5%. Sofa is right.",
             "Right-answer markers (0, 1, 0)",
             "p = (0.492, 0.213, 0.295); y = (0, 1, 0)",
-            null
+            null,
+            {
+              "label": "Mat marker",
+              "value": 0,
+              "unit": "indicator"
+            }
           ],
           [
             "The target is sofa. Its negative log chance equals the log of the sum of powered scores minus its own score.",
             "Divide powered score by total, take the log, then negate",
             "−ln(exp(z_right)/Σ exp(z)) = ln(Σ exp(z)) − z_right",
-            null
+            null,
+            {
+              "label": "Target cost",
+              "value": 1.546463113272712,
+              "unit": "nats"
+            }
           ],
-          ["For mat, subtract its right-answer marker from its chance.", "0.492 − 0 = 0.492 slope units", "∂L/∂z_mat = 0.492", 0.492],
           [
-            "Do the same for sofa. The remaining slopes total 0.295. All slopes add to zero because the chances and markers each add to one.",
+            "Mat is wrong, so subtract zero from its chance. Its slope is 0.492.",
+            "0.492 − 0 = 0.492 slope units",
+            "∂L/∂z_mat = 0.492",
+            0.492
+          ],
+          [
+            "Sofa’s marker is one, giving a slope of −0.787. The other slopes total 0.295, so all slopes sum to zero.",
             "0.213 − 1 = -0.787 slope units",
             "∂L/∂z_sofa = −0.787; all slopes: 0.492 − 0.787 + 0.295 = 0",
             -0.787
@@ -169,13 +234,13 @@
             -0.508
           ],
           [
-            "An offset moves the score one for one, so it gets the same slope.",
+            "The offset moves the score one for one, so it inherits mat’s slope of −0.508.",
             "1 × -0.508 = -0.508 slope units",
             "∂L/∂b_c = -0.508",
             -0.508
           ],
           [
-            "The first feature is 0.36. A weight change travels through that feature, so multiply by 0.36.",
+            "Multiply by the first feature of 0.36. The weight gets a negative slope of about −0.183.",
             "0.36 × -0.508 ≈ -0.1829 slope units",
             "∂L/∂U_1c = -0.18288",
             -0.18288
@@ -191,9 +256,14 @@
             "∂L/∂z_c = 0.213",
             0.213
           ],
-          ["An offset moves the score one for one, so it gets the same slope.", "1 × 0.213 = 0.213 slope units", "∂L/∂b_c = 0.213", 0.213],
           [
-            "The first feature is 0.36. A weight change travels through that feature, so multiply by 0.36.",
+            "The offset moves the score one for one, so it inherits sofa’s slope of 0.213.",
+            "1 × 0.213 = 0.213 slope units",
+            "∂L/∂b_c = 0.213",
+            0.213
+          ],
+          [
+            "Multiply by the first feature of 0.36. The weight gets a positive slope of about 0.077.",
             "0.36 × 0.213 ≈ 0.07668 slope units",
             "∂L/∂U_1c = 0.07668",
             0.07668
@@ -213,15 +283,25 @@
         "label": "Negative slope",
         "steps": [
           ["Start the toy slope memory and square memory at zero. The new slope is -2.", "Both memories start at zero", "m = v = 0", 0.0],
-          ["Keep 90% of old slope memory and add 10% of the new slope.", "0.9 × 0 + 0.1 × (-2) = -0.2 slope units", "m ← -0.2", -0.2],
           [
-            "Square the slope and add 0.1% of that to 99.9% of old square memory.",
-            "0.999 × 0 + 0.001 × 4 = 0.004 squared slope units",
-            "v ← 0.004",
-            null
+            "Keep 90% of the old zero memory and add 10% of −2. The result is −0.2.",
+            "0.9 × 0 + 0.1 × (-2) = -0.2 slope units",
+            "m ← -0.2",
+            -0.2
           ],
           [
-            "On step one divide by the weights actually used. This recovers the slope and its square.",
+            "Keep 99.9% of the old zero memory. Adding 0.1% of the squared slope of four gives 0.004.",
+            "0.999 × 0 + 0.001 × 4 = 0.004 squared slope units",
+            "v ← 0.004",
+            null,
+            {
+              "label": "Square memory",
+              "value": 0.004,
+              "unit": "squared slope units"
+            }
+          ],
+          [
+            "Divide by the shares used on the first step to recover the slope −2 and square 4.",
             "-0.2 ÷ 0.1 = -2; 0.004 ÷ 0.001 = 4",
             "M = m/(1 − 0.9¹) = -2; V = v/(1 − 0.999¹) = 4",
             -2.0
@@ -232,15 +312,20 @@
         "label": "Zero slope",
         "steps": [
           ["Start the toy slope memory and square memory at zero. The new slope is 0.", "Both memories start at zero", "m = v = 0", 0.0],
-          ["Keep 90% of old slope memory and add 10% of the new slope.", "0.9 × 0 + 0.1 × (0) = 0 slope units", "m ← 0", 0.0],
+          ["Keep 90% of the old zero memory and add 10% of zero. The result is zero.", "0.9 × 0 + 0.1 × (0) = 0 slope units", "m ← 0", 0.0],
           [
-            "Square the slope and add 0.1% of that to 99.9% of old square memory.",
+            "Keep 99.9% of the old zero memory. Adding 0.1% of the squared slope still gives zero.",
             "0.999 × 0 + 0.001 × 0 = 0 squared slope units",
             "v ← 0",
-            null
+            null,
+            {
+              "label": "Square memory",
+              "value": 0,
+              "unit": "squared slope units"
+            }
           ],
           [
-            "On step one divide by the weights actually used. This recovers the slope and its square.",
+            "Divide by the shares used on the first step to recover zero for both memories.",
             "0 ÷ 0.1 = 0; 0 ÷ 0.001 = 0",
             "M = m/(1 − 0.9¹) = 0; V = v/(1 − 0.999¹) = 0",
             0.0
@@ -270,16 +355,21 @@
             "Take the square root to get 2, then add a tiny number so the divisor is positive even when the slope is zero.",
             "√4 + 0.00000001 = 2.00000001",
             "√V + 10⁻⁸ = 2.00000001",
-            null
+            null,
+            {
+              "label": "Divisor",
+              "value": 2.00000001,
+              "unit": "slope units"
+            }
           ],
           [
-            "Multiply the signed memory by the rate, divide, then subtract that change from the old weight.",
+            "Subtracting a negative change raises the weight to about 1.02.",
             "1 − (-0.02) ≈ 1.02 weight units",
             "w ← 1 − 0.02 × (-2)/(2 + 10⁻⁸)",
             1.0199999999
           ],
           [
-            "The lesson model also multiplies by 0.998 after the step, pulling the weight slightly toward zero.",
+            "Multiply 1.02 by 0.998 to pull the weight down to about 1.018.",
             "1.02 × 0.998 ≈ 1.01796 weight units",
             "w_after_decay ≈ 1.01796",
             1.0179599999002
@@ -299,20 +389,15 @@
             "Take the square root to get 0, then add a tiny number so the divisor is positive even when the slope is zero.",
             "√0 + 0.00000001 = 0.00000001",
             "√V + 10⁻⁸ = 0.00000001",
-            null
+            null,
+            {
+              "label": "Divisor",
+              "value": 1e-8,
+              "unit": "slope units"
+            }
           ],
-          [
-            "Multiply the signed memory by the rate, divide, then subtract that change from the old weight.",
-            "1 − (0) ≈ 1 weight units",
-            "w ← 1 − 0.02 × (0)/(0 + 10⁻⁸)",
-            1.0
-          ],
-          [
-            "The lesson model also multiplies by 0.998 after the step, pulling the weight slightly toward zero.",
-            "1 × 0.998 ≈ 0.99800 weight units",
-            "w_after_decay ≈ 0.99800",
-            0.998
-          ]
+          ["Subtracting zero keeps the weight at one.", "1 − (0) ≈ 1 weight units", "w ← 1 − 0.02 × (0)/(0 + 10⁻⁸)", 1.0],
+          ["Multiply one by 0.998 to pull the weight down to 0.998.", "1 × 0.998 ≈ 0.99800 weight units", "w_after_decay ≈ 0.99800", 0.998]
         ]
       }
     ],

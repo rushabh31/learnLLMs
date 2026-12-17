@@ -2,18 +2,60 @@
   {
     "title": "Price a preference",
     "ask": "How does a larger winning margin change the cost?",
-    "key": "d is the preferred score minus the rival score. exp(d) asks how many odds units the preferred answer buys against one rival unit. The log asks which exponent turns e into p. For a chance below one the exponent is negative, so reversing its sign gives a positive cost.",
+    "key": "The scores r_w and r_l belong to the preferred answer and its rival. Their gap d sets the odds. exp raises e (about 2.718) to a power. ln works backwards to find the power that gives a share p.",
     "rule": "d = r_w − r_l; p = exp(d)/(1 + exp(d)); cost = −ln(p)",
     "unit": "nats",
     "cases": [
       {
         "label": "Gap 1",
         "steps": [
-          ["Subtract the rival score from the preferred score.", "2 − 1 = 1", "d = r_w − r_l = 2 − 1 = 1", null],
-          ["Convert the score gap to a share of the two answers.", "exp(1) ÷ (1 + exp(1)) ≈ 0.731", "p = e^1/(1 + e^1) ≈ 0.73106", null],
           [
-            "The negative log charges a cost for the preferred answer’s share.",
-            "−ln(0.731) ≈ 0.313",
+            "The preferred answer scores 2 points against 1. Subtract to get a lead of 1.",
+            "2 − 1 = 1",
+            "d = r_w − r_l = 2 − 1 = 1",
+            null,
+            {
+              "label": "Score gap",
+              "value": 1,
+              "unit": "points"
+            }
+          ],
+          [
+            "Raise e to the power 1. That gives the preferred answer about 2.718 units against one for its rival.",
+            "exp(1) ≈ 2.718",
+            "exp(d) = e^1 ≈ 2.71828",
+            null,
+            {
+              "label": "Preferred weight",
+              "value": 2.718281828459045,
+              "unit": "odds units"
+            }
+          ],
+          [
+            "Divide the preferred answer’s 2.718 units by all 3.718. Its share is about 73%.",
+            "2.718 ÷ (2.718 + 1) ≈ 0.731",
+            "p = exp(d)/(1 + exp(d)) ≈ 2.71828/3.71828 ≈ 0.73106",
+            null,
+            {
+              "label": "Preferred share",
+              "value": 0.7310585786300049,
+              "unit": "fraction of total"
+            }
+          ],
+          [
+            "Which power of e gives 0.73106? It takes a negative power, about −0.31326, to get a number below 1.",
+            "e^(−0.31326) ≈ 0.73106",
+            "ln(p) ≈ ln(0.73106) ≈ −0.31326",
+            null,
+            {
+              "label": "Log of share",
+              "value": -0.3132616875182228,
+              "unit": "nats"
+            }
+          ],
+          [
+            "Reverse the sign. The larger share brings the cost down to about 0.313.",
+            "−(−0.31326) ≈ 0.313",
             "cost = −ln(p) ≈ −ln(0.73106) ≈ 0.31326",
             0.3132616875182228
           ]
@@ -22,11 +64,53 @@
       {
         "label": "Gap 0",
         "steps": [
-          ["Subtract the rival score from the preferred score.", "1 − 1 = 0", "d = r_w − r_l = 1 − 1 = 0", null],
-          ["Convert the score gap to a share of the two answers.", "exp(0) ÷ (1 + exp(0)) ≈ 0.500", "p = e^0/(1 + e^0) ≈ 0.50000", null],
           [
-            "The negative log charges a cost for the preferred answer’s share.",
-            "−ln(0.500) ≈ 0.693",
+            "Both answers score 1 point. The scorer gives the preferred answer no lead.",
+            "1 − 1 = 0",
+            "d = r_w − r_l = 1 − 1 = 0",
+            null,
+            {
+              "label": "Score gap",
+              "value": 0,
+              "unit": "points"
+            }
+          ],
+          [
+            "Raise e to zero to get 1. The two answers now have one unit each.",
+            "exp(0) = 1",
+            "exp(d) = e^0 = 1",
+            null,
+            {
+              "label": "Preferred weight",
+              "value": 1,
+              "unit": "odds units"
+            }
+          ],
+          [
+            "One unit out of two gives the preferred answer half the chance.",
+            "1 ÷ (1 + 1) = 0.5",
+            "p = exp(d)/(1 + exp(d)) = 1/2 = 0.5",
+            null,
+            {
+              "label": "Preferred share",
+              "value": 0.5,
+              "unit": "fraction of total"
+            }
+          ],
+          [
+            "Which power of e gives 0.50000? It takes a negative power, about −0.69315, to get a number below 1.",
+            "e^(−0.69315) ≈ 0.50000",
+            "ln(p) ≈ ln(0.50000) ≈ −0.69315",
+            null,
+            {
+              "label": "Log of share",
+              "value": -0.6931471805599453,
+              "unit": "nats"
+            }
+          ],
+          [
+            "Reverse the sign. A tie costs about 0.693, more than when the preferred answer leads.",
+            "−(−0.69315) ≈ 0.693",
             "cost = −ln(p) ≈ −ln(0.50000) ≈ 0.69315",
             0.6931471805599453
           ]
@@ -37,7 +121,7 @@
   {
     "title": "Balance reward and drift",
     "ask": "Does favouring one answer pay after the drift charge?",
-    "key": "p is the writer’s chance; q is the fixed reference chance. A ratio p/q says how many times as likely the writer is to choose that answer. Logs turn ratios into additive contributions, weighted by p. β is the price of drift and γ weights log chances on the separate old-text batch.",
+    "key": "p is the writer’s chance and q the reference chance. E means average. ln finds the power of e that gives a ratio. KL averages these powers using p. Here drift costs β = 1 per nat and old text gets weight γ = 0.1.",
     "rule": "KL = Σ p ln(p/q); objective = E[r] − β KL + γ E[ln chance of old text]",
     "unit": "objective",
     "cases": [
@@ -45,20 +129,63 @@
         "label": "75% preferred",
         "steps": [
           [
-            "Average scores 2 and 0 against the writer’s chances.",
+            "Three answers in four earn 2 points on average. The rest earn zero, giving 1.5 points per answer.",
             "0.75 × 2 + 0.25 × 0 = 1.500",
             "E_p[r] = (0.75 × r₁) + (0.25 × r₂) = (0.75 × 2) + (0.25 × 0) = 1.5",
-            null
+            null,
+            {
+              "label": "Average reward",
+              "value": 1.5,
+              "unit": "points"
+            }
           ],
           [
-            "Average the log ratios against a reference that splits chances equally.",
-            "0.75 ln(0.75/0.5) + 0.25 ln(0.25/0.5) ≈ 0.131",
-            "KL(p‖q) = p₁ ln(p₁/q₁) + p₂ ln(p₂/q₂) = 0.75 ln(1.5) + 0.25 ln(0.5) ≈ 0.13081",
-            null
+            "Compare each chance with one half. The preferred answer is 1.5 times as likely and its rival half as likely.",
+            "0.75 ÷ 0.5 = 1.5, 0.25 ÷ 0.5 = 0.5",
+            "[p₁/q₁, p₂/q₂] = [0.75/0.5, 0.25/0.5] = [1.5, 0.5]",
+            null,
+            {
+              "label": "Preferred ratio",
+              "value": 1.5,
+              "unit": "times reference"
+            }
           ],
           [
-            "Pay for drift and add the weighted old-text log chance.",
-            "1.500 − 0.131 + 0.1 × ln(0.5) ≈ 1.300",
+            "The power of e that gives 1.5 is about 0.405. To get 0.5 we need a negative power, about −0.693.",
+            "e^0.405 ≈ 1.5 and e^(−0.693) ≈ 0.5",
+            "ln(p₁/q₁) ≈ 0.40547, ln(p₂/q₂) ≈ −0.69315",
+            null,
+            {
+              "label": "Preferred log ratio",
+              "value": 0.4054651081081644,
+              "unit": "nats"
+            }
+          ],
+          [
+            "The preferred answer is three times as likely as its rival. Its positive term outweighs the negative one.",
+            "0.75 × 0.40547 − 0.25 × 0.69315 ≈ 0.131",
+            "KL = 0.75 ln(1.5) + 0.25 ln(0.5) ≈ 0.13081",
+            null,
+            {
+              "label": "Average drift",
+              "value": 0.13081203594113697,
+              "unit": "nats"
+            }
+          ],
+          [
+            "Charge one point per unit of drift. The writer keeps about 1.369 of its 1.5 points.",
+            "1.5 − 0.131 ≈ 1.369",
+            "E[r] − β KL ≈ 1.5 − 1 × 0.13081 ≈ 1.36919",
+            null,
+            {
+              "label": "After drift",
+              "value": 1.3691879640588631,
+              "unit": "points"
+            }
+          ],
+          [
+            "A tenth of the log of the old text’s 50% chance costs about 0.069. That leaves 1.300, ahead even after drift.",
+            "1.369 + 0.1 × (−0.693) ≈ 1.300",
             "J = E_p[r] − β KL + γ E[ln p_old] ≈ 1.5 − 1 × 0.13081 + 0.1 × ln(0.5) ≈ 1.29987",
             1.2998732460028686
           ]
@@ -68,20 +195,63 @@
         "label": "50% preferred",
         "steps": [
           [
-            "Average scores 2 and 0 against the writer’s chances.",
+            "Half the answers earn 2 points. The rest earn zero, so the writer averages 1 point.",
             "0.5 × 2 + 0.5 × 0 = 1.000",
             "E_p[r] = (0.5 × r₁) + (0.5 × r₂) = (0.5 × 2) + (0.5 × 0) = 1",
-            null
+            null,
+            {
+              "label": "Average reward",
+              "value": 1,
+              "unit": "points"
+            }
           ],
           [
-            "Average the log ratios against a reference that splits chances equally.",
-            "0.5 ln(0.5/0.5) + 0.5 ln(0.5/0.5) ≈ 0.000",
-            "KL(p‖q) = p₁ ln(p₁/q₁) + p₂ ln(p₂/q₂) = 0.5 ln(1) + 0.5 ln(1) ≈ 0.00000",
-            null
+            "Both chances stay at one half. Each answer is exactly as likely as in the reference.",
+            "0.5 ÷ 0.5 = 1, 0.5 ÷ 0.5 = 1",
+            "[p₁/q₁, p₂/q₂] = [0.5/0.5, 0.5/0.5] = [1, 1]",
+            null,
+            {
+              "label": "Preferred ratio",
+              "value": 1,
+              "unit": "times reference"
+            }
           ],
           [
-            "Pay for drift and add the weighted old-text log chance.",
-            "1.000 − 0.000 + 0.1 × ln(0.5) ≈ 0.931",
+            "What power of e gives 1? Zero, so neither answer contributes any drift.",
+            "e⁰ = 1, so ln(1) = 0",
+            "ln(p₁/q₁) = ln(p₂/q₂) = ln(1) = 0",
+            null,
+            {
+              "label": "Preferred log ratio",
+              "value": 0,
+              "unit": "nats"
+            }
+          ],
+          [
+            "The two halves each contribute zero. Following the reference costs nothing.",
+            "0.5 × 0 + 0.5 × 0 = 0",
+            "KL = 0.5 ln(1) + 0.5 ln(1) = 0",
+            null,
+            {
+              "label": "Average drift",
+              "value": 0,
+              "unit": "nats"
+            }
+          ],
+          [
+            "The writer keeps its full point because the drift charge is zero.",
+            "1 − 0 = 1",
+            "E[r] − β KL = 1 − 1 × 0 = 1",
+            null,
+            {
+              "label": "After drift",
+              "value": 1,
+              "unit": "points"
+            }
+          ],
+          [
+            "The old text still has a 50% chance. Adding a tenth of its log takes the score from 1 to about 0.931.",
+            "1.000 + 0.1 × (−0.693) ≈ 0.931",
             "J = E_p[r] − β KL + γ E[ln p_old] ≈ 1 − 1 × 0.00000 + 0.1 × ln(0.5) ≈ 0.93069",
             0.9306852819440055
           ]

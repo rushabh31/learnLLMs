@@ -42,14 +42,30 @@
   display: flex;
   justify-content: center;
   align-items: baseline;
-  gap: 0.65em;
+  gap: 0.35em;
   color: var(--ink2);
-  font: 600 clamp(16px, 6cqi, 25px)/1.1 var(--display);
+  font: 600 clamp(15px, 5.5cqi, 24px)/1.1 var(--display);
+}
+.arch-memory {
+  padding-inline: 0.35em;
+  background: var(--lav);
+  box-shadow: 0 0 0 1px var(--deep);
+  border-radius: 1em;
+}
+.arch-repeat {
+  font-family: var(--body);
+  margin-inline-start: -0.2em;
 }
 .arch-journey [aria-current] {
   color: var(--ink);
   text-decoration: underline 3px var(--mark);
   text-underline-offset: 0.15em;
+}
+.arch-journey .arch-memory[aria-current] {
+  background: var(--mark);
+  color: var(--on-mark);
+  text-decoration: none;
+  box-shadow: 0 0 0 2px var(--deep);
 }
 .arch-divider {
   font: 400 0.72em var(--body);

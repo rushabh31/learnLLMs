@@ -13,9 +13,24 @@
             "Use a toy sentence with coordinates (4, 2) and a unit cat arrow (.6, .8).",
             "First coordinate 4, second 2",
             "x = (4, 2); u = (0.6, 0.8)",
-            null
+            null,
+            {
+              "label": "First coordinate",
+              "value": 4,
+              "unit": "units"
+            }
           ],
-          ["Multiply each coordinate by the matching arrow entry.", "4 × 0.6 = 2.4; 2 × 0.8 = 1.6", "x₁u₁ = 2.4; x₂u₂ = 1.6", null],
+          [
+            "Multiply each coordinate by the matching arrow entry. The first contributes 2.4 and the second 1.6.",
+            "4 × 0.6 = 2.4; 2 × 0.8 = 1.6",
+            "x₁u₁ = 2.4; x₂u₂ = 1.6",
+            null,
+            {
+              "label": "First contribution",
+              "value": 2.4,
+              "unit": "reach units"
+            }
+          ],
           ["Add the products. The sentence reaches 4 units along the cat arrow.", "2.4 + 1.6 ≈ 4 reach units", "reach = x · u = 4", 4.0]
         ]
       },
@@ -26,9 +41,24 @@
             "Use a toy sentence with coordinates (3.1, 0.8) and a unit cat arrow (.6, .8).",
             "First coordinate 3.1, second 0.8",
             "x = (3.1, 0.8); u = (0.6, 0.8)",
-            null
+            null,
+            {
+              "label": "First coordinate",
+              "value": 3.1,
+              "unit": "units"
+            }
           ],
-          ["Multiply each coordinate by the matching arrow entry.", "3.1 × 0.6 = 1.86; 0.8 × 0.8 = 0.64", "x₁u₁ = 1.86; x₂u₂ = 0.64", null],
+          [
+            "Multiply each coordinate by the matching arrow entry. The first contributes 1.86 and the second 0.64.",
+            "3.1 × 0.6 = 1.86; 0.8 × 0.8 = 0.64",
+            "x₁u₁ = 1.86; x₂u₂ = 0.64",
+            null,
+            {
+              "label": "First contribution",
+              "value": 1.86,
+              "unit": "reach units"
+            }
+          ],
           [
             "Add the products. The sentence reaches 2.5 units along the cat arrow.",
             "1.86 + 0.64 ≈ 2.5 reach units",
@@ -51,13 +81,13 @@
         "label": "One arrow toward cats",
         "steps": [
           [
-            "Start at toy coordinates four and two. Their reach is four; halfway between dog reach zero and cat reach five is 2.5.",
+            "Before steering toward cats, start at (4, 2). Its reach is four. Halfway from zero to five is 2.5.",
             "4 × 0.6 + 2 × 0.8 = 4 reach units; middle = 2.5",
             "x = (4, 2); u = (0.6, 0.8); arrow = (3, 4)",
             4.0
           ],
           [
-            "Erase by moving back 1.5 units along the unit arrow. The perpendicular coordinate stays fixed.",
+            "Move back 1.5 along the arrow to reach the same midpoint before steering toward cats. The perpendicular coordinate stays fixed.",
             "(4, 2) − (0.9, 1.2) = (3.1, 0.8)",
             "x − (4 − 2.5)u = (3.1, 0.8); 3.1 × 0.6 + 0.8 × 0.8 = 2.5",
             2.5
@@ -74,13 +104,13 @@
         "label": "One arrow toward dogs",
         "steps": [
           [
-            "Start at toy coordinates four and two. Their reach is four; halfway between dog reach zero and cat reach five is 2.5.",
+            "Before steering toward dogs, start at (4, 2). Its reach is four. Halfway from zero to five is 2.5.",
             "4 × 0.6 + 2 × 0.8 = 4 reach units; middle = 2.5",
             "x = (4, 2); u = (0.6, 0.8); arrow = (3, 4)",
             4.0
           ],
           [
-            "Erase by moving back 1.5 units along the unit arrow. The perpendicular coordinate stays fixed.",
+            "Move back 1.5 along the arrow to reach the same midpoint before steering toward dogs. The perpendicular coordinate stays fixed.",
             "(4, 2) − (0.9, 1.2) = (3.1, 0.8)",
             "x − (4 − 2.5)u = (3.1, 0.8); 3.1 × 0.6 + 0.8 × 0.8 = 2.5",
             2.5
@@ -110,16 +140,21 @@
             "Toy cat points (2, 3) and (4, 5) average to (3, 4).",
             "Add each coordinate pair then divide by two",
             "cat mean = ((2+4)/2, (3+5)/2)",
-            null
+            null,
+            {
+              "label": "Cat center, first coordinate",
+              "value": 3,
+              "unit": "units"
+            }
           ],
           [
-            "Toy dogs at (−1, 0) and (1, 0) average to (0, 0). Subtract that mean and find the arrow length.",
+            "The dogs at (−1, 0) and (1, 0) average to zero. The arrow to (3, 4) has length five.",
             "√(9 + 16) = 5 coordinate units",
             "arrow = (3, 4); length = √(3² + 4²)",
             5.0
           ],
           [
-            "Divide both coordinates by the length. Both examples produce the same direction.",
+            "Divide both coordinates by five. The unit arrow is (0.6, 0.8) because scaling both coordinates leaves the direction unchanged.",
             "3 ÷ 5 = 0.6, 4 ÷ 5 = 0.8",
             "u = (0.6, 0.8); √(0.6² + 0.8²) = 1",
             1.0
@@ -133,16 +168,21 @@
             "Toy cat points (4, 6) and (8, 10) average to (6, 8).",
             "Add each coordinate pair then divide by two",
             "cat mean = ((4+8)/2, (6+10)/2)",
-            null
+            null,
+            {
+              "label": "Cat center, first coordinate",
+              "value": 6,
+              "unit": "units"
+            }
           ],
           [
-            "Toy dogs at (−1, 0) and (1, 0) average to (0, 0). Subtract that mean and find the arrow length.",
+            "The dogs at (−1, 0) and (1, 0) average to zero. The arrow to (6, 8) has length ten.",
             "√(36 + 64) = 10 coordinate units",
             "arrow = (6, 8); length = √(6² + 8²)",
             10.0
           ],
           [
-            "Divide both coordinates by the length. Both examples produce the same direction.",
+            "Divide both coordinates by ten. The unit arrow is (0.6, 0.8) because scaling both coordinates leaves the direction unchanged.",
             "6 ÷ 10 = 0.6, 8 ÷ 10 = 0.8",
             "u = (0.6, 0.8); √(0.6² + 0.8²) = 1",
             1.0
@@ -162,10 +202,15 @@
         "label": "Cheap extra switch",
         "steps": [
           [
-            "Invent a two-switch model of a sentence at (4, 2). With first switch at two, it rebuilds (4, 1) before the second switch adds its value to the last coordinate.",
+            "The first switch at two rebuilds (4, 1) of the target (4, 2). The missing unit is the same even when the second switch is cheap.",
             "First contributes (4, 1); second contributes (0, f₂)",
             "rebuilt(f) = (2f₁, 0.5f₁ + f₂)",
-            null
+            null,
+            {
+              "label": "Missing height",
+              "value": 1,
+              "unit": "units"
+            }
           ],
           [
             "Leave the second switch off. The squared miss is one, and the switch sum is two, charged at 0.5 each.",
@@ -185,10 +230,15 @@
         "label": "Pricey extra switch",
         "steps": [
           [
-            "Invent a two-switch model of a sentence at (4, 2). With first switch at two, it rebuilds (4, 1) before the second switch adds its value to the last coordinate.",
+            "The first switch at two rebuilds (4, 1) of the target (4, 2). The missing unit is the same even when the second switch is expensive.",
             "First contributes (4, 1); second contributes (0, f₂)",
             "rebuilt(f) = (2f₁, 0.5f₁ + f₂)",
-            null
+            null,
+            {
+              "label": "Missing height",
+              "value": 1,
+              "unit": "units"
+            }
           ],
           [
             "Leave the second switch off. The squared miss is one, and the switch sum is two, charged at 2 each.",

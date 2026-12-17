@@ -9,14 +9,24 @@
       {
         "label": "8 tokens",
         "steps": [
-          ["The first token sees itself, and the last sees all 8 tokens.", "Count the visible pairs in each row. ", "1 + 2 + … + 8", null],
           [
-            "Add a reversed copy of the rows. Each pair of rows now has the same length.",
+            "The first token sees itself, and the last sees all 8 tokens.",
+            "Count the visible pairs in each row. ",
+            "1 + 2 + … + 8",
+            null,
+            {
+              "label": "Last row",
+              "value": 8,
+              "unit": "pairs"
+            }
+          ],
+          [
+            "Add a reversed copy. Each of the eight row pairs now contains nine cells.",
             "8 × 9 = 72 pairs with both copies",
             "n(n + 1) = 72",
             72
           ],
-          ["Take away the extra copy by dividing by two.", "72 ÷ 2 = 36 pairs", "n(n + 1)/2 = 36", 36]
+          ["Divide 72 by two to remove the extra copy. That leaves 36 visible pairs.", "72 ÷ 2 = 36 pairs", "n(n + 1)/2 = 36", 36]
         ]
       },
       {
@@ -26,15 +36,20 @@
             "The first token sees itself, and the last sees all 16 tokens.",
             "Count the visible pairs in each row. ",
             "1 + 2 + … + 16",
-            null
+            null,
+            {
+              "label": "Last row",
+              "value": 16,
+              "unit": "pairs"
+            }
           ],
           [
-            "Add a reversed copy of the rows. Each pair of rows now has the same length.",
+            "Add a reversed copy. Each of the sixteen row pairs now contains seventeen cells.",
             "16 × 17 = 272 pairs with both copies",
             "n(n + 1) = 272",
             272
           ],
-          ["Take away the extra copy by dividing by two.", "272 ÷ 2 = 136 pairs", "n(n + 1)/2 = 136", 136]
+          ["Divide 272 by two to remove the extra copy. That leaves 136 visible pairs.", "272 ÷ 2 = 136 pairs", "n(n + 1)/2 = 136", 136]
         ]
       }
     ]

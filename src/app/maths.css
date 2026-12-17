@@ -148,6 +148,14 @@
 .maths-row {
   margin-block-start: 10px;
 }
+.maths-row[aria-current='true'] .maths-caption > :first-child {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.maths-row strong {
+  font-variant-numeric: tabular-nums;
+}
 .maths-track {
   position: relative;
   height: 10px;
@@ -163,9 +171,8 @@
   background: var(--deep);
   transform-origin: left;
   transform: scaleX(var(--value));
-  transition: transform 340ms var(--ease);
 }
-.maths-row + .maths-row i {
+.maths-row + .maths-row .maths-track i {
   background: var(--good);
 }
 .maths-compare.signed i {
@@ -195,6 +202,30 @@
   left: 50%;
   translate: -50%;
 }
+@media (max-height: 610px) {
+  .maths header {
+    padding-block: 7px;
+    align-items: center;
+  }
+  .maths-kicker {
+    display: none;
+  }
+  .maths h2 {
+    margin: 0;
+    font-size: 22px;
+  }
+  .maths-content {
+    gap: 5px;
+    padding-block: 7px;
+  }
+  .maths-explain,
+  .maths-compare {
+    padding: 7px;
+  }
+  .maths-actions button {
+    padding-inline: 4px;
+  }
+}
 @media (max-width: 550px) {
   .maths-canvas {
     grid-template-columns: 1fr;
@@ -205,18 +236,6 @@
   .maths-row {
     margin-block-start: 5px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .maths-track i {
-    transition: none;
-  }
-}
-
-.maths-comparison-detail {
-  margin-block-start: 3px;
-  color: var(--ink2);
-  font-size: 13px;
-  line-height: 1.3;
 }
 .maths-counters:not([hidden]) {
   display: flex;

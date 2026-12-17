@@ -2,7 +2,7 @@
   {
     "title": "Compare directions",
     "ask": "Which candidate points closest to the landing point?",
-    "key": "a is the landing point ray. b is the candidate ray. The lengths are measured from zero.",
+    "key": "Move “small” up two squares to [3, 3]. Ray a runs from zero to that point and b runs from zero to the candidate. Double bars mean length. A direction match scores 1.",
     "rule": "cosine = (a · b) / (‖a‖ × ‖b‖)",
     "unit": "cosine similarity",
     "cases": [
@@ -10,14 +10,40 @@
         "label": "smallest",
         "steps": [
           [
-            "Land at [3, 3] by moving “small” two squares up. Multiply matching coordinates and add.",
+            "For “smallest” at [2, 2], each coordinate gives 3 times 2. Two sixes make 12.",
             "3 × 2 + 3 × 2 = 12",
             "a · b = aₓbₓ + aᵧbᵧ = 3 × 2 + 3 × 2 = 12",
-            null
+            null,
+            {
+              "label": "Sum of products",
+              "value": 12,
+              "unit": "square units"
+            }
           ],
-          ["Multiply the two ray lengths.", "√18 × √8 ≈ 12.000", "‖a‖ ‖b‖ = √(3² + 3²) × √(2² + 2²) ≈ 12.00000", null],
           [
-            "Divide by the length product so distance alone does not affect the match.",
+            "“Smallest” lies 2 squares right and 2 up. Square each distance, add and take the square root.",
+            "√(4 + 4) ≈ 2.828",
+            "‖b‖ = √(2² + 2²) = √8 ≈ 2.82843",
+            null,
+            {
+              "label": "Candidate length",
+              "value": 2.8284271247461903,
+              "unit": "squares"
+            }
+          ],
+          [
+            "The landing ray goes 3 right and 3 up. Multiply its length, √18, by the length of “smallest”.",
+            "√18 × √8 = √144 = 12",
+            "‖a‖ ‖b‖ = √(3² + 3²) × √(2² + 2²) = 12",
+            null,
+            {
+              "label": "Length product",
+              "value": 12,
+              "unit": "square units"
+            }
+          ],
+          [
+            "Divide out the lengths. “Smallest” scores 1 because it points exactly along the landing ray.",
             "12 ÷ 12.000 ≈ 1.000",
             "cos(a, b) = (a · b)/(‖a‖ ‖b‖) ≈ 12/12.00000 ≈ 1.00000",
             1
@@ -28,14 +54,40 @@
         "label": "smaller",
         "steps": [
           [
-            "Land at [3, 3] by moving “small” two squares up. Multiply matching coordinates and add.",
+            "For “smaller” at [3, 1.5], matching coordinates give 9 and 4.5. Add them to get 13.5.",
             "3 × 3 + 3 × 1.5 = 13.5",
             "a · b = aₓbₓ + aᵧbᵧ = 3 × 3 + 3 × 1.5 = 13.5",
-            null
+            null,
+            {
+              "label": "Sum of products",
+              "value": 13.5,
+              "unit": "square units"
+            }
           ],
-          ["Multiply the two ray lengths.", "√18 × √11.25 ≈ 14.230", "‖a‖ ‖b‖ = √(3² + 3²) × √(3² + 1.5²) ≈ 14.23025", null],
           [
-            "Divide by the length product so distance alone does not affect the match.",
+            "“Smaller” lies 3 squares right and 1.5 up. Square those distances, add and take the square root.",
+            "√(9 + 2.25) ≈ 3.354",
+            "‖b‖ = √(3² + 1.5²) = √11.25 ≈ 3.35410",
+            null,
+            {
+              "label": "Candidate length",
+              "value": 3.3541019662496847,
+              "unit": "squares"
+            }
+          ],
+          [
+            "The landing ray goes 3 right and 3 up. Multiply its length, √18, by the length of “smaller”.",
+            "√18 × √11.25 ≈ 14.230",
+            "‖a‖ ‖b‖ = √(3² + 3²) × √(3² + 1.5²) ≈ 14.23025",
+            null,
+            {
+              "label": "Length product",
+              "value": 14.230249470757707,
+              "unit": "square units"
+            }
+          ],
+          [
+            "Divide out the lengths. “Smaller” scores about 0.949. Its larger starting sum hides a weaker direction match.",
             "13.5 ÷ 14.230 ≈ 0.949",
             "cos(a, b) = (a · b)/(‖a‖ ‖b‖) ≈ 13.5/14.23025 ≈ 0.94868",
             0.9486832980505138

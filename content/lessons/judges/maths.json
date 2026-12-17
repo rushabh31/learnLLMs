@@ -12,9 +12,24 @@
             "Toy A has 1200 rating points and B has 1200. Subtract A from B and divide by 400.",
             "(1200 − 1200) ÷ 400 = 0.0",
             "gap = 0.0",
-            null
+            null,
+            {
+              "label": "B minus A",
+              "value": 0,
+              "unit": "400-point steps"
+            }
           ],
-          ["Raise ten to 0.0 and add one.", "1 + 1 ≈ 2", "1 + 10^(0.0) ≈ 2", null],
+          [
+            "Raise ten to 0.0 and add one.",
+            "1 + 1 ≈ 2",
+            "1 + 10^(0.0) ≈ 2",
+            null,
+            {
+              "label": "Total weight",
+              "value": 2,
+              "unit": "parts"
+            }
+          ],
           ["Divide one by that total. A is expected to win about 50 percent of votes.", "1 ÷ 2 ≈ 50%", "expected = 0.5", 50.0]
         ]
       },
@@ -25,9 +40,24 @@
             "Toy A has 1200 rating points and B has 1000. Subtract A from B and divide by 400.",
             "(1000 − 1200) ÷ 400 = -0.5",
             "gap = -0.5",
-            null
+            null,
+            {
+              "label": "B minus A",
+              "value": -0.5,
+              "unit": "400-point steps"
+            }
           ],
-          ["Raise ten to -0.5 and add one.", "0.3162 + 1 ≈ 1.316", "1 + 10^(-0.5) ≈ 1.316", null],
+          [
+            "Raise ten to -0.5 and add one.",
+            "0.3162 + 1 ≈ 1.316",
+            "1 + 10^(-0.5) ≈ 1.316",
+            null,
+            {
+              "label": "Total weight",
+              "value": 1.316227766016838,
+              "unit": "parts"
+            }
+          ],
           [
             "Divide one by that total. A is expected to win about 75.97 percent of votes.",
             "1 ÷ 1.316 ≈ 75.97%",
@@ -49,10 +79,15 @@
         "label": "Favorite wins",
         "steps": [
           [
-            "In a toy matchup, A has 1,200 rating points and B has 1,000. The rating formula gives A a 76% chance.",
+            "A leads 1,200 to 1,000. The forecast gives A about 76% before the win, since only the starting ratings enter it.",
             "1 ÷ (1 + 0.3162) ≈ 76.0%",
             "expected = 1/(1 + 10^(−0.5))",
-            null
+            null,
+            {
+              "label": "Expected A wins",
+              "value": 75.97469266479578,
+              "unit": "percent"
+            }
           ],
           [
             "Code A’s win as 1, subtract the expected chance and multiply by 32.",
@@ -72,10 +107,15 @@
         "label": "Favorite loses",
         "steps": [
           [
-            "In a toy matchup, A has 1,200 rating points and B has 1,000. The rating formula gives A a 76% chance.",
+            "A leads 1,200 to 1,000. The forecast gives A about 76% before the upset, since only the starting ratings enter it.",
             "1 ÷ (1 + 0.3162) ≈ 76.0%",
             "expected = 1/(1 + 10^(−0.5))",
-            null
+            null,
+            {
+              "label": "Expected A wins",
+              "value": 75.97469266479578,
+              "unit": "percent"
+            }
           ],
           [
             "Code A’s loss as 0, subtract the expected chance and multiply by 32.",
@@ -107,13 +147,23 @@
             "Imagine 200 independent toy votes with an A win chance of roughly 76%.",
             "100% − 76.0% ≈ 24.0% chance A loses",
             "p ≈ 0.7597; 1 − p ≈ 0.2403",
-            null
+            null,
+            {
+              "label": "A loss chance",
+              "value": 24.025307335204218,
+              "unit": "percent"
+            }
           ],
           [
             "Multiply the win and loss chances and divide by 200.",
             "0.1825 ÷ 200 ≈ 0.0009127 squared share units",
             "p × (1 − p)/n ≈ 0.0009127",
-            null
+            null,
+            {
+              "label": "Vote variance",
+              "value": 0.000912657670484702,
+              "unit": "squared share"
+            }
           ],
           [
             "Take the root and convert to percentage points. Twice that, 6.042 points, is a rough planning margin.",
@@ -130,13 +180,23 @@
             "Imagine 800 independent toy votes with an A win chance of roughly 76%.",
             "100% − 76.0% ≈ 24.0% chance A loses",
             "p ≈ 0.7597; 1 − p ≈ 0.2403",
-            null
+            null,
+            {
+              "label": "A loss chance",
+              "value": 24.025307335204218,
+              "unit": "percent"
+            }
           ],
           [
             "Multiply the win and loss chances and divide by 800.",
             "0.1825 ÷ 800 ≈ 0.0002282 squared share units",
             "p × (1 − p)/n ≈ 0.0002282",
-            null
+            null,
+            {
+              "label": "Vote variance",
+              "value": 0.0002281644176211755,
+              "unit": "squared share"
+            }
           ],
           [
             "Take the root and convert to percentage points. Twice that, 3.021 points, is a rough planning margin.",
@@ -162,16 +222,21 @@
             "In two toy votes, A wins one and B wins one. Keep A’s predicted share fixed at 50%.",
             "A 50%, B 50%",
             "P(win₁) = 0.5; P(win₂) = 0.5",
-            null
+            null,
+            {
+              "label": "A win chance",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
-            "Take the negative natural log of each observed winner’s chance.",
+            "Take the negative log of each winner’s chance. Both cost about 0.693 nats.",
             "A win costs 0.6931, B win costs 0.6931 nats",
             "−ln(0.5) ≈ 0.6931; −ln(0.5) ≈ 0.6931",
             0.6931471805599453
           ],
           [
-            "Add the penalties. An unexpected winner can make the total larger.",
+            "Add the two penalties. Equal guesses cost about 1.386 nats.",
             "0.6931 + 0.6931 ≈ 1.386 nats",
             "loss = −ln(0.5) − ln(0.5) ≈ 1.386",
             1.3862943611198906
@@ -185,16 +250,21 @@
             "In two toy votes, A wins one and B wins one. Keep A’s predicted share fixed at 75.97%.",
             "A 75.97%, B 24.03%",
             "P(win₁) = 0.7597; P(win₂) = 0.2403",
-            null
+            null,
+            {
+              "label": "A win chance",
+              "value": 75.97469266479578,
+              "unit": "percent"
+            }
           ],
           [
-            "Take the negative natural log of each observed winner’s chance.",
+            "Take the negative log of each winner’s chance. A costs about 0.275 nats and B costs about 1.426.",
             "A win costs 0.2748, B win costs 1.426 nats",
             "−ln(0.7597) ≈ 0.2748; −ln(0.2403) ≈ 1.426",
             0.2747698924083453
           ],
           [
-            "Add the penalties. An unexpected winner can make the total larger.",
+            "Add the two penalties. The surprise of B winning brings the total to about 1.701 nats.",
             "0.2748 + 1.426 ≈ 1.701 nats",
             "loss = −ln(0.7597) − ln(0.2403) ≈ 1.701",
             1.7008323313137133

@@ -9,16 +9,26 @@
       {
         "label": "1 try",
         "steps": [
-          ["The writer has a 71% chance to pass on each independent try.", "100 − 71 = 29 percent miss", "p = 0.71; 1 − p = 0.29", 29],
+          ["One try has a 71% chance to pass, leaving 29% to miss.", "100 − 71 = 29 percent miss", "p = 0.71; 1 − p = 0.29", 29],
           ["Before the first try, nothing has passed yet.", "1 × 100 = 100 percent still waiting", "(1 − p)^(n − 1) = 0.29^0 = 1", 100.0],
           ["After one try, 29% are still waiting for a pass.", "1 × 0.29 = 0.29 miss share", "(1 − p)^n = 0.29^1 = 0.29", 29.0],
-          ["Everyone outside that waiting group has at least one pass.", "100 − 29 = 71 percent", "1 − (1 − p)^n = 1 − 0.29 = 0.71", 71.0]
+          [
+            "Subtract the chance of one miss from 100%. About 71% of runs pass.",
+            "100 − 29 = 71 percent",
+            "1 − (1 − p)^n = 1 − 0.29 = 0.71",
+            71.0
+          ]
         ]
       },
       {
         "label": "2 tries",
         "steps": [
-          ["The writer has a 71% chance to pass on each independent try.", "100 − 71 = 29 percent miss", "p = 0.71; 1 − p = 0.29", 29],
+          [
+            "Each of two independent tries has a 71% chance to pass, leaving 29% to miss.",
+            "100 − 71 = 29 percent miss",
+            "p = 0.71; 1 − p = 0.29",
+            29
+          ],
           [
             "The first try must miss before the latest try can add a new success.",
             "0.29 × 100 = 29 percent still waiting",
@@ -32,7 +42,7 @@
             8.41
           ],
           [
-            "Everyone outside that waiting group has at least one pass.",
+            "Subtract the chance of two misses from 100%. About 91.59% of runs pass.",
             "100 − 8.41 = 91.59 percent",
             "1 − (1 − p)^n = 1 − 0.0841 = 0.9159",
             91.59
@@ -52,13 +62,13 @@
       {
         "label": "Try 1",
         "steps": [
-          ["Each new answer has a 71% chance to pass.", "100 − 71 = 29 runs per 100 miss", "p = 0.71; 1 − p = 0.29", 29],
           [
-            "Only runs with no pass yet can benefit from this answer.",
-            "100 runs per 100 before any attempts",
-            "(1 − p)^(n − 1) = 0.29^0 = 1",
-            100.0
+            "The first answer alone has a 71% chance to pass, so 29 out of 100 would miss.",
+            "100 − 71 = 29 runs per 100 miss",
+            "p = 0.71; 1 − p = 0.29",
+            29
           ],
+          ["Before the first try all 100 runs can benefit.", "100 runs per 100 before any attempts", "(1 − p)^(n − 1) = 0.29^0 = 1", 100.0],
           [
             "This answer gives 71 more successful runs per 100. Each try costs one more answer.",
             "100 × 0.71 = 71 runs per 100",
@@ -70,9 +80,14 @@
       {
         "label": "Try 2",
         "steps": [
-          ["Each new answer has a 71% chance to pass.", "100 − 71 = 29 runs per 100 miss", "p = 0.71; 1 − p = 0.29", 29],
           [
-            "Only runs with no pass yet can benefit from this answer.",
+            "The second answer alone has a 71% chance to pass, so 29 out of 100 would miss.",
+            "100 − 71 = 29 runs per 100 miss",
+            "p = 0.71; 1 − p = 0.29",
+            29
+          ],
+          [
+            "Only the 29 runs still waiting after one try can benefit.",
             "29 runs per 100 still waiting after one try",
             "(1 − p)^(n − 1) = 0.29^1 = 0.29",
             29.0
@@ -98,7 +113,7 @@
         "label": "10% false passes",
         "steps": [
           [
-            "Picture a thousand answers. Seven hundred and ten are right, and the checker keeps them all.",
+            "Out of a thousand answers, the checker keeps all 710 correct ones. The 10% false pass rate applies only to wrong answers.",
             "710 × 1 = 710 right answers kept",
             "p × t = 0.71 × 1 = 0.710",
             71
@@ -117,7 +132,7 @@
             96.0758
           ],
           [
-            "With two independent tries, both can be rejected. Multiply the chance of keeping at least one by the right share to get the chance of returning a right answer.",
+            "Multiply the chance of keeping at least one in two tries by the correct share among kept answers. About 89.5% return a correct answer.",
             "(1 − (1 − 0.739)²) × 0.9608 ≈ 89.5 percent",
             "P(right returned) = [1 − (1 − kept)^2] × (p × t/kept)",
             89.531
@@ -128,7 +143,7 @@
         "label": "20% false passes",
         "steps": [
           [
-            "Picture a thousand answers. Seven hundred and ten are right, and the checker keeps them all.",
+            "Out of a thousand answers, the checker keeps all 710 correct ones. The 20% false pass rate applies only to wrong answers.",
             "710 × 1 = 710 right answers kept",
             "p × t = 0.71 × 1 = 0.710",
             71
@@ -147,7 +162,7 @@
             92.4479
           ],
           [
-            "With two independent tries, both can be rejected. Multiply the chance of keeping at least one by the right share to get the chance of returning a right answer.",
+            "Multiply the chance of keeping at least one in two tries by the correct share among kept answers. About 87.5% return a correct answer.",
             "(1 − (1 − 0.768)²) × 0.9245 ≈ 87.5 percent",
             "P(right returned) = [1 − (1 − kept)^2] × (p × t/kept)",
             87.472

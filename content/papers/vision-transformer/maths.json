@@ -2,7 +2,7 @@
   {
     "title": "Read a patch in two directions",
     "ask": "How does one pixel change both contrasts?",
-    "key": "Read the patch across, then down. These two outputs subtract the opposite row or column sum.",
+    "key": "Read the top row first, then the bottom. Only the top-right pixel changes. A weight of 1 adds a pixel and −1 subtracts it.",
     "rule": "Contrast = sum on one side − sum on the other",
     "unit": "left − right",
     "cases": [
@@ -10,13 +10,18 @@
         "label": "Pixel 0",
         "steps": [
           [
-            "The top row has one plus the pixel. The bottom row has one.",
+            "Keep the top-right pixel dark. Both rows add to 1, so the difference is zero.",
             "(1 + 0) − (1 + 0) = 0",
             "z_top = [1, 1, −1, −1] · [1, 0, 1, 0] = 0",
-            null
+            null,
+            {
+              "label": "Top − bottom",
+              "value": 0,
+              "unit": "brightness units"
+            }
           ],
           [
-            "The left column adds to two. The right column equals the chosen pixel.",
+            "Both right pixels are dark. Subtract zero from the left column’s 2 and the contrast stays at 2.",
             "(1 + 1) − (0 + 0) = 2",
             "z_left = [1, −1, 1, −1] · [1, 0, 1, 0] = 2",
             2
@@ -27,13 +32,18 @@
         "label": "Pixel 1",
         "steps": [
           [
-            "The top row has one plus the pixel. The bottom row has one.",
+            "Brighten the top-right pixel to 1. The top row now totals 2 and beats the bottom by 1.",
             "(1 + 1) − (1 + 0) = 1",
             "z_top = [1, 1, −1, −1] · [1, 1, 1, 0] = 1",
-            null
+            null,
+            {
+              "label": "Top − bottom",
+              "value": 1,
+              "unit": "brightness units"
+            }
           ],
           [
-            "The left column adds to two. The right column equals the chosen pixel.",
+            "That bright pixel also counts on the right. Subtract 1 from the left column’s 2. Both contrasts now equal 1.",
             "(1 + 1) − (1 + 0) = 1",
             "z_left = [1, −1, 1, −1] · [1, 1, 1, 0] = 1",
             1
@@ -46,7 +56,7 @@
   {
     "title": "Count attention scores",
     "ask": "How many pairs does one head compare?",
-    "key": "The class row sits alongside every patch before matching queries to keys.",
+    "key": "The image is 224 pixels across and down. P is the patch width. Each of the N patches gets a row. One extra row collects information for the whole image.",
     "rule": "Scores per head = (number of patches + 1)²",
     "unit": "scores per head",
     "cases": [
@@ -54,15 +64,31 @@
         "label": "Patch width 16",
         "steps": [
           [
-            "Count patches across and down then add one class row.",
-            "(224 ÷ 16)² + 1 = 197",
-            "N = (224/P)² = (224/16)² = 196; rows = N + 1 = 197",
-            null
+            "Fit 14 patches of width 16 along each edge. Count 14 rows of 14 to get 196 patches.",
+            "224 ÷ 16 = 14, then 14 × 14 = 196",
+            "N = (224/P)² = (224/16)² = 196",
+            null,
+            {
+              "label": "Grid size",
+              "value": 196,
+              "unit": "patches"
+            }
           ],
           [
-            "A head compares each query row to each key row.",
+            "Give each of the 196 patches one row. The extra class row brings the total to 197.",
+            "196 + 1 = 197",
+            "N + 1 = 196 + 1 = 197",
+            null,
+            {
+              "label": "With class row",
+              "value": 197,
+              "unit": "rows"
+            }
+          ],
+          [
+            "Each of the 197 rows checks all 197 rows, including itself. That makes 38,809 scores per head.",
             "197 × 197 = 38,809",
-            "S ∈ ℝ^((196+1)×(196+1)); entries = (N+1)² = 197² = 38,809",
+            "S ∈ ℝ^((196+1)×(196+1)), entries = (N+1)² = 197² = 38,809",
             38809
           ]
         ]
@@ -71,15 +97,31 @@
         "label": "Patch width 32",
         "steps": [
           [
-            "Count patches across and down then add one class row.",
-            "(224 ÷ 32)² + 1 = 50",
-            "N = (224/P)² = (224/32)² = 49; rows = N + 1 = 50",
-            null
+            "Fit 7 patches of width 32 along each edge. Count 7 rows of 7 to get 49 patches.",
+            "224 ÷ 32 = 7, then 7 × 7 = 49",
+            "N = (224/P)² = (224/32)² = 49",
+            null,
+            {
+              "label": "Grid size",
+              "value": 49,
+              "unit": "patches"
+            }
           ],
           [
-            "A head compares each query row to each key row.",
+            "Give each of the 49 patches one row. The extra class row brings the total to 50.",
+            "49 + 1 = 50",
+            "N + 1 = 49 + 1 = 50",
+            null,
+            {
+              "label": "With class row",
+              "value": 50,
+              "unit": "rows"
+            }
+          ],
+          [
+            "Each of the 50 rows checks all 50 rows, including itself. That makes 2,500 scores per head.",
             "50 × 50 = 2,500",
-            "S ∈ ℝ^((49+1)×(49+1)); entries = (N+1)² = 50² = 2,500",
+            "S ∈ ℝ^((49+1)×(49+1)), entries = (N+1)² = 50² = 2,500",
             2500
           ]
         ]

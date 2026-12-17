@@ -9,8 +9,28 @@
       {
         "label": "7 mat tickets",
         "steps": [
-          ["Put seven mat tickets and three chair tickets in the bag.", "7 + 3 = 10 tickets", "Total = 7 + 3 = 10", null],
-          ["Seven tickets out of ten say mat.", "7 ÷ 10 = 0.7 of the bag", "P(mat) = 7/(7 + 3) = 0.7", null],
+          [
+            "Put seven mat tickets and three chair tickets in the bag.",
+            "7 + 3 = 10 tickets",
+            "Total = 7 + 3 = 10",
+            null,
+            {
+              "label": "Mat tickets",
+              "value": 7,
+              "unit": "tickets"
+            }
+          ],
+          [
+            "Seven tickets out of ten say mat.",
+            "7 ÷ 10 = 0.7 of the bag",
+            "P(mat) = 7/(7 + 3) = 0.7",
+            null,
+            {
+              "label": "Mat chance",
+              "value": 70,
+              "unit": "percent"
+            }
+          ],
           ["Mat gets 70 out of every 100 shares of chance.", "0.7 × 100 = 70 percent", "P(mat) = 70%; P(chair) = 30%", 70]
         ]
       },
@@ -21,9 +41,24 @@
             "Change one chair ticket to mat. Now there are eight mat and two chair tickets.",
             "8 + 2 = 10 tickets",
             "Total = 8 + 2 = 10",
-            null
+            null,
+            {
+              "label": "Mat tickets",
+              "value": 8,
+              "unit": "tickets"
+            }
           ],
-          ["Eight tickets out of ten now say mat.", "8 ÷ 10 = 0.8 of the bag", "P(mat) = 8/(8 + 2) = 0.8", null],
+          [
+            "Eight tickets out of ten now say mat.",
+            "8 ÷ 10 = 0.8 of the bag",
+            "P(mat) = 8/(8 + 2) = 0.8",
+            null,
+            {
+              "label": "Mat chance",
+              "value": 80,
+              "unit": "percent"
+            }
+          ],
           [
             "Mat now has 80% chance. Ten mat tickets would make it certain, and zero would make it impossible.",
             "0.8 × 100 = 80 percent",

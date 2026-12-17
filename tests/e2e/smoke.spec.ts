@@ -62,6 +62,13 @@ test('a right answer marks the lesson done and survives a reload', async ({ page
   await expect(page.locator('#cta')).toContainText('Continue with lesson 2');
 });
 
+test('the wordmark has the course name and identifies the start page', async ({ page }) => {
+  await open(page, 'home');
+  const wordmark = page.getByRole('link', { name: 'decodeLLMs, start page', exact: true });
+  await expect(wordmark).toHaveText('decodeLLMs');
+  await expect(page).toHaveTitle(/decodeLLMs/);
+});
+
 test('the start page does not fetch the large italic font', async ({ page }) => {
   // the wordmark has its own 1 kB cut of it; any other italic text on this page would bring the 147 kB file back
   const asked: string[] = [];

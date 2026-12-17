@@ -10,8 +10,10 @@ Paper dimensions were checked on 16 December 2026 against the base configuration
 
 The translation walkthrough has its own lazy-loaded module. Its stage and settings live in one mounted visual, so changing reading depth can reveal more detail at the same stage. The paper’s numerical tables and the small model’s output are calculated independently.
 
-The bridge lines use width to show the share contributed by each English row. In the last stage, Closer describes the fixed reader memory and In full shows the expanding causal mask alongside the choices.
+Follow **Read → Memory → Write ↻** above the drawing. At stage 5 the reader finishes three rows, one per English word. Their violet outlines match the Memory label. These rows stay fixed while the writer adds German words. At stage 8 Memory lights up again because “Die” looks back at all three rows. The thickest line comes from “cat”. Switch to Closer to see that it supplies 75% of this example’s mix. At the last stage, In full shows the causal mask expanding as the German line grows.
 
 The drawing keeps the three English positions in the same place. Lookups, position stamps and per-word feed-forward lanes show the three rows changing in place. The writer starts below the stored rows. At the bridge, a question travels back to the reader and weighted paths bring English information into the writer. Path widths and the share strip show how much each row contributes. The calculation in full uses one invented feature with values 0, 8 and 4.
+
+At stages 3 and 8, Idea shows the paths alone. Closer adds each path’s percentage. In full adds the value carried by each path. Each label and its background share the same depth setting so hidden labels leave the paths unobstructed.
 
 The direction from a whole translation to a single position and back was inspired by [Jay Alammar’s _The Illustrated Transformer_](https://jalammar.github.io/illustrated-transformer/).

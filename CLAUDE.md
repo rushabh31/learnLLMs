@@ -1,4 +1,4 @@
-# learnLLMs
+# decodeLLMs
 
 A 16-lesson interactive course that explains large language models to complete beginners. It follows one sentence, "The cat sat on the ___", through a real 3,643-number transformer that runs and trains in the browser.
 

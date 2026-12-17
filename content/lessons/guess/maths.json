@@ -10,19 +10,19 @@
         "label": "Half stop after mat",
         "steps": [
           [
-            "For this invented story prefix, picture 60 mat tickets, 30 chair tickets and 10 rug tickets.",
+            "Start with 60 mat tickets, 30 chair and 10 rug. Half of the mat tickets will stop there.",
             "60 + 30 + 10 = 100 tickets",
             "P(mat | prefix) + P(chair | prefix) + P(rug | prefix) = 1",
             100
           ],
           [
-            "Read the share for mat among all the tickets for this prefix.",
+            "Mat has 60 out of 100 tickets. Whether half of those stop later leaves this first choice unchanged.",
             "60 ÷ 100 = 0.60 mat share",
             "P(mat | prefix) = 60/100 = 0.60",
             60
           ],
           [
-            "Now append mat and keep the tickets whose story stops there.",
+            "Append mat. Half of its 60 tickets stop here, leaving 30.",
             "60 × 0.5 = 30 tickets for both choices",
             "P(mat then stop | prefix) = 0.60 × 0.5 = 0.3",
             30.0
@@ -33,19 +33,19 @@
         "label": "All stop after mat",
         "steps": [
           [
-            "For this invented story prefix, picture 60 mat tickets, 30 chair tickets and 10 rug tickets.",
+            "Start with 60 mat tickets, 30 chair and 10 rug. All of the mat tickets will stop there.",
             "60 + 30 + 10 = 100 tickets",
             "P(mat | prefix) + P(chair | prefix) + P(rug | prefix) = 1",
             100
           ],
           [
-            "Read the share for mat among all the tickets for this prefix.",
+            "Mat has 60 out of 100 tickets. Whether all of those stop later leaves this first choice unchanged.",
             "60 ÷ 100 = 0.60 mat share",
             "P(mat | prefix) = 60/100 = 0.60",
             60
           ],
           [
-            "Now append mat and keep the tickets whose story stops there.",
+            "Append mat. All 60 tickets stop here.",
             "60 × 1 = 60 tickets for both choices",
             "P(mat then stop | prefix) = 0.60 × 1 = 0.6",
             60

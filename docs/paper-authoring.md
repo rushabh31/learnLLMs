@@ -1,4 +1,4 @@
-# How to teach a research paper in learnLLMs
+# How to teach a research paper in decodeLLMs
 
 Start with something the reader can do. By the end they should be able to predict what changes when they alter one input, explain why it changed and point to the evidence in the paper.
 

@@ -13,11 +13,21 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.6.",
             "√(1 − 0.6²) = 0.8 noise scale",
             "s = √(1 − a²) = 0.8",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.8,
+              "unit": "factor"
+            }
           ],
-          ["Work out each scaled piece before mixing.", "0.6 × 1 = 0.6; 0.8 × 0.5 = 0.4", "a × picture = 0.6; s × noise = 0.4", 0.6],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "The clean pixel contributes 0.6. Half the noise scale adds 0.4.",
+            "0.6 × 1 = 0.6; 0.8 × 0.5 = 0.4",
+            "a × picture = 0.6; s × noise = 0.4",
+            0.6
+          ],
+          [
+            "Add the clean contribution of 0.6 to 0.4 to get 1 for the noisy pixel.",
             "0.6 + 0.4 = 1 pixel unit",
             "x = a × picture + s × noise = 0.6 × 1 + 0.8 × 0.5 = 1",
             1.0
@@ -31,11 +41,21 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.28.",
             "√(1 − 0.28²) = 0.96 noise scale",
             "s = √(1 − a²) = 0.96",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.96,
+              "unit": "factor"
+            }
           ],
-          ["Work out each scaled piece before mixing.", "0.28 × 1 = 0.28; 0.96 × 0.5 = 0.48", "a × picture = 0.28; s × noise = 0.48", 0.28],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "The clean pixel contributes 0.28. Half the noise scale adds 0.48.",
+            "0.28 × 1 = 0.28; 0.96 × 0.5 = 0.48",
+            "a × picture = 0.28; s × noise = 0.48",
+            0.28
+          ],
+          [
+            "Add the clean contribution of 0.28 to 0.48 to get 0.76 for the noisy pixel.",
             "0.28 + 0.48 = 0.76 pixel units",
             "x = a × picture + s × noise = 0.28 × 1 + 0.96 × 0.5 = 0.76",
             0.76
@@ -59,16 +79,26 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.6.",
             "√(1 − 0.6²) = 0.8 noise scale",
             "s = √(1 − a²) = 0.8",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.8,
+              "unit": "factor"
+            }
           ],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "Add the clean contribution of 0.6 to 0.4 to get 1 for the noisy pixel.",
             "0.6 + 0.4 = 1 pixel unit",
             "x = a × picture + s × noise = 0.6 × 1 + 0.8 × 0.5 = 1",
-            null
+            null,
+            {
+              "label": "Noisy pixel",
+              "value": 1,
+              "unit": "pixel units"
+            }
           ],
           [
-            "Subtract each scaled template from the noisy dot. Square the leftover and divide by twice the noise scale squared.",
+            "The boat misses by 1.6. Square that gap and divide by twice the squared noise scale to get 2. The cat penalty stays at 0.125 because the noise draw is unchanged.",
             "Cat: 0.400² ÷ 1.280 ≈ 0.125. Boat: 1.600² ÷ 1.280 ≈ 2.000.",
             "d_cat = (x − a × 1)²/(2s²) ≈ 0.125; d_boat = (x − a × (−1))²/(2s²) ≈ 2.000",
             2.0
@@ -82,16 +112,26 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.28.",
             "√(1 − 0.28²) = 0.96 noise scale",
             "s = √(1 − a²) = 0.96",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.96,
+              "unit": "factor"
+            }
           ],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "Add the clean contribution of 0.28 to 0.48 to get 0.76 for the noisy pixel.",
             "0.28 + 0.48 = 0.76 pixel units",
             "x = a × picture + s × noise = 0.28 × 1 + 0.96 × 0.5 = 0.76",
-            null
+            null,
+            {
+              "label": "Noisy pixel",
+              "value": 0.76,
+              "unit": "pixel units"
+            }
           ],
           [
-            "Subtract each scaled template from the noisy dot. Square the leftover and divide by twice the noise scale squared.",
+            "The boat misses by 1.04. Square that gap and divide by twice the squared noise scale to get about 0.587. The cat penalty stays at 0.125 because the noise draw is unchanged.",
             "Cat: 0.480² ÷ 1.843 ≈ 0.125. Boat: 1.040² ÷ 1.843 ≈ 0.587.",
             "d_cat = (x − a × 1)²/(2s²) ≈ 0.125; d_boat = (x − a × (−1))²/(2s²) ≈ 0.587",
             0.58681
@@ -114,22 +154,32 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.6.",
             "√(1 − 0.6²) = 0.8 noise scale",
             "s = √(1 − a²) = 0.8",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.8,
+              "unit": "factor"
+            }
           ],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "Add the clean contribution of 0.6 to 0.4 to get 1 for the noisy pixel.",
             "0.6 + 0.4 = 1 pixel unit",
             "x = a × picture + s × noise = 0.6 × 1 + 0.8 × 0.5 = 1",
             1.0
           ],
           [
-            "Subtract each scaled template from the noisy dot. Square the leftover and divide by twice the noise scale squared.",
+            "The boat misses by 1.6. Square that gap and divide by twice the squared noise scale to get 2. The cat penalty stays at 0.125 because the noise draw is unchanged.",
             "Cat: 0.400² ÷ 1.280 ≈ 0.125. Boat: 1.600² ÷ 1.280 ≈ 2.000.",
             "d_cat = (x − a × 1)²/(2s²) ≈ 0.125; d_boat = (x − a × (−1))²/(2s²) ≈ 2.000",
-            null
+            null,
+            {
+              "label": "Boat penalty",
+              "value": 2,
+              "unit": "distance units"
+            }
           ],
           [
-            "Exponentiate the negative distances and divide each weight by their sum. Then blend the cat pixel of 1 and boat pixel of minus 1.",
+            "Raise e to each negative penalty and split the weight. Cat gets about 87%, so blending +1 and −1 gives about 0.734.",
             "0.867 × 1 + 0.133 × (−1) ≈ 0.734 pixel units",
             "w_cat = e^(−0.125)/(e^(−0.125) + e^(−2.000)) ≈ 0.8670; guess = w_cat − (1 − w_cat) ≈ 0.7341",
             0.73407
@@ -143,22 +193,32 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.28.",
             "√(1 − 0.28²) = 0.96 noise scale",
             "s = √(1 − a²) = 0.96",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.96,
+              "unit": "factor"
+            }
           ],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "Add the clean contribution of 0.28 to 0.48 to get 0.76 for the noisy pixel.",
             "0.28 + 0.48 = 0.76 pixel units",
             "x = a × picture + s × noise = 0.28 × 1 + 0.96 × 0.5 = 0.76",
             0.76
           ],
           [
-            "Subtract each scaled template from the noisy dot. Square the leftover and divide by twice the noise scale squared.",
+            "The boat misses by 1.04. Square that gap and divide by twice the squared noise scale to get about 0.587. The cat penalty stays at 0.125 because the noise draw is unchanged.",
             "Cat: 0.480² ÷ 1.843 ≈ 0.125. Boat: 1.040² ÷ 1.843 ≈ 0.587.",
             "d_cat = (x − a × 1)²/(2s²) ≈ 0.125; d_boat = (x − a × (−1))²/(2s²) ≈ 0.587",
-            null
+            null,
+            {
+              "label": "Boat penalty",
+              "value": 0.5868055555555556,
+              "unit": "distance units"
+            }
           ],
           [
-            "Exponentiate the negative distances and divide each weight by their sum. Then blend the cat pixel of 1 and boat pixel of minus 1.",
+            "Raise e to each negative penalty and split the weight. Cat gets about 61%, so blending +1 and −1 gives about 0.227.",
             "0.61344 × 1 + 0.38656 × (−1) ≈ 0.227 pixel units",
             "w_cat = e^(−0.125)/(e^(−0.125) + e^(−0.587)) ≈ 0.6134; guess = w_cat − (1 − w_cat) ≈ 0.2269",
             0.22688
@@ -181,34 +241,49 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.6.",
             "√(1 − 0.6²) = 0.8 noise scale",
             "s = √(1 − a²) = 0.8",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.8,
+              "unit": "factor"
+            }
           ],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "Add the clean contribution of 0.6 to 0.4 to get 1 for the noisy pixel.",
             "0.6 + 0.4 = 1 pixel unit",
             "x = a × picture + s × noise = 0.6 × 1 + 0.8 × 0.5 = 1",
             1.0
           ],
           [
-            "Subtract each scaled template from the noisy dot. Square the leftover and divide by twice the noise scale squared.",
+            "The boat misses by 1.6. Square that gap and divide by twice the squared noise scale to get 2. The cat penalty stays at 0.125 because the noise draw is unchanged.",
             "Cat: 0.400² ÷ 1.280 ≈ 0.125. Boat: 1.600² ÷ 1.280 ≈ 2.000.",
             "d_cat = (x − a × 1)²/(2s²) ≈ 0.125; d_boat = (x − a × (−1))²/(2s²) ≈ 2.000",
-            null
+            null,
+            {
+              "label": "Boat penalty",
+              "value": 2,
+              "unit": "distance units"
+            }
           ],
           [
-            "Exponentiate the negative distances and divide each weight by their sum. Then blend the cat pixel of 1 and boat pixel of minus 1.",
+            "Raise e to each negative penalty and split the weight. Cat gets about 87%, so blending +1 and −1 gives about 0.734.",
             "0.867 × 1 + 0.133 × (−1) ≈ 0.734 pixel units",
             "w_cat = e^(−0.125)/(e^(−0.125) + e^(−2.000)) ≈ 0.8670; guess = w_cat − (1 − w_cat) ≈ 0.7341",
             0.73407
           ],
           [
-            "Subtract the guessed signal from the noisy value, then divide by the old noise scale.",
+            "Remove the guessed signal from 1 and divide by the old noise scale of 0.8. The estimated noise is about 0.699.",
             "(1 − 0.6 × 0.7341) ÷ 0.8 ≈ 0.6994 noise units",
             "noise = (x − a × guess)/s ≈ 0.6994",
-            null
+            null,
+            {
+              "label": "Estimated noise",
+              "value": 0.6994,
+              "unit": "noise units"
+            }
           ],
           [
-            "Keep more signal and less noise on the next step. Use the guessed picture and the recovered noise.",
+            "Use 80% of the guessed picture and 60% of the recovered noise. The new pixel is about 1.007.",
             "0.8 × 0.7341 + 0.6 × 0.6994 ≈ 1.0069 pixel units",
             "x′ = a′ × guess + s′ × noise ≈ 1.0069",
             1.00693
@@ -222,34 +297,49 @@
             "Imagine a one-pixel picture of value 1 with a noise draw of 0.5. Keep a signal strength of 0.28.",
             "√(1 − 0.28²) = 0.96 noise scale",
             "s = √(1 − a²) = 0.96",
-            null
+            null,
+            {
+              "label": "Noise scale",
+              "value": 0.96,
+              "unit": "factor"
+            }
           ],
           [
-            "Multiply the clean value and the noise by their own scales, then add.",
+            "Add the clean contribution of 0.28 to 0.48 to get 0.76 for the noisy pixel.",
             "0.28 + 0.48 = 0.76 pixel units",
             "x = a × picture + s × noise = 0.28 × 1 + 0.96 × 0.5 = 0.76",
             0.76
           ],
           [
-            "Subtract each scaled template from the noisy dot. Square the leftover and divide by twice the noise scale squared.",
+            "The boat misses by 1.04. Square that gap and divide by twice the squared noise scale to get about 0.587. The cat penalty stays at 0.125 because the noise draw is unchanged.",
             "Cat: 0.480² ÷ 1.843 ≈ 0.125. Boat: 1.040² ÷ 1.843 ≈ 0.587.",
             "d_cat = (x − a × 1)²/(2s²) ≈ 0.125; d_boat = (x − a × (−1))²/(2s²) ≈ 0.587",
-            null
+            null,
+            {
+              "label": "Boat penalty",
+              "value": 0.5868055555555556,
+              "unit": "distance units"
+            }
           ],
           [
-            "Exponentiate the negative distances and divide each weight by their sum. Then blend the cat pixel of 1 and boat pixel of minus 1.",
+            "Raise e to each negative penalty and split the weight. Cat gets about 61%, so blending +1 and −1 gives about 0.227.",
             "0.61344 × 1 + 0.38656 × (−1) ≈ 0.227 pixel units",
             "w_cat = e^(−0.125)/(e^(−0.125) + e^(−0.587)) ≈ 0.6134; guess = w_cat − (1 − w_cat) ≈ 0.2269",
             0.22688
           ],
           [
-            "Subtract the guessed signal from the noisy value, then divide by the old noise scale.",
+            "Remove the guessed signal from 0.76 and divide by the old noise scale of 0.96. The estimated noise is about 0.726.",
             "(0.76 − 0.28 × 0.2269) ÷ 0.96 ≈ 0.7255 noise units",
             "noise = (x − a × guess)/s ≈ 0.7255",
-            null
+            null,
+            {
+              "label": "Estimated noise",
+              "value": 0.7255,
+              "unit": "noise units"
+            }
           ],
           [
-            "Keep more signal and less noise on the next step. Use the guessed picture and the recovered noise.",
+            "Use 80% of the guessed picture and 60% of the recovered noise. The new pixel is about 0.617.",
             "0.8 × 0.2269 + 0.6 × 0.7255 ≈ 0.6168 pixel units",
             "x′ = a′ × guess + s′ × noise ≈ 0.6168",
             0.6168

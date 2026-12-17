@@ -43,8 +43,28 @@
       {
         "label": "Opposite slopes",
         "steps": [
-          ["Take two toy slopes, 3 and −4.", "First slope = 3, second = −4", "g₁ = 3, g₂ = −4", null],
-          ["Squaring makes both contributions positive.", "9 + 16 = 25 squared slope units", "3² + (−4)² = 25", null],
+          [
+            "Take two toy slopes, 3 and −4.",
+            "First slope = 3, second = −4",
+            "g₁ = 3, g₂ = −4",
+            null,
+            {
+              "label": "Second slope",
+              "value": -4,
+              "unit": "slope units"
+            }
+          ],
+          [
+            "Squaring makes both contributions positive.",
+            "9 + 16 = 25 squared slope units",
+            "3² + (−4)² = 25",
+            null,
+            {
+              "label": "Squared length",
+              "value": 25,
+              "unit": "squared slope units"
+            }
+          ],
           [
             "Take the root to return to slope units. A large size can signal a large update.",
             "√25 = 5 slope units",
@@ -56,8 +76,28 @@
       {
         "label": "Flat slopes",
         "steps": [
-          ["Take two toy slopes, both zero.", "First slope = 0, second = 0", "g₁ = 0, g₂ = 0", null],
-          ["Both squares are zero.", "0 + 0 = 0 squared slope units", "0² + 0² = 0", null],
+          [
+            "Take two toy slopes, both zero.",
+            "First slope = 0, second = 0",
+            "g₁ = 0, g₂ = 0",
+            null,
+            {
+              "label": "Second slope",
+              "value": 0,
+              "unit": "slope units"
+            }
+          ],
+          [
+            "Both squares are zero.",
+            "0 + 0 = 0 squared slope units",
+            "0² + 0² = 0",
+            null,
+            {
+              "label": "Squared length",
+              "value": 0,
+              "unit": "squared slope units"
+            }
+          ],
           ["The root is also zero. Neither weight has a local push from this loss.", "√0 = 0 slope units", "√(0² + 0²) = 0", 0.0]
         ]
       }
@@ -77,13 +117,23 @@
             "The toy model gives the two real tokens chances of one half and one eighth.",
             "1/2 and 1/8 chances",
             "p₁ = 0.5, p₂ = 0.125",
-            null
+            null,
+            {
+              "label": "Second chance",
+              "value": 12.5,
+              "unit": "percent"
+            }
           ],
           [
             "Their natural logs are negative. Flip the signs to get penalties.",
             "0.693 + 2.079 ≈ 2.773 nats",
             "−ln(1/2) − ln(1/8) = ln 2 + ln 8",
-            null
+            null,
+            {
+              "label": "Total penalty",
+              "value": 2.772588722239781,
+              "unit": "nats"
+            }
           ],
           [
             "Divide by two. The second token makes the average larger.",
@@ -96,8 +146,28 @@
       {
         "label": "Two even guesses",
         "steps": [
-          ["The toy model gives each real token a one-half chance.", "1/2 and 1/2 chances", "p₁ = p₂ = 0.5", null],
-          ["Each token costs about 0.693 nats.", "0.693 + 0.693 ≈ 1.386 nats", "−ln(1/2) − ln(1/2) = 2 ln 2", null],
+          [
+            "The toy model gives each real token a one-half chance.",
+            "1/2 and 1/2 chances",
+            "p₁ = p₂ = 0.5",
+            null,
+            {
+              "label": "Second chance",
+              "value": 50,
+              "unit": "percent"
+            }
+          ],
+          [
+            "Each token costs about 0.693 nats.",
+            "0.693 + 0.693 ≈ 1.386 nats",
+            "−ln(1/2) − ln(1/2) = 2 ln 2",
+            null,
+            {
+              "label": "Total penalty",
+              "value": 1.3862943611198906,
+              "unit": "nats"
+            }
+          ],
           [
             "Divide by two. The average is the same as either penalty.",
             "1.386 ÷ 2 ≈ 0.693 nats/token",
@@ -119,12 +189,27 @@
       {
         "label": "Higher loss",
         "steps": [
-          ["A toy model gave real tokens chances of one half and one eighth.", "1/2 and 1/8 chances", "p₁ = 1/2, p₂ = 1/8", null],
+          [
+            "A toy model gave real tokens chances of one half and one eighth.",
+            "1/2 and 1/8 chances",
+            "p₁ = 1/2, p₂ = 1/8",
+            null,
+            {
+              "label": "Second chance",
+              "value": 12.5,
+              "unit": "percent"
+            }
+          ],
           [
             "Average the two penalties. The result is exactly ln 4.",
             "(0.693 + 2.079) ÷ 2 ≈ 1.386 nats/token",
             "L = (ln 2 + ln 8) / 2 = ln 4",
-            null
+            null,
+            {
+              "label": "Mean penalty",
+              "value": 1.3862943611198906,
+              "unit": "nats per token"
+            }
           ],
           [
             "Raise e to that power. The model is guessing as if from four equally likely choices.",
@@ -137,8 +222,28 @@
       {
         "label": "Lower loss",
         "steps": [
-          ["A second toy model gives both real tokens one-half chances.", "1/2 and 1/2 chances", "p₁ = p₂ = 1/2", null],
-          ["Both penalties are ln 2, so the mean is ln 2.", "(0.693 + 0.693) ÷ 2 ≈ 0.693 nats/token", "L = (ln 2 + ln 2) / 2 = ln 2", null],
+          [
+            "A second toy model gives both real tokens one-half chances.",
+            "1/2 and 1/2 chances",
+            "p₁ = p₂ = 1/2",
+            null,
+            {
+              "label": "Second chance",
+              "value": 50,
+              "unit": "percent"
+            }
+          ],
+          [
+            "Both penalties are ln 2, so the mean is ln 2.",
+            "(0.693 + 0.693) ÷ 2 ≈ 0.693 nats/token",
+            "L = (ln 2 + ln 2) / 2 = ln 2",
+            null,
+            {
+              "label": "Mean penalty",
+              "value": 0.6931471805599453,
+              "unit": "nats per token"
+            }
+          ],
           ["Raise e to that power. This is like guessing between two choices.", "e^0.693 ≈ 2 choices", "e^(ln 2) = 2", 2.0]
         ]
       }

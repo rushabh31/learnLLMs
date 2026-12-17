@@ -83,14 +83,14 @@ html:not(.js) .bar {
 /* "LLMs" is the only italic on most pages. Its three letters come from a 1 kB cut of Newsreader italic
    (src/fonts/README.md), so the full italic file (147 kB) is fetched only by a page that sets other words in it. */
 @font-face {
-  font-family: 'learnLLMs wordmark';
+  font-family: 'decodeLLMs wordmark';
   font-style: italic;
   font-weight: 400;
   font-display: swap;
   src: url('../fonts/newsreader-italic-wordmark.woff2') format('woff2');
 }
 .brand em {
-  font-family: 'learnLLMs wordmark', var(--display);
+  font-family: 'decodeLLMs wordmark', var(--display);
   font-weight: 400;
   color: var(--ink2);
 }

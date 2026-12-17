@@ -50,7 +50,7 @@ else report(false, 'entry script: dist/index.html has no <script type="module" s
 if (styles) {
   limit('stylesheet', styles, 18);
   report(
-    /learnLLMs wordmark[^}]*data:font\/woff2/.test(read(styles).toString()),
+    /decodeLLMs wordmark[^}]*data:font\/woff2/.test(read(styles).toString()),
     'wordmark font: inlined in the stylesheet as a data:font/woff2 address (see src/fonts/README.md)',
   );
 } else report(false, 'stylesheet: dist/index.html has no <link rel="stylesheet" href="./...">');

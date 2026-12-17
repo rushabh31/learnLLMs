@@ -2,7 +2,7 @@
   {
     "title": "Count neighboring tiles",
     "ask": "Which pair touches more often?",
-    "key": "w is a spelling. Each contribution is its number of copies times its hits.",
+    "key": "A hit is one place where the two tiles touch in order. Count hits in each spelling w, multiply by its copies and add the results (Σ).",
     "rule": "C(a, b) = Σ copies(w) × hits(w)",
     "unit": "pairs",
     "cases": [
@@ -10,13 +10,18 @@
         "label": "c + a",
         "steps": [
           [
-            "Count the contributions from cat, cats, cap and nap.",
-            "5 × 1 + 3 × 1 + 2 × 1 + 1 × 0",
-            "hits(c, a) by spelling = [1, 1, 1, 0]; copies = [5, 3, 2, 1]",
-            null
+            "In “cat”, “cats” and “cap”, c touches a once. There is no c in “nap”. Count each spelling once.",
+            "cat, cats, cap, nap → 1 + 1 + 1 + 0 = 3",
+            "hits(c, a) by spelling = [1, 1, 1, 0]",
+            null,
+            {
+              "label": "Distinct spellings",
+              "value": 3,
+              "unit": "words"
+            }
           ],
           [
-            "Add those contributions to count every adjacent pair.",
+            "Five copies of “cat”, three of “cats” and two of “cap” give 10 places to join c and a.",
             "5 + 3 + 2 + 0 = 10",
             "C(c, a) = (5×1) + (3×1) + (2×1) + (1×0) = 10",
             10
@@ -27,12 +32,22 @@
         "label": "a + p",
         "steps": [
           [
-            "Count the contributions from cat, cats, cap and nap.",
-            "5 × 0 + 3 × 0 + 2 × 1 + 1 × 1",
-            "hits(a, p) by spelling = [0, 0, 1, 1]; copies = [5, 3, 2, 1]",
-            null
+            "Only “cap” and “nap” contain a followed by p. Start by counting each spelling once.",
+            "cat, cats, cap, nap → 0 + 0 + 1 + 1 = 2",
+            "hits(a, p) by spelling = [0, 0, 1, 1]",
+            null,
+            {
+              "label": "Distinct spellings",
+              "value": 2,
+              "unit": "words"
+            }
           ],
-          ["Add those contributions to count every adjacent pair.", "0 + 0 + 2 + 1 = 3", "C(a, p) = (5×0) + (3×0) + (2×1) + (1×1) = 3", 3]
+          [
+            "Count both copies of “cap” and the one “nap”. That gives 3 places to join a and p.",
+            "0 + 0 + 2 + 1 = 3",
+            "C(a, p) = (5×0) + (3×0) + (2×1) + (1×1) = 3",
+            3
+          ]
         ]
       }
     ]
@@ -47,15 +62,45 @@
       {
         "label": "Before joining",
         "steps": [
-          ["Keep the spellings as they are. Nothing gets replaced.", "No replacements", "C = 0", null],
-          ["47 tiles remain, including word ends.", "47 − 0 = 47 tiles", "T₁ = T₀ − C = 47 − 0 = 47", 47]
+          [
+            "Leave all 10 “c + a” pairs apart. Each still occupies two tiles.",
+            "10 × 0 = 0 replacements",
+            "C = (5 + 3 + 2) × 0 = 0",
+            null,
+            {
+              "label": "Places joined",
+              "value": 0,
+              "unit": "pairs"
+            }
+          ],
+          [
+            "With no joins, the saving is zero. All 47 tiles stay, including word ends.",
+            "47 − 0 = 47 tiles",
+            "T₁ = T₀ − C = 47 − 0 = 47",
+            47
+          ]
         ]
       },
       {
         "label": "Join c + a",
         "steps": [
-          ["Each c–a replacement uses two tiles and puts one back.", "5 + 3 + 2 = 10 replacements", "C = 10", null],
-          ["37 tiles remain, including word ends.", "47 − 10 = 37 tiles", "T₁ = T₀ − C = 47 − 10 = 37", 37]
+          [
+            "Join c and a in every “cat”, “cats” and “cap”. All 10 pairs fit without overlap.",
+            "10 × 1 = 10 replacements",
+            "C = (5 + 3 + 2) × 1 = 10",
+            null,
+            {
+              "label": "Places joined",
+              "value": 10,
+              "unit": "pairs"
+            }
+          ],
+          [
+            "Each join saves one tile. Saving 10 takes the count from 47 to 37, including word ends.",
+            "47 − 10 = 37 tiles",
+            "T₁ = T₀ − C = 47 − 10 = 37",
+            37
+          ]
         ]
       }
     ],

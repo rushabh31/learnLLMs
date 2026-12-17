@@ -18,7 +18,7 @@ Complete beginners who want to understand how large language models work. They a
 
 ## Product Purpose
 
-"learnLLMs" is a course of 16 short lessons that takes anyone from zero to a working picture of a modern AI assistant: next-word guessing, tokens, vectors, attention, the transformer block, sampling, learning, pretraining, scale, fine-tuning, chat training, preference training, reasoning, images, and the full recipe behind today's models. Success is a learner who finishes and can explain, in their own words, what happens when an assistant answers.
+"decodeLLMs" is a course of 16 short lessons that takes anyone from zero to a working picture of a modern AI assistant: next-word guessing, tokens, vectors, attention, the transformer block, sampling, learning, pretraining, scale, fine-tuning, chat training, preference training, reasoning, images, and the full recipe behind today's models. Success is a learner who finishes and can explain, in their own words, what happens when an assistant answers.
 
 Beside the course there are research papers, explained: one paper per page, in the same voice, with figures to touch and every claim pointing to the place in the paper where it is made.
 
@@ -41,7 +41,7 @@ Read alone, in short sittings, on whatever device is at hand. Progress is kept o
 
 ## Brand Commitments
 
-- Name: learnLLMs (domain learnllms.*; the tagline is "LLMs from scratch").
+- Name: decodeLLMs (domain decodellms.*; the tagline is "LLMs from scratch").
 - Voice: plain words first; maths is available but folded away ("The maths, gently").
 - Visual commitment from the owner: soft pastel colours with a calm, peaceful feel; the result should read as the work of a skilled human designer.
 - One colour meaning is fixed across the course: the highlight means "being looked at or chosen".

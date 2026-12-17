@@ -39,7 +39,7 @@ Lesson numbers are never written in `course.yaml`. They come from the order. If 
 ## course.yaml
 
 ```yaml
-title: learnLLMs
+title: decodeLLMs
 description: One or two sentences for search engines and link previews.
 tracks: [Foundations, Scientist] # optional: the tabs of the lesson list
 parts:

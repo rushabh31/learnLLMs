@@ -6,6 +6,8 @@ To check the walkthrough, advance with the learned preset, compare the split and
 
 The merge animation lands below the merged weight box so its marker leaves the box label readable in both themes. Include the learned preset → Merged transition when checking dark contrast.
 
+The two routes meet at a circle with a solid background. Check the plus sign on a phone in both themes. Neither connector should cross the sign, and the moving correction should follow the same curve into the circle.
+
 The results chart keeps the full model names beside their bars, including at phone widths.
 
 | Calculation                                                      | Where to try it                                                                                                                                                        |

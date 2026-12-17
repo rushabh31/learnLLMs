@@ -20,7 +20,24 @@ for (const item of [...course.lessons, ...course.papers]) {
     for (const topic of topics) {
       const pair = endpoints(topic);
       expect(pair, topic.title).toBeDefined();
-      expect(topic.cases[0].steps.length).toBe(topic.cases[1].steps.length);
+      const [a, b] = topic.cases.map((c) => c.steps);
+      expect(a.length).toBe(b.length);
+      expect(pair).toEqual([a.at(-1), b.at(-1)]);
+      for (const [i, left] of a.entries()) {
+        const right = b[i];
+        const context = `${topic.title}, step ${i + 1}`;
+        expect(left[3] === null, context).toBe(right[3] === null);
+        for (const step of [left, right]) {
+          expect(step, context).toHaveLength(step[3] === null ? 5 : 4);
+          expect(Number.isFinite(step[3] ?? step[4]?.value), context).toBe(true);
+        }
+        if (left[3] === null) {
+          const { label, unit } = left[4];
+          expect(label, context).toMatch(/\S/);
+          expect(unit, context).toMatch(/\S/);
+          expect(right[4], context).toMatchObject({ label, unit });
+        }
+      }
       expect(topic.cases[0].label).not.toBe(topic.cases[1].label);
       if (topic.anchor) expect(blocks.filter((b) => b.type === 'text' && b.md.startsWith(topic.anchor!))).toHaveLength(1);
     }

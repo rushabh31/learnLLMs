@@ -30,9 +30,9 @@ const stages = [
   ],
   [
     'Work on each word',
-    'Widen each row, replace negative values with zero, then bring it back to its original width.',
-    'Each layer uses one feed-forward network independently at every position. Add and normalise again.',
-    'Each layer widens 512 → 2048 → 512 with ReLU. The sixth layer leaves three stored English rows.',
+    'Each row widens, replaces negatives with zero, then narrows again. The reader keeps the finished rows as memory.',
+    'The same network works on each word. Add and normalise again. After six layers the three rows become memory.',
+    'Each layer widens 512 → 2048 → 512 with ReLU. The sixth layer leaves three English rows in memory.',
   ],
   [
     'Start the German line',
@@ -48,8 +48,8 @@ const stages = [
   ],
   [
     'Look back at English',
-    '“Die” sends a question to the stored English rows. Watch the information come back.',
-    'The widths show shares of English information. Each writer position can see every reader row.',
+    '“Die” asks the English memory for clues. The thickest line brings the biggest clue, from “cat”.',
+    'The writer can read all three rows in memory. Here “cat” contributes 75% of the mix.',
     'Q comes from the writer, K and V from the reader. Add and normalise around each of the three sublayers, finishing with feed-forward. Repeat six layers.',
   ],
   [
@@ -104,7 +104,7 @@ const strip = (x: number, y: number, entries: readonly number[], cls = '') =>
 export const architecture: Visual = (host) => {
   const f = UI.fig(host, { tag: 'sketch', do: 'The cat sleeps → Die ___' });
   host.classList.add('arch');
-  const journey = h('div.arch-journey', { 'aria-label': 'Translation overview' });
+  const journey = h('div.arch-journey', { role: 'group', 'aria-label': 'Translation overview' });
   const source = h('div.arch-source');
   const stageSvg = s('svg', { class: 'arch-stage', viewBox: '0 0 276 160', role: 'img' });
   const chooser = h(
@@ -131,13 +131,14 @@ export const architecture: Visual = (host) => {
   const pause = (): void => {
     player?.stop();
     document.removeEventListener('visibilitychange', pauseWhenHidden);
-    play.textContent = 'Play translation';
+    play.textContent = 'Play';
+    play.setAttribute('aria-label', 'Play translation');
   };
   const move = (next: number): void => {
     pause();
     change(next);
   };
-  const play = UI.btn('Play translation', () => {
+  const play = UI.btn('Play', () => {
     if (player?.on) return pause();
     if (stage === 9 && written === 4) {
       written = 1;
@@ -145,6 +146,7 @@ export const architecture: Visual = (host) => {
     }
     deadline = performance.now() + 1800;
     play.textContent = 'Pause';
+    play.removeAttribute('aria-label');
     player = UI.loop(host, () => {
       if (document.hidden || !UI.motion()) {
         pause();
@@ -165,6 +167,7 @@ export const architecture: Visual = (host) => {
     player.stopped = pause;
     document.addEventListener('visibilitychange', pauseWhenHidden);
   });
+  play.setAttribute('aria-label', 'Play translation');
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const reflectMotion = (): void => {
     play.hidden = preference.matches;
@@ -263,13 +266,12 @@ export const architecture: Visual = (host) => {
       return value + (i % 2 === 0 ? Math.sin(angle) : Math.cos(angle));
     });
 
-  const operandLabel = (level: 'closer' | 'full', x: number, y: number, text: string) =>
-    s(
-      'g',
-      { class: `depth-${level}` },
-      s('rect', { x: x - 26, y: y - 12, width: 52, height: 15, rx: 4, class: 'arch-label-paper' }),
-      label(x, y, text),
-    );
+  // Chromium can report visible text ranges inside a hidden SVG group. Give each
+  // painted element its own depth so visibility matches what the reader sees.
+  const operandLabel = (level: 'closer' | 'full', x: number, y: number, text: string) => [
+    s('rect', { x: x - 26, y: y - 12, width: 52, height: 15, rx: 4, class: `arch-label-paper depth-${level}` }),
+    label(x, y, text, `depth-${level}`),
+  ];
   const tributaries = (shares: readonly number[], destination: number, y: number, cross = false): UIChild => [
     cross ? edge('M122 94 C78 64 23 67 16 36 C14 26 30 21 46 20', 1.5, 'arch-question') : null,
     positions.map((x, i) =>
@@ -373,7 +375,7 @@ export const architecture: Visual = (host) => {
             }),
             label(x, 76, 'ReLU', 'arch-word'),
             edge(`M${x} 101 V107`, 2, '', 0.35),
-            group(strip(x, 117, stored[i])),
+            group(strip(x, 117, stored[i], 'arch-stored')),
           ]),
           detail('closer', 51, 148, '● ● ● ● ● ●'),
           detail('closer', 131, 148, 'six layers'),
@@ -482,13 +484,14 @@ export const architecture: Visual = (host) => {
       source.dataset.mode = nextSource;
       set(source, stage === 0 ? controls[0] : english.map((word, i) => h('span', { lang: 'en', 'data-lane': i }, word)));
     }
-    const phase = stage < 5 ? 0 : stage < 9 ? 1 : 2;
+    const phase = stage < 4 ? 0 : stage === 4 || stage === 7 ? 1 : 2;
     set(
       journey,
-      ['Read', 'Write', 'Repeat'].map((name, i) => [
+      ['Read', 'Memory', 'Write'].map((name, i) => [
         i > 0 ? h('span.arch-divider', { 'aria-hidden': 'true' }, '→') : null,
-        h('span', { 'aria-current': i === phase ? 'step' : null }, name),
+        h('span', { cls: i === 1 ? 'arch-memory' : null, 'aria-current': i === phase ? 'step' : null }, name),
       ]),
+      h('span.arch-repeat', { role: 'img', 'aria-label': 'Repeat writing until stop' }, '↻'),
     );
     stageSvg.setAttribute('aria-label', `${stages[stage][0]}. ${stages[stage][1]}`);
     host.dataset.stage = String(stage + 1);

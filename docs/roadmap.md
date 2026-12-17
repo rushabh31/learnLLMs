@@ -1,4 +1,4 @@
-# learnLLMs: the road to a very large audience
+# decodeLLMs: the road to a very large audience
 
 For the owner. Plain language, two pages. The build details are in `SPEC.md`.
 

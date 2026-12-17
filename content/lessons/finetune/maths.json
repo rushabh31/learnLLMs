@@ -9,15 +9,15 @@
       {
         "label": "Plug active",
         "steps": [
-          ["Take a tiny frozen column with two weights.", "Weights are 0.6 and 0.2.", "W = [0.6, 0.2]", 0.6],
+          ["An active plug starts from the same frozen weights of 0.6 and 0.2.", "Weights are 0.6 and 0.2.", "W = [0.6, 0.2]", 0.6],
           [
-            "Multiply each entry of the narrow correction column A by the single value B.",
+            "Scale the narrow column by 0.1 to get opposite corrections of 0.1 and −0.1.",
             "1 × 0.1 = 0.1; −1 × 0.1 = -0.1",
             "A · B = [1, −1] × 0.1 = [0.1, -0.1]",
             0.1
           ],
           [
-            "Add the correction to matching entries of the frozen column. The bar tracks the first weight.",
+            "Add 0.1 to the first weight and remove it from the second. The pair becomes 0.7 and 0.1.",
             "0.6 + 0.1 = 0.7; 0.2 − 0.1 = 0.1",
             "W′ = W + A · B = [0.7, 0.1]",
             0.7
@@ -27,19 +27,9 @@
       {
         "label": "Plug starts at zero",
         "steps": [
-          ["Take a tiny frozen column with two weights.", "Weights are 0.6 and 0.2.", "W = [0.6, 0.2]", 0.6],
-          [
-            "Multiply each entry of the narrow correction column A by the single value B.",
-            "1 × 0 = 0; −1 × 0 = 0",
-            "A · B = [1, −1] × 0 = [0, 0]",
-            0
-          ],
-          [
-            "Add the correction to matching entries of the frozen column. The bar tracks the first weight.",
-            "0.6 + 0 = 0.6; 0.2 − 0 = 0.2",
-            "W′ = W + A · B = [0.6, 0.2]",
-            0.6
-          ]
+          ["A zero plug starts from the same frozen weights of 0.6 and 0.2.", "Weights are 0.6 and 0.2.", "W = [0.6, 0.2]", 0.6],
+          ["Scale the narrow column by zero to get two zero corrections.", "1 × 0 = 0; −1 × 0 = 0", "A · B = [1, −1] × 0 = [0, 0]", 0],
+          ["Adding zero leaves the original pair at 0.6 and 0.2.", "0.6 + 0 = 0.6; 0.2 − 0 = 0.2", "W′ = W + A · B = [0.6, 0.2]", 0.6]
         ]
       }
     ]
@@ -55,15 +45,20 @@
       {
         "label": "Plug active",
         "steps": [
-          ["First find the score from the frozen column.", "1.2 + 0.2 = 1.4 score units", "x₂ · U = 2 × 0.6 + 1 × 0.2 = 1.4", 1.4],
           [
-            "Compress the two inputs to one number, then scale it with the plug’s second table.",
+            "Before adding the active plug, the frozen weights contribute 1.2 and 0.2 for a total of 1.4.",
+            "1.2 + 0.2 = 1.4 score units",
+            "x₂ · U = 2 × 0.6 + 1 × 0.2 = 1.4",
+            1.4
+          ],
+          [
+            "The inputs compress to one. Scaling by 0.1 adds a tenth to the score.",
             "2 − 1 = 1; 1 × 0.1 = 0.1",
             "(x₂ · A) · B = (2 × 1 + 1 × (−1)) × 0.1 = 0.1",
             0.1
           ],
           [
-            "Add the frozen score, the plug’s correction and the fixed bias.",
+            "Add the 0.1 correction and the 0.3 bias to 1.4. The score is 1.8.",
             "1.4 + 0.1 + 0.3 = 1.8",
             "z = x₂ · U + (x₂ · A) · B + b = 1.8",
             1.8
@@ -73,15 +68,20 @@
       {
         "label": "Plug starts at zero",
         "steps": [
-          ["First find the score from the frozen column.", "1.2 + 0.2 = 1.4 score units", "x₂ · U = 2 × 0.6 + 1 × 0.2 = 1.4", 1.4],
           [
-            "Compress the two inputs to one number, then scale it with the plug’s second table.",
+            "Before adding the zero plug, the frozen weights contribute 1.2 and 0.2 for a total of 1.4.",
+            "1.2 + 0.2 = 1.4 score units",
+            "x₂ · U = 2 × 0.6 + 1 × 0.2 = 1.4",
+            1.4
+          ],
+          [
+            "The inputs compress to one. Scaling by zero leaves the score alone.",
             "2 − 1 = 1; 1 × 0 = 0",
             "(x₂ · A) · B = (2 × 1 + 1 × (−1)) × 0 = 0",
             0
           ],
           [
-            "Add the frozen score, the plug’s correction and the fixed bias.",
+            "Add the zero correction and the 0.3 bias to 1.4. The score is 1.7.",
             "1.4 + 0 + 0.3 = 1.7",
             "z = x₂ · U + (x₂ · A) · B + b = 1.7",
             1.7

@@ -2,7 +2,7 @@
   {
     "title": "Follow one Adam update",
     "ask": "Where do equally steep positive and negative slopes send the parameter?",
-    "key": "m tracks signed slope; v tracks squared slope. Hats mark the corrected averages. α is the learning rate.",
+    "key": "Both trays start at zero and keep half each tick. m tracks slope and v tracks its square. Hats mark corrected averages. α sets the step size. A tiny ε keeps the divisor above zero.",
     "rule": "θ₁ = θ₀ − α × m̂₁ / (√v̂₁ + ε)",
     "unit": "new position",
     "cases": [
@@ -10,20 +10,63 @@
         "label": "Slope +2",
         "steps": [
           [
-            "Keep half the empty averages and add half of the new slope and its square.",
-            "m = ½ × (2) = 1; v = ½ × 4 = 2",
-            "m₁ = (½ × 0) + (½ × (2)) = 1; v₁ = (½ × 0) + (½ × (2)²) = 2",
-            null
+            "Half of 2 goes into the empty slope tray. It now holds 1.",
+            "½ × 0 + ½ × (2) = 1",
+            "m₁ = ½m₀ + ½g₁ = 0 + ½ × (2) = 1",
+            null,
+            {
+              "label": "Signed average",
+              "value": 1,
+              "unit": "slope units"
+            }
           ],
           [
-            "Divide both averages by their filled share. Take the square root to measure the slope size.",
-            "m̂ = 1 ÷ ½ = 2; √v̂ = √(2 ÷ ½) = 2",
-            "m̂₁ = (1)/(1 − ½¹) = 2; v̂₁ = 2/(1 − ½¹) = 4, so √v̂₁ = 2",
-            null
+            "Multiply 2 by itself to get 4. Either sign gives 4, so half fills the second tray with 2.",
+            "(2) × (2) = 4. Half of 4 is 2.",
+            "v₁ = ½v₀ + ½g₁² = 0 + ½ × (2)² = 2",
+            null,
+            {
+              "label": "Square average",
+              "value": 2,
+              "unit": "squared slope units"
+            }
           ],
           [
-            "Divide slope by size and subtract a tenth of the signed ratio. The tiny guard barely changes this value.",
-            "5 − 0.1 × (2 ÷ 2) ≈ 4.9",
+            "Only half the slope tray comes from the new reading. Divide 1 by that half to recover 2.",
+            "1 ÷ ½ = 2",
+            "m̂₁ = m₁/(1 − ½¹) = 1/0.5 = 2",
+            null,
+            {
+              "label": "Corrected slope",
+              "value": 2,
+              "unit": "slope units"
+            }
+          ],
+          [
+            "Undo the same half in the square tray. The side of a square of area 4 is 2, even for a slope of 2.",
+            "2 ÷ ½ = 4. Then √4 = 2.",
+            "√v̂₁ = √(v₁/(1 − ½¹)) = √(2/0.5) = 2",
+            null,
+            {
+              "label": "Slope size",
+              "value": 2,
+              "unit": "slope units"
+            }
+          ],
+          [
+            "Divide 2 by just over 2. Take a tenth of the result, about 0.1.",
+            "0.1 × (2 ÷ 2) ≈ 0.1",
+            "α × m̂₁/(√v̂₁ + ε) = 0.1 × (2)/(2 + ε) ≈ 0.1",
+            null,
+            {
+              "label": "Amount to subtract",
+              "value": 0.1,
+              "unit": "position units"
+            }
+          ],
+          [
+            "Subtracting a positive moves left. From 5, go down about a tenth to 4.9.",
+            "5 − (0.1) ≈ 4.9",
             "θ₁ = 5 − 0.1 × (2/(√4 + ε)) ≈ 4.9",
             4.9
           ]
@@ -33,20 +76,63 @@
         "label": "Slope -2",
         "steps": [
           [
-            "Keep half the empty averages and add half of the new slope and its square.",
-            "m = ½ × (-2) = -1; v = ½ × 4 = 2",
-            "m₁ = (½ × 0) + (½ × (-2)) = -1; v₁ = (½ × 0) + (½ × (-2)²) = 2",
-            null
+            "Half of −2 goes into the empty slope tray. It now holds −1.",
+            "½ × 0 + ½ × (−2) = −1",
+            "m₁ = ½m₀ + ½g₁ = 0 + ½ × (−2) = −1",
+            null,
+            {
+              "label": "Signed average",
+              "value": -1,
+              "unit": "slope units"
+            }
           ],
           [
-            "Divide both averages by their filled share. Take the square root to measure the slope size.",
-            "m̂ = -1 ÷ ½ = -2; √v̂ = √(2 ÷ ½) = 2",
-            "m̂₁ = (-1)/(1 − ½¹) = -2; v̂₁ = 2/(1 − ½¹) = 4, so √v̂₁ = 2",
-            null
+            "Multiply −2 by itself to get 4. Either sign gives 4, so half fills the second tray with 2.",
+            "(−2) × (−2) = 4. Half of 4 is 2.",
+            "v₁ = ½v₀ + ½g₁² = 0 + ½ × (−2)² = 2",
+            null,
+            {
+              "label": "Square average",
+              "value": 2,
+              "unit": "squared slope units"
+            }
           ],
           [
-            "Divide slope by size and subtract a tenth of the signed ratio. The tiny guard barely changes this value.",
-            "5 − 0.1 × (-2 ÷ 2) ≈ 5.1",
+            "Only half the slope tray comes from the new reading. Divide −1 by that half to recover −2.",
+            "−1 ÷ ½ = −2",
+            "m̂₁ = m₁/(1 − ½¹) = −1/0.5 = −2",
+            null,
+            {
+              "label": "Corrected slope",
+              "value": -2,
+              "unit": "slope units"
+            }
+          ],
+          [
+            "Undo the same half in the square tray. The side of a square of area 4 is 2, even for a slope of −2.",
+            "2 ÷ ½ = 4. Then √4 = 2.",
+            "√v̂₁ = √(v₁/(1 − ½¹)) = √(2/0.5) = 2",
+            null,
+            {
+              "label": "Slope size",
+              "value": 2,
+              "unit": "slope units"
+            }
+          ],
+          [
+            "Divide −2 by just over 2. Take a tenth of the result, about −0.1.",
+            "0.1 × (−2 ÷ 2) ≈ −0.1",
+            "α × m̂₁/(√v̂₁ + ε) = 0.1 × (−2)/(2 + ε) ≈ −0.1",
+            null,
+            {
+              "label": "Amount to subtract",
+              "value": -0.1,
+              "unit": "position units"
+            }
+          ],
+          [
+            "Subtracting a negative moves right. From 5, go up about a tenth to 5.1.",
+            "5 − (−0.1) ≈ 5.1",
             "θ₁ = 5 − 0.1 × (-2/(√4 + ε)) ≈ 5.1",
             5.1
           ]

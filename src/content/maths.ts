@@ -1,5 +1,9 @@
 /** Worked examples shared by the page renderer and the lazy example dialog. */
-export type Calculation = [plain: string, arithmetic: string, substitution: string, value: number | null];
+type Working = [plain: string, arithmetic: string, substitution: string];
+
+/** A temporary quantity has its own scale and must never become a topic's final result. */
+export type Calculation =
+  [...Working, value: number] | [...Working, value: null, intermediate: { label: string; value: number; unit: string }];
 
 export interface Topic {
   title: string;

@@ -2,7 +2,7 @@
 # Each name under "lessons" is a folder in content/lessons/. Reorder, add or remove lines to change the course.
 # How this file works: docs/content-guide.md
 
-title: learnLLMs
+title: decodeLLMs
 description: "A hands-on course in {{lessons}} short lessons that explains large language models from zero,
   built around one sentence, 'The cat sat on the ___', and a real tiny transformer that runs and trains in the
   browser. Covers next-word guessing, tokens, embeddings, attention, the transformer block, sampling, loss and

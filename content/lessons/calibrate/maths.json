@@ -19,7 +19,12 @@
             "Place weight 1 on the ruler. Its distance is 1.25 marks, which rounds to one whole step.",
             "1 ÷ 0.8 = 1.25 steps, rounds to 1",
             "round(w/s) = round(1/0.8) = 1",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": 1,
+              "unit": "steps"
+            }
           ],
           [
             "Pin the result inside the outer marks. The stored step is 1, which reads back as 0.8.",
@@ -42,7 +47,12 @@
             "Place the same weight 1 on the shorter ruler. Its distance is about 1.67 marks, which rounds to two whole steps.",
             "1 ÷ 0.6 ≈ 1.67 steps, rounds to 2",
             "round(w/s) = round(1/0.6) = 2",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": 2,
+              "unit": "steps"
+            }
           ],
           [
             "There is only one positive mark. Clip the rounded step 2 down to 1, which reads back as 0.6.",
@@ -65,16 +75,26 @@
         "label": "Shorter wins",
         "steps": [
           [
-            "Try two ruler widths on the same held-out sentences. Keep the sentences fixed so only the rounding changes.",
+            "Test the same two widths on held-out text. Can the shorter ruler win despite clipping?",
             "Candidates are 0.6 and 0.8 of the original span",
             "c ∈ {0.6, 0.8}",
-            null
+            null,
+            {
+              "label": "Widths to test",
+              "value": 2,
+              "unit": "widths"
+            }
           ],
           [
             "In this made-up trial, the shorter ruler costs 0.7 nats per token and the longer ruler costs 0.8.",
             "min(0.7, 0.8) = 0.7 nats per token",
             "loss(0.6) = 0.7; loss(0.8) = 0.8",
-            null
+            null,
+            {
+              "label": "Lowest loss",
+              "value": 0.7,
+              "unit": "nats per token"
+            }
           ],
           ["Keep the ruler with lower cost: 0.6 of the original span.", "Best 0.7 nats per token", "c = argmin loss(c) = 0.6", 0.7]
         ]
@@ -83,16 +103,26 @@
         "label": "Longer wins",
         "steps": [
           [
-            "Try two ruler widths on the same held-out sentences. Keep the sentences fixed so only the rounding changes.",
+            "Test the same two widths on held-out text. Can the longer ruler win despite wider gaps?",
             "Candidates are 0.6 and 0.8 of the original span",
             "c ∈ {0.6, 0.8}",
-            null
+            null,
+            {
+              "label": "Widths to test",
+              "value": 2,
+              "unit": "widths"
+            }
           ],
           [
             "In this made-up trial, the shorter ruler costs 0.9 nats per token and the longer ruler costs 0.8.",
             "min(0.9, 0.8) = 0.8 nats per token",
             "loss(0.6) = 0.9; loss(0.8) = 0.8",
-            null
+            null,
+            {
+              "label": "Lowest loss",
+              "value": 0.8,
+              "unit": "nats per token"
+            }
           ],
           ["Keep the ruler with lower cost: 0.8 of the original span.", "Best 0.8 nats per token", "c = argmin loss(c) = 0.8", 0.8]
         ]
@@ -109,15 +139,20 @@
       {
         "label": "Multiply input by 2",
         "steps": [
+          ["Start with 0.1 times 8 before doubling the input. The product is 0.8.", "0.1 × 8 = 0.8 output units", "x × w = 0.8", 0.8],
           [
-            "Start with a small input of 0.1 and a large weight of 8. Together they produce 0.8.",
-            "0.1 × 8 = 0.8 output units",
-            "x × w = 0.8",
-            0.8
+            "Give the input 2 times its old size and divide the weight by 2.",
+            "0.1 × 2 = 0.2; 8 ÷ 2 = 4",
+            "x × k = 0.2; w/k = 4",
+            null,
+            {
+              "label": "Scaled input",
+              "value": 0.2,
+              "unit": "input units"
+            }
           ],
-          ["Give the input 2 times its old size and divide the weight by 2.", "0.1 × 2 = 0.2; 8 ÷ 2 = 4", "x × k = 0.2; w/k = 4", null],
           [
-            "The product is still 0.8 before rounding. The weight is smaller, which can help it fit the ruler.",
+            "Doubling one factor while dividing the other by two keeps the product at 0.8 before rounding.",
             "0.2 × 4 = 0.8 output units",
             "(xk)(w/k) = xw × (2/2) = 0.8",
             0.8
@@ -127,15 +162,20 @@
       {
         "label": "Multiply input by 4",
         "steps": [
+          ["Start with 0.1 times 8 before quadrupling the input. The product is 0.8.", "0.1 × 8 = 0.8 output units", "x × w = 0.8", 0.8],
           [
-            "Start with a small input of 0.1 and a large weight of 8. Together they produce 0.8.",
-            "0.1 × 8 = 0.8 output units",
-            "x × w = 0.8",
-            0.8
+            "Give the input 4 times its old size and divide the weight by 4.",
+            "0.1 × 4 = 0.4; 8 ÷ 4 = 2",
+            "x × k = 0.4; w/k = 2",
+            null,
+            {
+              "label": "Scaled input",
+              "value": 0.4,
+              "unit": "input units"
+            }
           ],
-          ["Give the input 4 times its old size and divide the weight by 4.", "0.1 × 4 = 0.4; 8 ÷ 4 = 2", "x × k = 0.4; w/k = 2", null],
           [
-            "The product is still 0.8 before rounding. The weight is smaller, which can help it fit the ruler.",
+            "Quadrupling one factor while dividing the other by four keeps the product at 0.8 before rounding.",
             "0.4 × 2 = 0.8 output units",
             "(xk)(w/k) = xw × (4/4) = 0.8",
             0.8

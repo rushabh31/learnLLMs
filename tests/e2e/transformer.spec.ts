@@ -71,11 +71,20 @@ test('keeps the same source rows and active choice through depth and stage chang
   await figure.getByRole('button', { name: 'The', exact: true }).click();
   await expect(figure.getByText('The lookup')).toBeVisible();
   await stages.selectOption('2');
+  const visibleOperands = () =>
+    figure.locator('.arch-stage text').evaluateAll((labels) =>
+      labels
+        .filter((label) => label.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        .map((label) => label.textContent)
+        .filter((text) => /^(?:\d+%|value \d+)$/.test(text ?? '')),
+    );
+  expect(await visibleOperands()).toEqual([]);
   await figure.getByRole('button', { name: 'Head 2' }).click();
   for (const depth of [2, 3]) {
     await page.locator('.view.on .pg-depth').click();
     await page.locator(`#depth [data-depth="${depth}"]`).click();
     await expect(stages).toHaveValue('2');
+    expect(await visibleOperands()).toEqual(['45%', '15%', '40%', ...(depth === 3 ? ['value 0', 'value 8', 'value 4'] : [])]);
     await expect(figure.getByRole('button', { name: 'Head 2' })).toHaveAttribute('aria-pressed', 'true');
   }
   await expect(figure.getByText('0.45×0 + 0.15×8 + 0.40×4 = 2.8')).toBeVisible();

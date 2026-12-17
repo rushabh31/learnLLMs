@@ -14,9 +14,24 @@
             "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 8 cards across the two pages.",
             "8 distinct cards in the union",
             "|A ∪ B| = 8",
-            null
+            null,
+            {
+              "label": "Distinct pairs",
+              "value": 8,
+              "unit": "cards"
+            }
           ],
-          ["Mark the 4 cards that appear on both pages. Shuffle all 8 cards together.", "4 shared cards out of 8", "|A ∩ B| = 4", null],
+          [
+            "Mark the 4 cards that appear on both pages. Shuffle all 8 cards together.",
+            "4 shared cards out of 8",
+            "|A ∩ B| = 4",
+            null,
+            {
+              "label": "Shared pairs",
+              "value": 4,
+              "unit": "cards"
+            }
+          ],
           [
             "The pages share 50% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
             "4 ÷ 8 = 0.5, or 50 percent",
@@ -32,9 +47,24 @@
             "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 6 cards across the two pages.",
             "6 distinct cards in the union",
             "|A ∪ B| = 6",
-            null
+            null,
+            {
+              "label": "Distinct pairs",
+              "value": 6,
+              "unit": "cards"
+            }
           ],
-          ["Mark the 6 cards that appear on both pages. Shuffle all 6 cards together.", "6 shared cards out of 6", "|A ∩ B| = 6", null],
+          [
+            "Mark the 6 cards that appear on both pages. Shuffle all 6 cards together.",
+            "6 shared cards out of 6",
+            "|A ∩ B| = 6",
+            null,
+            {
+              "label": "Shared pairs",
+              "value": 6,
+              "unit": "cards"
+            }
+          ],
           [
             "The pages share 100% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
             "6 ÷ 6 = 1, or 100 percent",
@@ -59,9 +89,24 @@
             "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 8 cards across the two pages.",
             "8 distinct cards in the union",
             "|A ∪ B| = 8",
-            null
+            null,
+            {
+              "label": "Distinct pairs",
+              "value": 8,
+              "unit": "cards"
+            }
           ],
-          ["Mark the 4 cards that appear on both pages. Shuffle all 8 cards together.", "4 shared cards out of 8", "|A ∩ B| = 4", null],
+          [
+            "Mark the 4 cards that appear on both pages. Shuffle all 8 cards together.",
+            "4 shared cards out of 8",
+            "|A ∩ B| = 4",
+            null,
+            {
+              "label": "Shared pairs",
+              "value": 4,
+              "unit": "cards"
+            }
+          ],
           [
             "The pages share 50% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
             "4 ÷ 8 = 0.5, or 50 percent",
@@ -77,9 +122,24 @@
             "Put each distinct neighbouring token pair on one card, including the pair ending in the full stop. There are 6 cards across the two pages.",
             "6 distinct cards in the union",
             "|A ∪ B| = 6",
-            null
+            null,
+            {
+              "label": "Distinct pairs",
+              "value": 6,
+              "unit": "cards"
+            }
           ],
-          ["Mark the 6 cards that appear on both pages. Shuffle all 6 cards together.", "6 shared cards out of 6", "|A ∩ B| = 6", null],
+          [
+            "Mark the 6 cards that appear on both pages. Shuffle all 6 cards together.",
+            "6 shared cards out of 6",
+            "|A ∩ B| = 6",
+            null,
+            {
+              "label": "Shared pairs",
+              "value": 6,
+              "unit": "cards"
+            }
+          ],
           [
             "The pages share 100% of the cards. Both pages choose the same first card only when that card comes from the shared pile.",
             "6 ÷ 6 = 1, or 100 percent",
@@ -104,13 +164,23 @@
             "Imagine 16 independently shuffled decks, one deck for each attempt. The true chance of agreement is half.",
             "4 ÷ 8 = 0.5 true overlap",
             "J = 0.5",
-            null
+            null,
+            {
+              "label": "True overlap",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "In these invented results, 7 of the first cards belong to both pages.",
             "7 matching cards across 16 shuffles",
             "matches = 7; k = 16",
-            null
+            null,
+            {
+              "label": "Matching draws",
+              "value": 7,
+              "unit": "matches"
+            }
           ],
           [
             "The matching share is 43.75%. That is a sample estimate and can vary on the next run.",
@@ -127,13 +197,23 @@
             "Imagine 64 independently shuffled decks, one deck for each attempt. The true chance of agreement is half.",
             "4 ÷ 8 = 0.5 true overlap",
             "J = 0.5",
-            null
+            null,
+            {
+              "label": "True overlap",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "In these invented results, 33 of the first cards belong to both pages.",
             "33 matching cards across 64 shuffles",
             "matches = 33; k = 64",
-            null
+            null,
+            {
+              "label": "Matching draws",
+              "value": 33,
+              "unit": "matches"
+            }
           ],
           [
             "The matching share is 51.5625%. That is a sample estimate and can vary on the next run.",
@@ -156,16 +236,26 @@
         "label": "16 shuffles",
         "steps": [
           [
-            "With half the cards shared, the agreement and disagreement chances are each one half.",
+            "Each of the 16 shuffles has the same odds. Half the cards belong to both pages, so half give a mismatch.",
             "1 − 0.5 = 0.5 no-match chance",
             "J = 0.5; 1 − J = 0.5",
-            null
+            null,
+            {
+              "label": "Mismatch chance",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "Spread that variation over 16 independent shuffles.",
             "0.5 × 0.5 ÷ 16 = 0.015625 squared share",
             "J(1 − J)/k = 0.25/16 = 0.015625",
-            null
+            null,
+            {
+              "label": "Variance",
+              "value": 0.015625,
+              "unit": "squared share"
+            }
           ],
           [
             "The square side is 12.5 percentage points. This is a typical size of the sampling wobble.",
@@ -179,16 +269,26 @@
         "label": "64 shuffles",
         "steps": [
           [
-            "With half the cards shared, the agreement and disagreement chances are each one half.",
+            "Each of the 64 shuffles has the same odds. Half the cards belong to both pages, so half give a mismatch.",
             "1 − 0.5 = 0.5 no-match chance",
             "J = 0.5; 1 − J = 0.5",
-            null
+            null,
+            {
+              "label": "Mismatch chance",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "Spread that variation over 64 independent shuffles.",
             "0.5 × 0.5 ÷ 64 = 0.00390625 squared share",
             "J(1 − J)/k = 0.25/64 = 0.00390625",
-            null
+            null,
+            {
+              "label": "Variance",
+              "value": 0.00390625,
+              "unit": "squared share"
+            }
           ],
           [
             "The square side is 6.25 percentage points. This is a typical size of the sampling wobble.",

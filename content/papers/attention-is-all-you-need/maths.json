@@ -2,7 +2,7 @@
   {
     "title": "Mix two messages",
     "ask": "How much of the first message reaches the reader?",
-    "key": "Q is one row of questions, K holds one label per message, and V holds one number per message in this toy. A larger match buys more of the message. Dividing by √dₖ softens the lead before exp turns a scaled match into positive weight. Each weight gets its share of the total.",
+    "key": "Q asks a question. Each key in K labels a message in V. Here each key has two entries (dₖ = 2). Softmax turns scaled matches into shares by raising e (about 2.718) to each match and dividing by the total.",
     "rule": "Attention(Q, K, V) = softmax(Q · Kᵀ / √dₖ) · V",
     "unit": "mixed message",
     "cases": [
@@ -10,25 +10,51 @@
         "label": "Key [4, -1]",
         "steps": [
           [
-            "Multiply each question entry by its matching key entry and add.",
+            "The first pair gives 8. The second takes away 3, leaving 5 points.",
             "2 × 4 + 3 × (-1) = 5",
             "Q · K₁ᵀ = [2, 3] · [4, -1] = (2 × 4) + (3 × (-1)) = 5",
-            null
+            null,
+            {
+              "label": "First match",
+              "value": 5,
+              "unit": "points"
+            }
           ],
           [
-            "Divide by the square root of the two key entries. Use a second key with score zero.",
-            "[5, 0] ÷ √2",
-            "s = [Q · K₁ᵀ, Q · K₂ᵀ]/√dₖ = [5, 0]/√2",
-            null
+            "Each key has two entries. Divide 5 by the square root of 2 to soften the lead over a second match of zero.",
+            "5 ÷ √2 ≈ 3.53553",
+            "s = [Q · K₁ᵀ, Q · K₂ᵀ]/√dₖ = [5, 0]/√2 ≈ [3.53553, 0]",
+            null,
+            {
+              "label": "Scaled match",
+              "value": 3.5355339059327373,
+              "unit": "points"
+            }
           ],
           [
-            "Raise e to each scaled match to get two positive weights. Share them out by dividing each weight by their sum.",
-            "First message share ≈ 0.972",
-            "p₁ = e^(5/√2)/(e^(5/√2) + e⁰) ≈ 0.9717; p₂ = 1 − p₁ ≈ 0.0283",
-            null
+            "Raise e to about 3.53553 to get 34.313 units. A zero score still gets one unit.",
+            "exp(3.53553) ≈ 34.313 and exp(0) = 1",
+            "w₁ = e^(5/√2) ≈ 34.313, w₂ = e⁰ = 1",
+            null,
+            {
+              "label": "First weight",
+              "value": 34.31332991491017,
+              "unit": "weight units"
+            }
           ],
           [
-            "The first message is 1 and the second is 0. Their mixture tracks the first share.",
+            "Share out 35.313 units. The first message gets about 97.2% and the second gets the rest.",
+            "34.313 ÷ (34.313 + 1) ≈ 0.9717",
+            "p₁ = w₁/(w₁ + w₂) ≈ 34.313/35.313 ≈ 0.9717, p₂ = 1 − p₁ ≈ 0.0283",
+            null,
+            {
+              "label": "First share",
+              "value": 0.9716820814573542,
+              "unit": "fraction of total"
+            }
+          ],
+          [
+            "The first message carries 1 and the second carries 0. Only the first contributes, so the mix is about 0.972.",
             "0.972 × 1 + 0.028 × 0 ≈ 0.972",
             "p₁V₁ + p₂V₂ ≈ 0.9717 × 1 + 0.0283 × 0 ≈ 0.9717",
             0.9716820814573542
@@ -39,25 +65,51 @@
         "label": "Key [4, -2]",
         "steps": [
           [
-            "Multiply each question entry by its matching key entry and add.",
+            "The first pair gives 8. The second takes away 6, leaving 2 points.",
             "2 × 4 + 3 × (-2) = 2",
             "Q · K₁ᵀ = [2, 3] · [4, -2] = (2 × 4) + (3 × (-2)) = 2",
-            null
+            null,
+            {
+              "label": "First match",
+              "value": 2,
+              "unit": "points"
+            }
           ],
           [
-            "Divide by the square root of the two key entries. Use a second key with score zero.",
-            "[2, 0] ÷ √2",
-            "s = [Q · K₁ᵀ, Q · K₂ᵀ]/√dₖ = [2, 0]/√2",
-            null
+            "Each key has two entries. Divide 2 by the square root of 2 to soften the lead over a second match of zero.",
+            "2 ÷ √2 ≈ 1.41421",
+            "s = [Q · K₁ᵀ, Q · K₂ᵀ]/√dₖ = [2, 0]/√2 ≈ [1.41421, 0]",
+            null,
+            {
+              "label": "Scaled match",
+              "value": 1.414213562373095,
+              "unit": "points"
+            }
           ],
           [
-            "Raise e to each scaled match to get two positive weights. Share them out by dividing each weight by their sum.",
-            "First message share ≈ 0.804",
-            "p₁ = e^(2/√2)/(e^(2/√2) + e⁰) ≈ 0.8044; p₂ = 1 − p₁ ≈ 0.1956",
-            null
+            "Raise e to about 1.41421 to get 4.113 units. A zero score still gets one unit.",
+            "exp(1.41421) ≈ 4.113 and exp(0) = 1",
+            "w₁ = e^(2/√2) ≈ 4.113, w₂ = e⁰ = 1",
+            null,
+            {
+              "label": "First weight",
+              "value": 4.113250378782927,
+              "unit": "weight units"
+            }
           ],
           [
-            "The first message is 1 and the second is 0. Their mixture tracks the first share.",
+            "Share out 5.113 units. The first message gets about 80.4% and the second gets the rest.",
+            "4.113 ÷ (4.113 + 1) ≈ 0.8044",
+            "p₁ = w₁/(w₁ + w₂) ≈ 4.113/5.113 ≈ 0.8044, p₂ = 1 − p₁ ≈ 0.1956",
+            null,
+            {
+              "label": "First share",
+              "value": 0.8044296825069569,
+              "unit": "fraction of total"
+            }
+          ],
+          [
+            "The first message carries 1 and the second carries 0. Only the first contributes, so the mix is about 0.804.",
             "0.804 × 1 + 0.196 × 0 ≈ 0.804",
             "p₁V₁ + p₂V₂ ≈ 0.8044 × 1 + 0.1956 × 0 ≈ 0.8044",
             0.8044296825069569
@@ -69,7 +121,7 @@
   {
     "title": "Move the position stamp",
     "ask": "What changes when a word moves one slot?",
-    "key": "pos is the position. Pair i writes the two coordinates of a point on a circle into slots 2i and 2i + 1. Its width wᵢ controls how much the angle changes on each move.",
+    "key": "pos is the word’s position. Pair i records height and sideways position on a circle of radius 1. The stamp length d and pair number set the divisor wᵢ.",
     "rule": "PE(pos, 2i) = sin(pos / wᵢ); PE(pos, 2i + 1) = cos(pos / wᵢ)",
     "unit": "height (sine)",
     "cases": [
@@ -77,13 +129,18 @@
         "label": "Position 3",
         "steps": [
           [
-            "Pair zero has a width of one, so the position is also the angle.",
-            "3 ÷ 10000⁰ = 3 radians",
-            "i = 0, so w₀ = 10000^(2 × 0 / d) = 1; θ = pos/w₀ = 3/1 = 3",
-            null
+            "The first pair divides by 1. At position 3, turn 3 radians from the rightmost point.",
+            "10000⁰ = 1, so 3 ÷ 1 = 3 radians",
+            "i = 0, so w₀ = 10000^(2 × 0 / d) = 1, θ = pos/w₀ = 3/1 = 3",
+            null,
+            {
+              "label": "Angle",
+              "value": 3,
+              "unit": "radians"
+            }
           ],
           [
-            "The two slots record the height and horizontal position of the point on the circle.",
+            "At 3 radians the point is near the left edge, about 0.141 above the centre.",
             "sin(3) ≈ 0.141, cos(3) ≈ -0.990",
             "PE(3, 0) = sin(θ) ≈ 0.1411; PE(3, 1) = cos(θ) ≈ -0.9900",
             0.1411200080598672
@@ -94,13 +151,18 @@
         "label": "Position 4",
         "steps": [
           [
-            "Pair zero has a width of one, so the position is also the angle.",
-            "4 ÷ 10000⁰ = 4 radians",
-            "i = 0, so w₀ = 10000^(2 × 0 / d) = 1; θ = pos/w₀ = 4/1 = 4",
-            null
+            "The first pair divides by 1. At position 4, turn 4 radians from the rightmost point.",
+            "10000⁰ = 1, so 4 ÷ 1 = 4 radians",
+            "i = 0, so w₀ = 10000^(2 × 0 / d) = 1, θ = pos/w₀ = 4/1 = 4",
+            null,
+            {
+              "label": "Angle",
+              "value": 4,
+              "unit": "radians"
+            }
           ],
           [
-            "The two slots record the height and horizontal position of the point on the circle.",
+            "At 4 radians the point has crossed below the centre. Its height is about −0.757 and it still sits to the left.",
             "sin(4) ≈ -0.757, cos(4) ≈ -0.654",
             "PE(4, 0) = sin(θ) ≈ -0.7568; PE(4, 1) = cos(θ) ≈ -0.6536",
             -0.7568024953079283

@@ -9,17 +9,37 @@
       {
         "label": "Nudge 15",
         "steps": [
-          ["Use a peak step of 0.06 after 30 warm-up nudges.", "30 nudges fill the warm-up", "top = 0.06; W = 30", 0.06],
-          ["Find the share of warm-up complete at nudge 15.", "15 ÷ 30 = 0.5 of the warm-up", "nudge/W = 15/30 = 0.5", null],
-          ["Use that share of the peak step.", "0.06 × 0.5 = 0.03 step units", "step = top × nudge/W = 0.06 × 15/30 = 0.03", 0.03]
+          ["At nudge 15, use the same warm-up target of 0.06 over 30 nudges.", "30 nudges fill the warm-up", "top = 0.06; W = 30", 0.06],
+          [
+            "Find the share of warm-up complete at nudge 15.",
+            "15 ÷ 30 = 0.5 of the warm-up",
+            "nudge/W = 15/30 = 0.5",
+            null,
+            {
+              "label": "Warm-up complete",
+              "value": 50,
+              "unit": "percent"
+            }
+          ],
+          ["Take half of the peak step to get 0.03.", "0.06 × 0.5 = 0.03 step units", "step = top × nudge/W = 0.06 × 15/30 = 0.03", 0.03]
         ]
       },
       {
         "label": "Nudge 30",
         "steps": [
-          ["Use a peak step of 0.06 after 30 warm-up nudges.", "30 nudges fill the warm-up", "top = 0.06; W = 30", 0.06],
-          ["Find the share of warm-up complete at nudge 30.", "30 ÷ 30 = 1 of the warm-up", "nudge/W = 30/30 = 1", null],
-          ["Use that share of the peak step.", "0.06 × 1 = 0.06 step units", "step = top × nudge/W = 0.06 × 30/30 = 0.06", 0.06]
+          ["At nudge 30, use the same warm-up target of 0.06 over 30 nudges.", "30 nudges fill the warm-up", "top = 0.06; W = 30", 0.06],
+          [
+            "Find the share of warm-up complete at nudge 30.",
+            "30 ÷ 30 = 1 of the warm-up",
+            "nudge/W = 30/30 = 1",
+            null,
+            {
+              "label": "Warm-up complete",
+              "value": 100,
+              "unit": "percent"
+            }
+          ],
+          ["Take all of the peak step to get 0.06.", "0.06 × 1 = 0.06 step units", "step = top × nudge/W = 0.06 × 30/30 = 0.06", 0.06]
         ]
       }
     ]
@@ -35,19 +55,24 @@
         "label": "Cap at 2.5",
         "steps": [
           [
-            "Imagine two slopes, 3 and minus 4. Square them and add to find the squared size.",
+            "Slopes 3 and −4 have squared size 25 and length five before applying the cap of 2.5.",
             "9 + 16 = 25 squared slope units",
             "g = [3, −4]; size = √(3² + (−4)²) = 5",
             5
           ],
           [
-            "Use the ratio of cap to size only when the size exceeds the cap.",
+            "Five exceeds 2.5, so scale by half.",
             "Scaling factor = 0.5",
             "c = 2.5; size = 5; factor = min(1, 2.5/5) = 0.5",
-            null
+            null,
+            {
+              "label": "Slope multiplier",
+              "value": 0.5,
+              "unit": "factor"
+            }
           ],
           [
-            "Scale both slopes together to keep their direction. The bar shows the new size.",
+            "Multiply both slopes by half to keep their direction. The length is now 2.5.",
             "5 × 0.5 = 2.5 slope units",
             "g ← [3, −4] × 0.5 = [1.5, -2]",
             2.5
@@ -58,19 +83,24 @@
         "label": "Cap at 6",
         "steps": [
           [
-            "Imagine two slopes, 3 and minus 4. Square them and add to find the squared size.",
+            "Slopes 3 and −4 have squared size 25 and length five before applying the cap of 6.",
             "9 + 16 = 25 squared slope units",
             "g = [3, −4]; size = √(3² + (−4)²) = 5",
             5
           ],
           [
-            "Use the ratio of cap to size only when the size exceeds the cap.",
+            "Five is below six, so keep the full size.",
             "Scaling factor = 1",
             "c = 6; size = 5; factor = min(1, 6/5) = 1",
-            null
+            null,
+            {
+              "label": "Slope multiplier",
+              "value": 1,
+              "unit": "factor"
+            }
           ],
           [
-            "Scale both slopes together to keep their direction. The bar shows the new size.",
+            "Multiply both slopes by one to keep their direction. The length is now five.",
             "5 × 1 = 5 slope units",
             "g ← [3, −4] × 1 = [3, -4]",
             5
@@ -89,15 +119,30 @@
       {
         "label": "Positive slope",
         "steps": [
-          ["Start with step 0.06 and slope 0.000003.", "The sign is +1 for a positive slope and 0 for zero.", "sign(0.000003) = 1", null],
           [
-            "Divide the slope by its magnitude plus a tiny cushion. The cushion keeps division defined at zero.",
-            "0.000003 ÷ 0.00000301 ≈ 0.9967",
-            "g/(|g| + 10⁻⁸) = 0.000003/(0.000003 + 0.00000001)",
-            null
+            "Start with step 0.06 and slope 0.000003.",
+            "The sign is +1 for a positive slope and 0 for zero.",
+            "sign(0.000003) = 1",
+            null,
+            {
+              "label": "Slope sign",
+              "value": 1,
+              "unit": "sign"
+            }
           ],
           [
-            "Multiply by the negative step size to move downhill.",
+            "Divide by the magnitude plus a tiny cushion. The positive slope gives about 0.997.",
+            "0.000003 ÷ 0.00000301 ≈ 0.9967",
+            "g/(|g| + 10⁻⁸) = 0.000003/(0.000003 + 0.00000001)",
+            null,
+            {
+              "label": "Adjusted slope",
+              "value": 0.9966777408637874,
+              "unit": "ratio"
+            }
+          ],
+          [
+            "Multiply by −0.06. The weight drops by about 0.0598.",
             "−0.06 × 0.9967 ≈ -0.0598 weight units",
             "−step × g/(|g| + 10⁻⁸) ≈ -0.0598",
             -0.05980066
@@ -107,14 +152,34 @@
       {
         "label": "Flat slope",
         "steps": [
-          ["Start with step 0.06 and slope 0.", "The sign is +1 for a positive slope and 0 for zero.", "sign(0) = 0", null],
           [
-            "Divide the slope by its magnitude plus a tiny cushion. The cushion keeps division defined at zero.",
+            "Start with step 0.06 and slope 0.",
+            "The sign is +1 for a positive slope and 0 for zero.",
+            "sign(0) = 0",
+            null,
+            {
+              "label": "Slope sign",
+              "value": 0,
+              "unit": "sign"
+            }
+          ],
+          [
+            "Divide by the magnitude plus a tiny cushion. The cushion makes division safe even with zero slope, giving zero.",
             "0 ÷ 0.00000001 ≈ 0.0000",
             "g/(|g| + 10⁻⁸) = 0/(0 + 0.00000001)",
-            null
+            null,
+            {
+              "label": "Adjusted slope",
+              "value": 0,
+              "unit": "ratio"
+            }
           ],
-          ["Multiply by the negative step size to move downhill.", "−0.06 × 0.0000 ≈ 0 weight units", "−step × g/(|g| + 10⁻⁸) ≈ 0", 0]
+          [
+            "Multiply by −0.06. There is no slope, so the weight stays put.",
+            "−0.06 × 0.0000 ≈ 0 weight units",
+            "−step × g/(|g| + 10⁻⁸) ≈ 0",
+            0
+          ]
         ]
       }
     ]
@@ -134,16 +199,26 @@
             "Once warm-up ends, walk through the remaining 270 nudges. At nudge 165, find the fraction walked.",
             "135 ÷ 270 = 0.5",
             "done = (165 − 30)/(300 − 30) = 0.5",
-            null
+            null,
+            {
+              "label": "Turn complete",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
-            "Walk that fraction of a half-circle. Its horizontal coordinate is the cosine.",
+            "Walk half of the half-circle to reach its top. The horizontal coordinate is zero.",
             "0.5 of a half turn gives horizontal coordinate 0",
             "cos(π × 0.5) = 0",
-            null
+            null,
+            {
+              "label": "Horizontal coordinate",
+              "value": 0,
+              "unit": "units"
+            }
           ],
           [
-            "Add one to the horizontal coordinate, halve it and take that share of the peak step.",
+            "Add one and halve to get half of the peak step. The step is 0.03.",
             "(1 + (0)) ÷ 2 × 0.06 = 0.03",
             "wave = 1 + (0) = 1; step = 0.06 × 1/2 = 0.03",
             0.03
@@ -157,16 +232,26 @@
             "Once warm-up ends, walk through the remaining 270 nudges. At nudge 300, find the fraction walked.",
             "270 ÷ 270 = 1",
             "done = (300 − 30)/(300 − 30) = 1",
-            null
+            null,
+            {
+              "label": "Turn complete",
+              "value": 100,
+              "unit": "percent"
+            }
           ],
           [
-            "Walk that fraction of a half-circle. Its horizontal coordinate is the cosine.",
+            "Walk the whole half-circle to reach the left edge. The horizontal coordinate is −1.",
             "1 of a half turn gives horizontal coordinate -1",
             "cos(π × 1) = -1",
-            null
+            null,
+            {
+              "label": "Horizontal coordinate",
+              "value": -1,
+              "unit": "units"
+            }
           ],
           [
-            "Add one to the horizontal coordinate, halve it and take that share of the peak step.",
+            "Add one and halve to get zero of the peak step. The step is zero.",
             "(1 + (-1)) ÷ 2 × 0.06 = 0",
             "wave = 1 + (-1) = 0; step = 0.06 × 0/2 = 0",
             0
@@ -185,27 +270,42 @@
       {
         "label": "Decay 0.1",
         "steps": [
-          ["Track a weight of 2 with step size 0.03.", "Start at 2 weight units", "w = 2; step = 0.03", 2],
+          ["The weight starts at two with a step of 0.03. Apply decay of 0.1.", "Start at 2 weight units", "w = 2; step = 0.03", 2],
           [
             "Multiply the step by the decay setting of 0.1 to get the share to remove.",
             "0.03 × 0.1 = 0.003 removed share",
             "1 − step × decay = 1 − 0.03 × 0.1 = 0.997",
-            null
+            null,
+            {
+              "label": "Share removed",
+              "value": 0.3,
+              "unit": "percent"
+            }
           ],
-          ["Keep the remaining share of the original weight.", "2 × 0.997 = 1.994 weight units", "w ← 2 × (1 − 0.03 × 0.1) = 1.994", 1.994]
+          [
+            "Keep 99.7% of the original two units. The weight ends at 1.994.",
+            "2 × 0.997 = 1.994 weight units",
+            "w ← 2 × (1 − 0.03 × 0.1) = 1.994",
+            1.994
+          ]
         ]
       },
       {
         "label": "Decay 0",
         "steps": [
-          ["Track a weight of 2 with step size 0.03.", "Start at 2 weight units", "w = 2; step = 0.03", 2],
+          ["The weight starts at two with a step of 0.03. Leave decay off.", "Start at 2 weight units", "w = 2; step = 0.03", 2],
           [
             "Multiply the step by the decay setting of 0 to get the share to remove.",
             "0.03 × 0 = 0 removed share",
             "1 − step × decay = 1 − 0.03 × 0 = 1",
-            null
+            null,
+            {
+              "label": "Share removed",
+              "value": 0,
+              "unit": "percent"
+            }
           ],
-          ["Keep the remaining share of the original weight.", "2 × 1 = 2 weight units", "w ← 2 × (1 − 0.03 × 0) = 2", 2.0]
+          ["Keep all of the original two units. The weight ends at two.", "2 × 1 = 2 weight units", "w ← 2 × (1 − 0.03 × 0) = 2", 2.0]
         ]
       }
     ]

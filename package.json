@@ -1,8 +1,8 @@
 {
-  "name": "learnllms",
+  "name": "decodellms",
   "version": "1.0.0",
   "private": true,
-  "description": "learnLLMs, LLMs from scratch: an interactive course that explains large language models to complete beginners.",
+  "description": "decodeLLMs, LLMs from scratch: an interactive course that explains large language models to complete beginners.",
   "type": "module",
   "engines": {
     "node": ">=20"

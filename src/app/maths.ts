@@ -26,7 +26,7 @@ export async function openMaths(lesson: string, opener: HTMLButtonElement): Prom
   );
   const content = h('div.maths-content', live);
 
-  dialog.append(h('header', h('div', h('span.maths-kicker', 'learnLLMs · Maths'), heading), close), content);
+  dialog.append(h('header', h('div', h('span.maths-kicker', 'decodeLLMs · Maths'), heading), close), content);
   dialog.addEventListener('click', (event) => {
     if (event.target !== dialog) return;
     const r = dialog.getBoundingClientRect();
@@ -85,16 +85,20 @@ function mount(
   const full = h('div.maths-full', rule, key, substitution);
   const unit = h('span');
   const chartHeading = h('strong', 'Compare cases');
-  const chart = h('section.maths-compare', { 'aria-label': 'Compare the two cases' }, h('div.maths-caption', chartHeading, unit));
+  const chart = h(
+    'section.maths-compare',
+    { 'aria-label': 'Compare the two cases', 'aria-live': 'polite', 'aria-atomic': 'true' },
+    h('div.maths-caption', chartHeading, unit),
+  );
   const graph = [0, 1].map(() => {
     const label = h('span');
     const value = h('strong');
-    const detail = h('p.maths-comparison-detail');
     const fill = h('i');
     const track = h('div.maths-track', { 'aria-hidden': 'true' }, fill);
     const counters = h('div.maths-counters', { 'aria-hidden': 'true', hidden: true });
-    chart.append(h('div.maths-row', h('div.maths-caption', label, value), detail, track, counters));
-    return { label, value, detail, fill, track, counters };
+    const container = h('div.maths-row', h('div.maths-caption', label, value), track, counters);
+    chart.append(container);
+    return { container, label, value, fill, track, counters };
   });
   const scale = h('div.maths-scale', { 'aria-hidden': 'true' }, h('span'), h('span', '0'), h('span'));
   chart.append(scale);
@@ -128,13 +132,13 @@ function mount(
   const previous = action('previous', '← Previous', () => {
     if (step === 0) return;
     step--;
-    paint();
+    paint(true);
     revealExplanation();
   });
   const next = action('next', 'Next →', () => {
     if (step === topic.cases[active].steps.length - 1) return;
     step++;
-    paint();
+    paint(true);
     revealExplanation();
   });
   const replay = action('replay', '↺ Replay', () => {
@@ -168,41 +172,55 @@ function mount(
     progress.textContent = `Step ${step + 1} of ${count}`;
     previous.setAttribute('aria-disabled', String(step === 0));
     next.setAttribute('aria-disabled', String(step === count - 1));
-    unit.textContent = topic.unit;
     levels.forEach((b, i) => b.setAttribute('aria-pressed', String(level === i + 1)));
-    const values = topic.cases.flatMap((c) => c.steps.flatMap((s) => (s[3] === null ? [] : [s[3]])));
-    const max = Math.max(...values.map(Math.abs)) || 1;
+    // Keep the topic scale stable across result steps. A temporary measure, such as a
+    // dot product before a probability, gets a separate axis shared by both cases.
+    const measure = topic.cases[active].steps[step][4];
+    const amounts = topic.cases.map(({ steps }) => {
+      const current = steps[step];
+      return current[3] === null ? current[4].value : current[3];
+    });
+    chartHeading.textContent = measure?.label ?? 'Compare cases';
+    unit.textContent = measure?.unit ?? topic.unit;
+    const values = topic.cases.flatMap(({ steps }) =>
+      steps.flatMap((s) => {
+        if ((s[4]?.unit ?? topic.unit) !== unit.textContent) return [];
+        return [s[3] === null ? s[4].value : s[3]];
+      }),
+    );
+    const whole = unit.textContent === 'fraction of total' ? 1 : /^percent\b/.test(unit.textContent) ? 100 : 0;
+    const max = Math.max(whole, ...values.map(Math.abs)) || 1;
     const signed = values.some((v) => v < 0);
     chart.classList.toggle('signed', signed);
-    const tiles = countable(topic.unit, max, values);
-    const between = topic.cases.every((c) => c.steps[step]?.[3] == null);
-    unit.hidden = between;
-    chartHeading.textContent = between ? 'Follow the inputs' : 'Compare cases';
-    scale.hidden = between;
+    const tiles = countable(unit.textContent, max, values);
     scale.firstElementChild!.textContent = signed ? number.format(-max) : '';
     scale.lastElementChild!.textContent = number.format(max);
     cases.forEach((b, i) => {
       const c = topic.cases[i];
-      const [description, calculation, , value] = c.steps[step] ?? ['', '', '', null];
+      const value = amounts[i];
       const row = graph[i];
       b.textContent = c.label;
       b.setAttribute('aria-pressed', String(active === i));
       row.label.textContent = c.label;
-      row.value.hidden = value === null;
-      row.value.textContent = value === null ? '' : number.format(value);
-      row.detail.hidden = value !== null;
-      row.detail.textContent = level === 1 ? description : calculation;
-      row.track.hidden = tiles || value === null;
-      row.counters.hidden = !tiles || value === null;
+      row.container.setAttribute('aria-current', String(active === i));
+      row.value.textContent = number.format(value);
+      row.track.hidden = tiles;
+      row.counters.hidden = !tiles;
       if (!row.counters.hidden) {
         while (row.counters.childElementCount > max) row.counters.lastElementChild!.remove();
         while (row.counters.childElementCount < max) row.counters.append(h('i'));
-        [...row.counters.children].forEach((cell, j) => cell.classList.toggle('filled', j < (value ?? 0)));
+        [...row.counters.children].forEach((cell, j) => cell.classList.toggle('filled', j < value));
       }
-      row.fill.style.setProperty('--value', String((value ?? 0) / max));
+      row.fill.style.setProperty('--value', String(value / max));
       if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        row.fill.getAnimations().forEach((animation) => animation.cancel());
-        row.fill.animate([{ transform: 'scaleX(0)' }, {}], { duration: 400, easing: 'ease-out' });
+        const mark = tiles ? row.counters : row.fill;
+        mark.getAnimations().forEach((animation) => animation.cancel());
+        mark.animate(
+          tiles
+            ? [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]
+            : [{ transform: 'scaleX(0)' }, { transform: 'scaleX(var(--value))' }],
+          { duration: 400, easing: 'ease-out' },
+        );
       }
     });
   }

@@ -144,17 +144,18 @@ function dualPath(host: HTMLElement): void {
       label(29, 17, 'Input'),
       label(142, 17, mode === 'merged' ? 'Copy W + BA' : 'Frozen W'),
       label(270, 17, 'Output'),
-      path('M53 43 H245'),
+      path('M53 43 H248'),
       cells(29, 43, input),
       cells(142, 43, input, mode === 'merged' ? 'depth-closer lora-old' : 'lora-old'),
       complete ? cells(271, 43, output, 'lora-final') : cells(271, 43, input, 'depth-closer lora-old'),
     );
     if (complete) svg.append(label(271, 71, vector(output)));
+    const correctionPath = 'M214 95 Q228 91 228 43';
     if (branch) {
       UI.add(svg, [
         path('M29 55 C29 89 53 95 80 95'),
         path('M106 95 H165', stage < 2 ? 'lora-wait' : ''),
-        path('M214 95 Q244 91 244 55', stage < 3 ? 'lora-wait' : ''),
+        path(correctionPath, stage < 3 ? 'lora-wait' : ''),
         label(93, 77, 'Shrink'),
         label(190, 77, 'Expand'),
         stage >= 1 ? cells(93, 95, [ax], stage === 1 ? 'lora-final' : '') : null,
@@ -166,7 +167,8 @@ function dualPath(host: HTMLElement): void {
               return s('line', { x1: x, y1: 128, x2: x + n * 4, y2: 128, class: 'depth-closer lora-signed' });
             })
           : [],
-        label(244, 47, '+', 'lora-plus'),
+        s('circle', { cx: 228, cy: 43, r: 12, class: 'lora-node' }),
+        label(228, 47, '+', 'lora-plus'),
       ]);
     } else if (mode === 'merged') {
       svg.append(path('M140 99 V57', 'lora-dashed'), cells(140, 100, product[0]), label(140, 127, 'Fold into the copy'));
@@ -176,7 +178,7 @@ function dualPath(host: HTMLElement): void {
           ['M53 43 H117', input],
           ['M29 55 C29 89 53 95 81 95', input],
           ['M105 95 H166', [ax]],
-          ['M215 95 Q244 91 244 43 H271', update],
+          [correctionPath + ' H271', update],
         ] as const)
       : ([
           [mode === 'merged' ? 'M140 100 V43' : 'M53 43 H117', input],

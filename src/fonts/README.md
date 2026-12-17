@@ -1,6 +1,6 @@
 # The wordmark font
 
-`newsreader-italic-wordmark.woff2` (about 1 kB) holds three glyphs, "L", "M" and "s": the letters of the italic "LLMs" in the wordmark. With it, a page does not have to fetch the whole Newsreader italic (147 kB) to draw one word. It is declared as `learnLLMs wordmark` in `src/styles/layout.css`.
+`newsreader-italic-wordmark.woff2` (about 1 kB) holds three glyphs, "L", "M" and "s": the letters of the italic "LLMs" in the wordmark. With it, a page does not have to fetch the whole Newsreader italic (147 kB) to draw one word. It is declared as `decodeLLMs wordmark` in `src/styles/layout.css`.
 
 It has no other letters. **If the wordmark's italic text changes, make the file again with the new letters.**
 

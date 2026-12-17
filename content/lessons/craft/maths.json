@@ -10,15 +10,20 @@
       {
         "label": "2 tries",
         "steps": [
-          ["The teacher passed 213 of its 300 sample sentences.", "213 ÷ 300 = 71 percent pass", "p = 213/300 = 0.71", 71],
           [
-            "Each independently sampled answer has a 29% chance to miss. Multiply one miss chance for each try.",
+            "The teacher passed 213 of 300 sentences. Use that 71% pass rate for each of two independent tries.",
+            "213 ÷ 300 = 71 percent pass",
+            "p = 213/300 = 0.71",
+            71
+          ],
+          [
+            "Multiply the 29% miss chance by itself across two tries to get 8.41%.",
             "0.29 raised to 2 ≈ 8.41 percent all miss",
             "(1 − p)^n = 0.29^2 ≈ 0.084100",
             8.41
           ],
           [
-            "Take the complement to get runs with at least one good answer.",
+            "Subtract the chance that both tries miss from 100%. About 91.59% of runs have a pass.",
             "100 − 8.41 ≈ 91.59 percent",
             "1 − (1 − p)^n ≈ 0.915900",
             91.59
@@ -28,15 +33,20 @@
       {
         "label": "4 tries",
         "steps": [
-          ["The teacher passed 213 of its 300 sample sentences.", "213 ÷ 300 = 71 percent pass", "p = 213/300 = 0.71", 71],
           [
-            "Each independently sampled answer has a 29% chance to miss. Multiply one miss chance for each try.",
+            "The teacher passed 213 of 300 sentences. Use that 71% pass rate for each of four independent tries.",
+            "213 ÷ 300 = 71 percent pass",
+            "p = 213/300 = 0.71",
+            71
+          ],
+          [
+            "Multiply the 29% miss chance by itself across four tries to get about 0.71%.",
             "0.29 raised to 4 ≈ 0.71 percent all miss",
             "(1 − p)^n = 0.29^4 ≈ 0.007073",
             0.7073
           ],
           [
-            "Take the complement to get runs with at least one good answer.",
+            "Subtract the chance that all four tries miss from 100%. About 99.29% of runs have a pass.",
             "100 − 0.71 ≈ 99.29 percent",
             "1 − (1 − p)^n ≈ 0.992927",
             99.2927

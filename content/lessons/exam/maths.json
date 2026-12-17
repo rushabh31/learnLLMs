@@ -10,15 +10,30 @@
       {
         "label": "4 right out of 5",
         "steps": [
-          ["Count 4 right answers in 5 questions.", "4 ÷ 5 ≈ 0.800 right share", "p = score = 4/5 ≈ 0.800", 80.0],
           [
-            "Multiply the right share by the wrong share to get the spread of a single question.",
-            "0.800 × 0.200 ≈ 0.1600",
-            "spread = p × (1 − p) ≈ 0.1600",
-            null
+            "Count 4 right answers in 5 questions.",
+            "4 ÷ 5 ≈ 0.800 right share",
+            "p = score = 4/5 ≈ 0.800",
+            null,
+            {
+              "label": "Score",
+              "value": 80.0,
+              "unit": "percent"
+            }
           ],
           [
-            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "Multiply the right and wrong shares for 5 questions. The same 80% score gives a spread of 0.16.",
+            "0.800 × 0.200 ≈ 0.1600",
+            "spread = p × (1 − p) ≈ 0.1600",
+            null,
+            {
+              "label": "Score × miss rate",
+              "value": 0.16,
+              "unit": "squared share"
+            }
+          ],
+          [
+            "Divide by 5 independent questions and take the square root. One standard error is about 17.89 percentage points.",
             "√(0.1600 ÷ 5) ≈ 17.89 points",
             "SE = √(p × (1 − p)/n) ≈ 0.1789",
             17.8885
@@ -28,15 +43,30 @@
       {
         "label": "80 right out of 100",
         "steps": [
-          ["Count 80 right answers in 100 questions.", "80 ÷ 100 ≈ 0.800 right share", "p = score = 80/100 ≈ 0.800", 80.0],
           [
-            "Multiply the right share by the wrong share to get the spread of a single question.",
-            "0.800 × 0.200 ≈ 0.1600",
-            "spread = p × (1 − p) ≈ 0.1600",
-            null
+            "Count 80 right answers in 100 questions.",
+            "80 ÷ 100 ≈ 0.800 right share",
+            "p = score = 80/100 ≈ 0.800",
+            null,
+            {
+              "label": "Score",
+              "value": 80.0,
+              "unit": "percent"
+            }
           ],
           [
-            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "Multiply the right and wrong shares for 100 questions. The same 80% score gives a spread of 0.16.",
+            "0.800 × 0.200 ≈ 0.1600",
+            "spread = p × (1 − p) ≈ 0.1600",
+            null,
+            {
+              "label": "Score × miss rate",
+              "value": 0.16,
+              "unit": "squared share"
+            }
+          ],
+          [
+            "Divide by 100 independent questions and take the square root. One standard error is about 4.0 percentage points.",
             "√(0.1600 ÷ 100) ≈ 4.00 points",
             "SE = √(p × (1 − p)/n) ≈ 0.0400",
             4.0
@@ -56,15 +86,30 @@
       {
         "label": "18 right out of 21",
         "steps": [
-          ["Count 18 right answers in 21 questions.", "18 ÷ 21 ≈ 0.857 right share", "p = score = 18/21 ≈ 0.857", 85.7143],
           [
-            "Multiply the right share by the wrong share to get the spread of a single question.",
-            "0.857 × 0.143 ≈ 0.1224",
-            "spread = p × (1 − p) ≈ 0.1224",
-            null
+            "Count 18 right answers in 21 questions.",
+            "18 ÷ 21 ≈ 0.857 right share",
+            "p = score = 18/21 ≈ 0.857",
+            null,
+            {
+              "label": "Score",
+              "value": 85.7143,
+              "unit": "percent"
+            }
           ],
           [
-            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "Multiply the right and wrong shares for 21 questions. The spread is about 0.1224.",
+            "0.857 × 0.143 ≈ 0.1224",
+            "spread = p × (1 − p) ≈ 0.1224",
+            null,
+            {
+              "label": "Score × miss rate",
+              "value": 0.12244897959183673,
+              "unit": "squared share"
+            }
+          ],
+          [
+            "Divide by 21 independent questions and take the square root. One standard error is about 7.64 percentage points.",
             "√(0.1224 ÷ 21) ≈ 7.64 points",
             "SE = √(p × (1 − p)/n) ≈ 0.0764",
             7.636
@@ -74,15 +119,30 @@
       {
         "label": "80 right out of 100",
         "steps": [
-          ["Count 80 right answers in 100 questions.", "80 ÷ 100 ≈ 0.800 right share", "p = score = 80/100 ≈ 0.800", 80.0],
           [
-            "Multiply the right share by the wrong share to get the spread of a single question.",
-            "0.800 × 0.200 ≈ 0.1600",
-            "spread = p × (1 − p) ≈ 0.1600",
-            null
+            "Count 80 right answers in 100 questions.",
+            "80 ÷ 100 ≈ 0.800 right share",
+            "p = score = 80/100 ≈ 0.800",
+            null,
+            {
+              "label": "Score",
+              "value": 80.0,
+              "unit": "percent"
+            }
           ],
           [
-            "Divide over independent questions, then take the square root. This gives one estimated standard error in percentage points.",
+            "Multiply the right and wrong shares for 100 questions. The same 80% score gives a spread of 0.16.",
+            "0.800 × 0.200 ≈ 0.1600",
+            "spread = p × (1 − p) ≈ 0.1600",
+            null,
+            {
+              "label": "Score × miss rate",
+              "value": 0.16,
+              "unit": "squared share"
+            }
+          ],
+          [
+            "Divide by 100 independent questions and take the square root. One standard error is about 4.0 percentage points.",
             "√(0.1600 ÷ 100) ≈ 4.00 points",
             "SE = √(p × (1 − p)/n) ≈ 0.0400",
             4.0
@@ -103,19 +163,24 @@
         "label": "5 wins and 0 losses",
         "steps": [
           [
-            "Give the two models the same five questions. Count only answers where exactly one of them is right.",
+            "Out of five questions, the models disagree on all five. Count both wins and losses.",
             "5 + 0 = 5 disagreements",
             "b = 5; c = 0; n = 5",
-            null
+            null,
+            {
+              "label": "Disagreements",
+              "value": 5,
+              "unit": "questions"
+            }
           ],
           [
-            "Take away losses from wins and divide by all five questions. Ties add zero.",
+            "Subtract zero losses from five wins and divide by five. That gives a lead of 100 percentage points.",
             "(5 − 0) ÷ 5 = 100 percentage points",
             "gap = (b − c)/n = 1",
             100.0
           ],
           [
-            "Take the root of the disagreement count first, then divide by five. This estimates uncertainty under the equal-performance assumption.",
+            "If the models are equally strong, estimate uncertainty by taking the square root of five disagreements and dividing by five. That gives about 44.72 points.",
             "√5 ÷ 5 ≈ 44.72 points",
             "SE ≈ √(b + c)/n ≈ 0.4472",
             44.7214
@@ -126,19 +191,24 @@
         "label": "3 wins and 1 loss",
         "steps": [
           [
-            "Give the two models the same five questions. Count only answers where exactly one of them is right.",
+            "Out of five questions, the models disagree on four. Count both wins and losses.",
             "3 + 1 = 4 disagreements",
             "b = 3; c = 1; n = 5",
-            null
+            null,
+            {
+              "label": "Disagreements",
+              "value": 4,
+              "unit": "questions"
+            }
           ],
           [
-            "Take away losses from wins and divide by all five questions. Ties add zero.",
+            "Subtract one loss from three wins and divide by five. That gives a lead of 40 percentage points.",
             "(3 − 1) ÷ 5 = 40 percentage points",
             "gap = (b − c)/n = 0.4",
             40.0
           ],
           [
-            "Take the root of the disagreement count first, then divide by five. This estimates uncertainty under the equal-performance assumption.",
+            "If the models are equally strong, estimate uncertainty by taking the square root of four disagreements and dividing by five. That gives about 40 points.",
             "√4 ÷ 5 ≈ 40.00 points",
             "SE ≈ √(b + c)/n ≈ 0.4000",
             40.0

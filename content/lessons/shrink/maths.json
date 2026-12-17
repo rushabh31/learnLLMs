@@ -14,17 +14,27 @@
             "One bit has two settings. Use 4 bits to label the marks, keeping zero and one spare.",
             "2^4 = 16 labels",
             "L = 2^(4 − 1) − 1 = 7 marks to either side",
-            null
+            null,
+            {
+              "label": "Available labels",
+              "value": 16,
+              "unit": "labels"
+            }
           ],
           ["Spread the 7 marks on each side evenly as far as 1.47.", "1.47 ÷ 7 ≈ 0.2100 units per mark", "s = m/L = 1.47/7 ≈ 0.2100", 0.21],
           [
-            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "Divide −0.38 by the gap of 0.21. The nearest whole mark is −2.",
             "−0.38 ÷ 0.2100 ≈ -1.81, nearest mark -2",
             "q = round(w/s) = round(-1.810) = -2; −7 ≤ -2 ≤ 7",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": -2,
+              "unit": "steps"
+            }
           ],
           [
-            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "Multiply mark −2 by 0.21 to reconstruct −0.42.",
             "-2 × 0.2100 ≈ -0.4200 weight units",
             "ŵ = q × s = -2 × (1.47/7) ≈ -0.4200; |ŵ − w| ≈ 0.0400",
             -0.42
@@ -38,17 +48,27 @@
             "One bit has two settings. Use 3 bits to label the marks, keeping zero and one spare.",
             "2^3 = 8 labels",
             "L = 2^(3 − 1) − 1 = 3 marks to either side",
-            null
+            null,
+            {
+              "label": "Available labels",
+              "value": 8,
+              "unit": "labels"
+            }
           ],
           ["Spread the 3 marks on each side evenly as far as 1.47.", "1.47 ÷ 3 ≈ 0.4900 units per mark", "s = m/L = 1.47/3 ≈ 0.4900", 0.49],
           [
-            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "Divide −0.38 by the gap of 0.49. The nearest whole mark is −1.",
             "−0.38 ÷ 0.4900 ≈ -0.78, nearest mark -1",
             "q = round(w/s) = round(-0.776) = -1; −3 ≤ -1 ≤ 3",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": -1,
+              "unit": "steps"
+            }
           ],
           [
-            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "Multiply mark −1 by 0.49 to reconstruct −0.49.",
             "-1 × 0.4900 ≈ -0.4900 weight units",
             "ŵ = q × s = -1 × (1.47/3) ≈ -0.4900; |ŵ − w| ≈ 0.1100",
             -0.49
@@ -71,17 +91,27 @@
             "One bit has two settings. Use 4 bits to label the marks, keeping zero and one spare.",
             "2^4 = 16 labels",
             "L = 2^(4 − 1) − 1 = 7 marks to either side",
-            null
+            null,
+            {
+              "label": "Available labels",
+              "value": 16,
+              "unit": "labels"
+            }
           ],
           ["Spread the 7 marks on each side evenly as far as 1.47.", "1.47 ÷ 7 ≈ 0.2100 units per mark", "s = m/L = 1.47/7 ≈ 0.2100", 0.21],
           [
-            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "Divide −0.38 by the gap of 0.21. The nearest whole mark is −2.",
             "−0.38 ÷ 0.2100 ≈ -1.81, nearest mark -2",
             "q = round(w/s) = round(-1.810) = -2; −7 ≤ -2 ≤ 7",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": -2,
+              "unit": "steps"
+            }
           ],
           [
-            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "Multiply mark −2 by 0.21 to reconstruct −0.42.",
             "-2 × 0.2100 ≈ -0.4200 weight units",
             "ŵ = q × s = -2 × (1.47/7) ≈ -0.4200; |ŵ − w| ≈ 0.0400",
             -0.42
@@ -95,17 +125,27 @@
             "One bit has two settings. Use 3 bits to label the marks, keeping zero and one spare.",
             "2^3 = 8 labels",
             "L = 2^(3 − 1) − 1 = 3 marks to either side",
-            null
+            null,
+            {
+              "label": "Available labels",
+              "value": 8,
+              "unit": "labels"
+            }
           ],
           ["Spread the 3 marks on each side evenly as far as 1.47.", "1.47 ÷ 3 ≈ 0.4900 units per mark", "s = m/L = 1.47/3 ≈ 0.4900", 0.49],
           [
-            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "Divide −0.38 by the gap of 0.49. The nearest whole mark is −1.",
             "−0.38 ÷ 0.4900 ≈ -0.78, nearest mark -1",
             "q = round(w/s) = round(-0.776) = -1; −3 ≤ -1 ≤ 3",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": -1,
+              "unit": "steps"
+            }
           ],
           [
-            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "Multiply mark −1 by 0.49 to reconstruct −0.49.",
             "-1 × 0.4900 ≈ -0.4900 weight units",
             "ŵ = q × s = -1 × (1.47/3) ≈ -0.4900; |ŵ − w| ≈ 0.1100",
             -0.49
@@ -129,17 +169,27 @@
             "One bit has two settings. Use 4 bits to label the marks, keeping zero and one spare.",
             "2^4 = 16 labels",
             "L = 2^(4 − 1) − 1 = 7 marks to either side",
-            null
+            null,
+            {
+              "label": "Available labels",
+              "value": 16,
+              "unit": "labels"
+            }
           ],
           ["Spread the 7 marks on each side evenly as far as 1.47.", "1.47 ÷ 7 ≈ 0.2100 units per mark", "s = m/L = 1.47/7 ≈ 0.2100", 0.21],
           [
-            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "Divide −0.38 by the gap of 0.21. The nearest whole mark is −2.",
             "−0.38 ÷ 0.2100 ≈ -1.81, nearest mark -2",
             "q = round(w/s) = round(-1.810) = -2; −7 ≤ -2 ≤ 7",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": -2,
+              "unit": "steps"
+            }
           ],
           [
-            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "Multiply mark −2 by 0.21 to reconstruct −0.42.",
             "-2 × 0.2100 ≈ -0.4200 weight units",
             "ŵ = q × s = -2 × (1.47/7) ≈ -0.4200; |ŵ − w| ≈ 0.0400",
             -0.42
@@ -153,17 +203,27 @@
             "One bit has two settings. Use 3 bits to label the marks, keeping zero and one spare.",
             "2^3 = 8 labels",
             "L = 2^(3 − 1) − 1 = 3 marks to either side",
-            null
+            null,
+            {
+              "label": "Available labels",
+              "value": 8,
+              "unit": "labels"
+            }
           ],
           ["Spread the 3 marks on each side evenly as far as 1.47.", "1.47 ÷ 3 ≈ 0.4900 units per mark", "s = m/L = 1.47/3 ≈ 0.4900", 0.49],
           [
-            "Divide the weight by the gap. Round that result to the nearest whole mark.",
+            "Divide −0.38 by the gap of 0.49. The nearest whole mark is −1.",
             "−0.38 ÷ 0.4900 ≈ -0.78, nearest mark -1",
             "q = round(w/s) = round(-0.776) = -1; −3 ≤ -1 ≤ 3",
-            null
+            null,
+            {
+              "label": "Nearest mark",
+              "value": -1,
+              "unit": "steps"
+            }
           ],
           [
-            "Multiply the selected mark by the gap to get the weight used in calculations.",
+            "Multiply mark −1 by 0.49 to reconstruct −0.49.",
             "-1 × 0.4900 ≈ -0.4900 weight units",
             "ŵ = q × s = -1 × (1.47/3) ≈ -0.4900; |ŵ − w| ≈ 0.1100",
             -0.49
@@ -182,8 +242,28 @@
       {
         "label": "4 bits each",
         "steps": [
-          ["The model has 3,643 numbers to store.", "3,643 stored numbers", "numbers = 3643", null],
-          ["Give each number 4 bits.", "3643 × 4 = 14572 bits", "numbers × b = 14572", null],
+          [
+            "The model still has 3,643 numbers. Four bits per number changes the file size, while the count stays fixed.",
+            "3,643 stored numbers",
+            "numbers = 3643",
+            null,
+            {
+              "label": "Stored numbers",
+              "value": 3643,
+              "unit": "weights"
+            }
+          ],
+          [
+            "Give each number 4 bits.",
+            "3643 × 4 = 14572 bits",
+            "numbers × b = 14572",
+            null,
+            {
+              "label": "Packed size",
+              "value": 14572,
+              "unit": "bits"
+            }
+          ],
           [
             "Pack eight bits per byte. The last byte needs 4 padding bits. The separate scales and metadata are extra.",
             "14572 ÷ 8 = 1821.5; store 1822 whole bytes",
@@ -195,8 +275,28 @@
       {
         "label": "32 bits each",
         "steps": [
-          ["The model has 3,643 numbers to store.", "3,643 stored numbers", "numbers = 3643", null],
-          ["Give each number 32 bits.", "3643 × 32 = 116576 bits", "numbers × b = 116576", null],
+          [
+            "The model still has 3,643 numbers. Thirty-two bits per number changes the file size, while the count stays fixed.",
+            "3,643 stored numbers",
+            "numbers = 3643",
+            null,
+            {
+              "label": "Stored numbers",
+              "value": 3643,
+              "unit": "weights"
+            }
+          ],
+          [
+            "Give each number 32 bits.",
+            "3643 × 32 = 116576 bits",
+            "numbers × b = 116576",
+            null,
+            {
+              "label": "Packed size",
+              "value": 116576,
+              "unit": "bits"
+            }
+          ],
           [
             "Pack eight bits per byte. The last byte needs 0 padding bits. The separate scales and metadata are extra.",
             "116576 ÷ 8 = 14572; store 14572 whole bytes",
@@ -218,19 +318,19 @@
         "label": "Plug on",
         "steps": [
           [
-            "Use an invented input with two coordinates, 2 and 1. The frozen table gives one output.",
+            "Before applying the active plug, the frozen table subtracts the second input from the first. Two minus one gives one.",
             "2 − 1 = 1 output unit",
             "x₂ · Û = 2 × 1 + 1 × (−1) = 1",
             1
           ],
           [
-            "Combine the input using the plug’s first table. The second table scales that result.",
+            "The first table produces four. Scaling by one half gives two.",
             "2 + 2 = 4; 4 × 0.5 = 2",
             "(x₂ · A) · B = (2 × 1 + 1 × 2) × 0.5 = 2",
             2
           ],
           [
-            "Add the frozen output, the plug correction and the bias of minus half.",
+            "Add two to the frozen output of one and subtract half for the bias. That leaves 2.5.",
             "1 + 2 − 0.5 = 2.5",
             "z = x₂ · Û + (x₂ · A) · B + b̂ = 1 + 2 + (−0.5) = 2.5",
             2.5
@@ -241,19 +341,19 @@
         "label": "Plug off",
         "steps": [
           [
-            "Use an invented input with two coordinates, 2 and 1. The frozen table gives one output.",
+            "Before applying the disabled plug, the frozen table subtracts the second input from the first. Two minus one gives one.",
             "2 − 1 = 1 output unit",
             "x₂ · Û = 2 × 1 + 1 × (−1) = 1",
             1
           ],
           [
-            "Combine the input using the plug’s first table. The second table scales that result.",
+            "The first table produces four. Scaling by zero turns off the correction.",
             "2 + 2 = 4; 4 × 0 = 0",
             "(x₂ · A) · B = (2 × 1 + 1 × 2) × 0 = 0",
             0
           ],
           [
-            "Add the frozen output, the plug correction and the bias of minus half.",
+            "Add zero to the frozen output of one and subtract half for the bias. That leaves 0.5.",
             "1 + 0 − 0.5 = 0.5",
             "z = x₂ · Û + (x₂ · A) · B + b̂ = 1 + 0 + (−0.5) = 0.5",
             0.5

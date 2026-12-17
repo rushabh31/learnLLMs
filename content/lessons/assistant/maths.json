@@ -10,22 +10,37 @@
         "label": "Reply only",
         "steps": [
           [
-            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "The prompt word gets a quarter of the chance, mat gets half and stop is certain. Only mat and stop will count.",
             "¼, ½, 1 are shares of chance",
             "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
-            null
+            null,
+            {
+              "label": "Prompt chance",
+              "value": 25,
+              "unit": "percent"
+            }
           ],
           [
-            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "A quarter chance costs about 1.386 nats. Set this prompt cost aside. Mat costs 0.693 and stop costs zero.",
             "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
             "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
-            null
+            null,
+            {
+              "label": "Prompt cost",
+              "value": 1.3862943611198906,
+              "unit": "nats"
+            }
           ],
           [
             "Grade 2 of the three targets. The prompt stays visible whether it earns a grade or not.",
             "0 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 0.693 nats total",
             "−Σ mₜ ln pₜ ≈ 0.693 nats",
-            null
+            null,
+            {
+              "label": "Graded cost",
+              "value": 0.6931471805599453,
+              "unit": "nats"
+            }
           ],
           [
             "Share the total cost over the 2 graded targets. The mean is about 0.347 nats each.",
@@ -39,22 +54,37 @@
         "label": "All three tokens",
         "steps": [
           [
-            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "The prompt word gets a quarter of the chance, mat gets half and stop is certain. All three will count.",
             "¼, ½, 1 are shares of chance",
             "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
-            null
+            null,
+            {
+              "label": "Prompt chance",
+              "value": 25,
+              "unit": "percent"
+            }
           ],
           [
-            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "A quarter chance costs about 1.386 nats. Include this prompt cost. Mat costs 0.693 and stop costs zero.",
             "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
             "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
-            null
+            null,
+            {
+              "label": "Prompt cost",
+              "value": 1.3862943611198906,
+              "unit": "nats"
+            }
           ],
           [
             "Grade 3 of the three targets. The prompt stays visible whether it earns a grade or not.",
             "1 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 2.079 nats total",
             "−Σ mₜ ln pₜ ≈ 2.079 nats",
-            null
+            null,
+            {
+              "label": "Graded cost",
+              "value": 2.0794415416798357,
+              "unit": "nats"
+            }
           ],
           [
             "Share the total cost over the 3 graded targets. The mean is about 0.693 nats each.",
@@ -78,22 +108,37 @@
         "label": "Reply only",
         "steps": [
           [
-            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "The prompt word gets a quarter of the chance, mat gets half and stop is certain. Only mat and stop will count.",
             "¼, ½, 1 are shares of chance",
             "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
-            null
+            null,
+            {
+              "label": "Prompt chance",
+              "value": 25,
+              "unit": "percent"
+            }
           ],
           [
-            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "A quarter chance costs about 1.386 nats. Set this prompt cost aside. Mat costs 0.693 and stop costs zero.",
             "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
             "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
-            null
+            null,
+            {
+              "label": "Prompt cost",
+              "value": 1.3862943611198906,
+              "unit": "nats"
+            }
           ],
           [
             "Grade 2 of the three targets. The prompt stays visible whether it earns a grade or not.",
             "0 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 0.693 nats total",
             "−Σ mₜ ln pₜ ≈ 0.693 nats",
-            null
+            null,
+            {
+              "label": "Graded cost",
+              "value": 0.6931471805599453,
+              "unit": "nats"
+            }
           ],
           [
             "Share the total cost over the 2 graded targets. The mean is about 0.347 nats each.",
@@ -107,22 +152,37 @@
         "label": "All three tokens",
         "steps": [
           [
-            "Imagine three targets: a prompt word, mat and stop. The model gives them ¼, ½ and all the chance, in that order.",
+            "The prompt word gets a quarter of the chance, mat gets half and stop is certain. All three will count.",
             "¼, ½, 1 are shares of chance",
             "p₁ = 0.25, p₂ = 0.5, p₃ = 1",
-            null
+            null,
+            {
+              "label": "Prompt chance",
+              "value": 25,
+              "unit": "percent"
+            }
           ],
           [
-            "Turning these chances into costs gives about 1.386, 0.693 and zero. A sure guess costs zero.",
+            "A quarter chance costs about 1.386 nats. Include this prompt cost. Mat costs 0.693 and stop costs zero.",
             "e^(−0.693) ≈ ½, so a half-chance costs 0.693 nats",
             "−ln 0.25 ≈ 1.386; −ln 0.5 ≈ 0.693; −ln 1 = 0",
-            null
+            null,
+            {
+              "label": "Prompt cost",
+              "value": 1.3862943611198906,
+              "unit": "nats"
+            }
           ],
           [
             "Grade 3 of the three targets. The prompt stays visible whether it earns a grade or not.",
             "1 × 1.386 + 1 × 0.693 + 1 × 0 ≈ 2.079 nats total",
             "−Σ mₜ ln pₜ ≈ 2.079 nats",
-            null
+            null,
+            {
+              "label": "Graded cost",
+              "value": 2.0794415416798357,
+              "unit": "nats"
+            }
           ],
           [
             "Share the total cost over the 3 graded targets. The mean is about 0.693 nats each.",

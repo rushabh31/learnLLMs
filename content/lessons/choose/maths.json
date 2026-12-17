@@ -10,7 +10,7 @@
         "label": "Cool to ½",
         "steps": [
           [
-            "Imagine two scores whose growth weights are three mat tickets and one chair ticket. Mat starts at 75%.",
+            "Before cooling, mat has three tickets and chair has one. Mat gets three quarters of the chance.",
             "exp(ln 3) = 3; exp(ln 1) = 1",
             "z(mat) = ln 3; z(chair) = ln 1",
             75
@@ -19,7 +19,12 @@
             "At this temperature, each ticket weight is raised to power 2. The new weight ratio is 9 to 1.",
             "3^2 = 9; 1^2 = 1",
             "1/T = 1/0.5 = 2; exp(z/T) = [ 9, 1 ]",
-            null
+            null,
+            {
+              "label": "Mat weight",
+              "value": 9,
+              "unit": "tickets"
+            }
           ],
           [
             "Refill the whole chance strip. Mat now gets 90 of every 100 shares of chance.",
@@ -33,7 +38,7 @@
         "label": "Keep at 1",
         "steps": [
           [
-            "Imagine two scores whose growth weights are three mat tickets and one chair ticket. Mat starts at 75%.",
+            "With temperature at one, mat has three tickets and chair has one. Mat gets three quarters of the chance.",
             "exp(ln 3) = 3; exp(ln 1) = 1",
             "z(mat) = ln 3; z(chair) = ln 1",
             75
@@ -42,7 +47,12 @@
             "At this temperature, each ticket weight is raised to power 1. The new weight ratio is 3 to 1.",
             "3^1 = 3; 1^1 = 1",
             "1/T = 1/1 = 1; exp(z/T) = [ 3, 1 ]",
-            null
+            null,
+            {
+              "label": "Mat weight",
+              "value": 3,
+              "unit": "tickets"
+            }
           ],
           [
             "Refill the whole chance strip. Mat now gets 75 of every 100 shares of chance.",
@@ -65,7 +75,7 @@
         "label": "Cool to ½",
         "steps": [
           [
-            "Imagine two scores whose growth weights are three mat tickets and one chair ticket. Mat starts at 75%.",
+            "Before cooling, mat has three tickets and chair has one. Mat gets three quarters of the chance.",
             "exp(ln 3) = 3; exp(ln 1) = 1",
             "z(mat) = ln 3; z(chair) = ln 1",
             75
@@ -74,7 +84,12 @@
             "At this temperature, each ticket weight is raised to power 2. The new weight ratio is 9 to 1.",
             "3^2 = 9; 1^2 = 1",
             "1/T = 1/0.5 = 2; exp(z/T) = [ 9, 1 ]",
-            null
+            null,
+            {
+              "label": "Mat weight",
+              "value": 9,
+              "unit": "tickets"
+            }
           ],
           [
             "Refill the whole chance strip. Mat now gets 90 of every 100 shares of chance.",
@@ -88,7 +103,7 @@
         "label": "Keep at 1",
         "steps": [
           [
-            "Imagine two scores whose growth weights are three mat tickets and one chair ticket. Mat starts at 75%.",
+            "With temperature at one, mat has three tickets and chair has one. Mat gets three quarters of the chance.",
             "exp(ln 3) = 3; exp(ln 1) = 1",
             "z(mat) = ln 3; z(chair) = ln 1",
             75
@@ -97,7 +112,12 @@
             "At this temperature, each ticket weight is raised to power 1. The new weight ratio is 3 to 1.",
             "3^1 = 3; 1^1 = 1",
             "1/T = 1/1 = 1; exp(z/T) = [ 3, 1 ]",
-            null
+            null,
+            {
+              "label": "Mat weight",
+              "value": 3,
+              "unit": "tickets"
+            }
           ],
           [
             "Refill the whole chance strip. Mat now gets 75 of every 100 shares of chance.",
@@ -121,7 +141,7 @@
         "label": "Cool to ½",
         "steps": [
           [
-            "Start with mat and chair getting three and one tickets. Mat starts at 75%.",
+            "Mat starts with three tickets to chair’s one. Cooling will change those shares.",
             "3 ÷ (3 + 1) = 0.75 mat chance",
             "p(mat) = 3/4; p(chair) = 1/4",
             75
@@ -130,7 +150,12 @@
             "At this temperature, each ticket weight is raised to power 2. The new weight ratio is 9 to 1.",
             "3^2 = 9; 1^2 = 1",
             "p(mat)^(1/T) : p(chair)^(1/T) = 3^2 : 1^2",
-            null
+            null,
+            {
+              "label": "Mat weight",
+              "value": 9,
+              "unit": "tickets"
+            }
           ],
           [
             "Refill the whole chance strip. Mat now gets 90 of every 100 shares of chance.",
@@ -144,7 +169,7 @@
         "label": "Keep at 1",
         "steps": [
           [
-            "Start with mat and chair getting three and one tickets. Mat starts at 75%.",
+            "Mat starts with three tickets to chair’s one. A temperature of one leaves those shares alone.",
             "3 ÷ (3 + 1) = 0.75 mat chance",
             "p(mat) = 3/4; p(chair) = 1/4",
             75
@@ -153,7 +178,12 @@
             "At this temperature, each ticket weight is raised to power 1. The new weight ratio is 3 to 1.",
             "3^1 = 3; 1^1 = 1",
             "p(mat)^(1/T) : p(chair)^(1/T) = 3^1 : 1^1",
-            null
+            null,
+            {
+              "label": "Mat weight",
+              "value": 3,
+              "unit": "tickets"
+            }
           ],
           [
             "Refill the whole chance strip. Mat now gets 75 of every 100 shares of chance.",
@@ -179,13 +209,23 @@
             "Mat has 90% chance and chair has 10%. Rarer words are more surprising.",
             "100 − 90 = 10 percent for chair",
             "p(mat) = 0.9; p(chair) = 0.1",
-            null
+            null,
+            {
+              "label": "Chair chance",
+              "value": 10,
+              "unit": "percent"
+            }
           ],
           [
             "Mat costs about 0.105 nats of surprise and chair about 2.3.",
             "e^(-0.105) ≈ 0.9; e^(-2.3) ≈ 0.1",
             "−ln p = [0.105, 2.3] nats",
-            null
+            null,
+            {
+              "label": "Chair surprise",
+              "value": 2.302585092994046,
+              "unit": "nats"
+            }
           ],
           [
             "Weight each surprise by how often it occurs. Expect about 0.325 nats per guess.",
@@ -202,13 +242,23 @@
             "Mat has 50% chance and chair has 50%. Rarer words are more surprising.",
             "100 − 50 = 50 percent for chair",
             "p(mat) = 0.5; p(chair) = 0.5",
-            null
+            null,
+            {
+              "label": "Chair chance",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "Mat costs about 0.693 nats of surprise and chair about 0.693.",
             "e^(-0.693) ≈ 0.5; e^(-0.693) ≈ 0.5",
             "−ln p = [0.693, 0.693] nats",
-            null
+            null,
+            {
+              "label": "Chair surprise",
+              "value": 0.6931471805599453,
+              "unit": "nats"
+            }
           ],
           [
             "Weight each surprise by how often it occurs. Expect about 0.693 nats per guess.",

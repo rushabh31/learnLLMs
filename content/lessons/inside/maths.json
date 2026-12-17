@@ -12,19 +12,34 @@
             "The toy token begins at one. Add 0 from allowed past positions. Future positions add nothing.",
             "1 + (0) = 1 feature units",
             "x₁ = x₀ + Attention(x₀) = 1",
-            null
+            null,
+            {
+              "label": "After attention",
+              "value": 1,
+              "unit": "feature units"
+            }
           ],
           [
             "Double 1, subtract one, clamp below zero, halve and add one half. Write that result back into the token.",
             "1 + 1.0 = 2.0 feature units",
             "x₂ = 1 + max(0, 2 × 1 − 1) × 0.5 + 0.5 = 2.0",
-            null
+            null,
+            {
+              "label": "After write-back",
+              "value": 2,
+              "unit": "feature units"
+            }
           ],
           [
-            "Use one link into the first score and none into the second. Take one away from the first score.",
+            "Subtract one from 2 to get the first score of 1. The second score has no link and stays at zero.",
             "First score 1.0, second 0",
             "scores = 2.0 × (1, 0) + (−1, 0) = (1.0, 0)",
-            null
+            null,
+            {
+              "label": "First score",
+              "value": 1,
+              "unit": "points"
+            }
           ],
           [
             "Raise e to each score and divide each result by their total. The first answer receives about 73.11%.",
@@ -41,19 +56,34 @@
             "The toy token begins at one. Add -1 from allowed past positions. Future positions add nothing.",
             "1 + (-1) = 0 feature units",
             "x₁ = x₀ + Attention(x₀) = 0",
-            null
+            null,
+            {
+              "label": "After attention",
+              "value": 0,
+              "unit": "feature units"
+            }
           ],
           [
             "Double 0, subtract one, clamp below zero, halve and add one half. Write that result back into the token.",
             "0 + 0.5 = 0.5 feature units",
             "x₂ = 0 + max(0, 2 × 0 − 1) × 0.5 + 0.5 = 0.5",
-            null
+            null,
+            {
+              "label": "After write-back",
+              "value": 0.5,
+              "unit": "feature units"
+            }
           ],
           [
-            "Use one link into the first score and none into the second. Take one away from the first score.",
+            "Subtract one from 0.5 to get the first score of −0.5. The second score has no link and stays at zero.",
             "First score -0.5, second 0",
             "scores = 0.5 × (1, 0) + (−1, 0) = (-0.5, 0)",
-            null
+            null,
+            {
+              "label": "First score",
+              "value": -0.5,
+              "unit": "points"
+            }
           ],
           [
             "Raise e to each score and divide each result by their total. The first answer receives about 37.75%.",
@@ -75,27 +105,57 @@
       {
         "label": "Switch off",
         "steps": [
-          ["Take a toy input of 0. Double it and subtract one.", "2 × 0 − 1 = -1 switch units", "x · W₁ + b₁ = 0 × 2 − 1", null],
-          ["Choose the larger of zero and -1. This is the switch output.", "max(0, -1) = 0 switch units", "h = 0", null],
           [
-            "Halve the switch output and add one half. This gives what the layer writes back.",
-            "0 × 0.5 + 0.5 = 0.5 feature units",
-            "MLP(0) = 0.5",
-            0.5
-          ]
+            "Take a toy input of 0. Double it and subtract one.",
+            "2 × 0 − 1 = -1 switch units",
+            "x · W₁ + b₁ = 0 × 2 − 1",
+            null,
+            {
+              "label": "Switch input",
+              "value": -1,
+              "unit": "switch units"
+            }
+          ],
+          [
+            "Choose the larger of zero and -1. This is the switch output.",
+            "max(0, -1) = 0 switch units",
+            "h = 0",
+            null,
+            {
+              "label": "Switch output",
+              "value": 0,
+              "unit": "switch units"
+            }
+          ],
+          ["Halve zero and add one half. The layer writes back 0.5.", "0 × 0.5 + 0.5 = 0.5 feature units", "MLP(0) = 0.5", 0.5]
         ]
       },
       {
         "label": "Switch fires",
         "steps": [
-          ["Take a toy input of 2. Double it and subtract one.", "2 × 2 − 1 = 3 switch units", "x · W₁ + b₁ = 2 × 2 − 1", null],
-          ["Choose the larger of zero and 3. This is the switch output.", "max(0, 3) = 3 switch units", "h = 3", null],
           [
-            "Halve the switch output and add one half. This gives what the layer writes back.",
-            "3 × 0.5 + 0.5 = 2.0 feature units",
-            "MLP(2) = 2.0",
-            2.0
-          ]
+            "Take a toy input of 2. Double it and subtract one.",
+            "2 × 2 − 1 = 3 switch units",
+            "x · W₁ + b₁ = 2 × 2 − 1",
+            null,
+            {
+              "label": "Switch input",
+              "value": 3,
+              "unit": "switch units"
+            }
+          ],
+          [
+            "Choose the larger of zero and 3. This is the switch output.",
+            "max(0, 3) = 3 switch units",
+            "h = 3",
+            null,
+            {
+              "label": "Switch output",
+              "value": 3,
+              "unit": "switch units"
+            }
+          ],
+          ["Halve three and add one half. The layer writes back 2.", "3 × 0.5 + 0.5 = 2.0 feature units", "MLP(2) = 2.0", 2.0]
         ]
       }
     ],
@@ -116,9 +176,9 @@
             "x₂ · U_mat = 2; x₂ · U_sofa = 0",
             2.0
           ],
-          ["Add mat’s offset of minus one.", "2 − 1 = 1 score points", "z_mat = x₂ · U_mat + b_mat = 1", 1.0],
+          ["Subtract one from two to get one point.", "2 − 1 = 1 score points", "z_mat = x₂ · U_mat + b_mat = 1", 1.0],
           [
-            "Sofa has zero offset, so its score stays zero. The larger score gets the larger chance.",
+            "Sofa has no offset or input contribution, so it stays at zero. Mat leads by one point.",
             "0 + 0 = 0 score points; mat has 1",
             "z_sofa = x₂ · U_sofa + b_sofa = 0",
             0.0
@@ -134,9 +194,9 @@
             "x₂ · U_mat = 3; x₂ · U_sofa = 0",
             3.0
           ],
-          ["Add mat’s offset of minus one.", "3 − 1 = 2 score points", "z_mat = x₂ · U_mat + b_mat = 2", 2.0],
+          ["Subtract one from three to get two points.", "3 − 1 = 2 score points", "z_mat = x₂ · U_mat + b_mat = 2", 2.0],
           [
-            "Sofa has zero offset, so its score stays zero. The larger score gets the larger chance.",
+            "Sofa has no offset or input contribution, so it stays at zero. Mat leads by two points.",
             "0 + 0 = 0 score points; mat has 2",
             "z_sofa = x₂ · U_sofa + b_sofa = 0",
             0.0
@@ -155,10 +215,30 @@
       {
         "label": "Scores one and zero",
         "steps": [
-          ["Toy scores are 1 and 0. Raise e to each score to get positive amounts.", "2.718 and 1", "exp(1) ≈ 2.718; exp(0) ≈ 1", null],
-          ["Add the positive amounts to get the shared denominator.", "2.718 + 1 ≈ 3.718", "Σⱼ exp(zⱼ) ≈ 3.718", null],
           [
-            "Divide each amount by that total. The two shares sum to one, even after shifting both scores.",
+            "Toy scores are 1 and 0. Raise e to each score to get positive amounts.",
+            "2.718 and 1",
+            "exp(1) ≈ 2.718; exp(0) ≈ 1",
+            null,
+            {
+              "label": "First weight",
+              "value": 2.718281828459045,
+              "unit": "tickets"
+            }
+          ],
+          [
+            "Add the two weights. They total about 3.718.",
+            "2.718 + 1 ≈ 3.718",
+            "Σⱼ exp(zⱼ) ≈ 3.718",
+            null,
+            {
+              "label": "Total weight",
+              "value": 3.718281828459045,
+              "unit": "tickets"
+            }
+          ],
+          [
+            "Dividing by 3.718 gives the first word about 73%.",
             "First 73.11%, second 26.89%",
             "p₁ = 2.718/3.718; p₂ = 1/3.718",
             73.10585786300048
@@ -172,11 +252,26 @@
             "Toy scores are 6 and 5. Raise e to each score to get positive amounts.",
             "403.4 and 148.4",
             "exp(6) ≈ 403.4; exp(5) ≈ 148.4",
-            null
+            null,
+            {
+              "label": "First weight",
+              "value": 403.4287934927351,
+              "unit": "tickets"
+            }
           ],
-          ["Add the positive amounts to get the shared denominator.", "403.4 + 148.4 ≈ 551.8", "Σⱼ exp(zⱼ) ≈ 551.8", null],
           [
-            "Divide each amount by that total. The two shares sum to one, even after shifting both scores.",
+            "Add the two weights. They total about 551.8.",
+            "403.4 + 148.4 ≈ 551.8",
+            "Σⱼ exp(zⱼ) ≈ 551.8",
+            null,
+            {
+              "label": "Total weight",
+              "value": 551.8419525953117,
+              "unit": "tickets"
+            }
+          ],
+          [
+            "Adding five multiplied both weights by the same amount, so the first word still gets about 73%.",
             "First 73.11%, second 26.89%",
             "p₁ = 403.4/551.8; p₂ = 148.4/551.8",
             73.1058578630005
@@ -195,12 +290,27 @@
       {
         "label": "One-point lead",
         "steps": [
-          ["Toy scores for mat and sofa are 1 and 0. Subtract sofa from mat.", "1 − 0 = 1 score points", "z_a − z_b = 1", null],
           [
-            "Both softmax chances share the same denominator, so it cancels when you divide them.",
+            "Toy scores for mat and sofa are 1 and 0. Subtract sofa from mat.",
+            "1 − 0 = 1 score points",
+            "z_a − z_b = 1",
+            null,
+            {
+              "label": "Mat lead",
+              "value": 1,
+              "unit": "points"
+            }
+          ],
+          [
+            "The shared total cancels when you divide the chances. A one-point gap makes mat about 2.72 times as likely as sofa.",
             "Divide the two powered scores",
             "(exp(1)/total)/(exp(0)/total) = exp(1)/exp(0)",
-            null
+            null,
+            {
+              "label": "Mat to sofa odds",
+              "value": 2.718281828459045,
+              "unit": "times"
+            }
           ],
           [
             "Raise e to the difference. Mat is about 2.718 times as likely as sofa.",
@@ -213,12 +323,27 @@
       {
         "label": "Two-point lead",
         "steps": [
-          ["Toy scores for mat and sofa are 2 and 0. Subtract sofa from mat.", "2 − 0 = 2 score points", "z_a − z_b = 2", null],
           [
-            "Both softmax chances share the same denominator, so it cancels when you divide them.",
+            "Toy scores for mat and sofa are 2 and 0. Subtract sofa from mat.",
+            "2 − 0 = 2 score points",
+            "z_a − z_b = 2",
+            null,
+            {
+              "label": "Mat lead",
+              "value": 2,
+              "unit": "points"
+            }
+          ],
+          [
+            "The shared total cancels when you divide the chances. A two-point gap makes mat about 7.39 times as likely as sofa.",
             "Divide the two powered scores",
             "(exp(2)/total)/(exp(0)/total) = exp(2)/exp(0)",
-            null
+            null,
+            {
+              "label": "Mat to sofa odds",
+              "value": 7.38905609893065,
+              "unit": "times"
+            }
           ],
           [
             "Raise e to the difference. Mat is about 7.389 times as likely as sofa.",
@@ -241,7 +366,17 @@
       {
         "label": "Second place",
         "steps": [
-          ["At toy place 2, positions one through 2 are visible.", "2 allowed places", "s ≤ t gives s = 1 through 2", null],
+          [
+            "At toy place 2, positions one through 2 are visible.",
+            "2 allowed places",
+            "s ≤ t gives s = 1 through 2",
+            null,
+            {
+              "label": "Visible positions",
+              "value": 2,
+              "unit": "places"
+            }
+          ],
           ["Position 3 is in the future, so receives no share.", "Share for place 3 = 0%", "share(2, 3) = 0 since 3 > 2", 0.0],
           [
             "If all 2 visible places have the same score, each receives an equal fraction of the total.",
@@ -254,7 +389,17 @@
       {
         "label": "Fifth place",
         "steps": [
-          ["At toy place 5, positions one through 5 are visible.", "5 allowed places", "s ≤ t gives s = 1 through 5", null],
+          [
+            "At toy place 5, positions one through 5 are visible.",
+            "5 allowed places",
+            "s ≤ t gives s = 1 through 5",
+            null,
+            {
+              "label": "Visible positions",
+              "value": 5,
+              "unit": "places"
+            }
+          ],
           ["Position 6 is in the future, so receives no share.", "Share for place 6 = 0%", "share(5, 6) = 0 since 6 > 5", 0.0],
           [
             "If all 5 visible places have the same score, each receives an equal fraction of the total.",

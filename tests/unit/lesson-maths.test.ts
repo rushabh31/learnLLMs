@@ -9,7 +9,11 @@ import { toSteps } from '../../src/content/steps';
 const course = loadCourse(process.cwd()).course!;
 const rendered = renderCourse(course);
 const text = z.string().trim().min(1);
-const step = z.tuple([text, text, text, z.number().finite().nullable()]);
+const amount = z.number().finite();
+const step = z.union([
+  z.tuple([text, text, text, amount]),
+  z.tuple([text, text, text, z.null(), z.object({ label: text, value: amount, unit: text })]),
+]);
 const example = z.object({ label: text, steps: z.array(step).min(3) });
 const topic = z.object({
   title: text,

@@ -13,13 +13,23 @@
             "Use a one-feature query of 1. Cat’s key is about 1.1 and sat’s key is zero. Their handed-over values are 4 and zero.",
             "1 × 1.1 ÷ √1 ≈ 1.1",
             "zcat = (1 × ln 3)/√1 = ln 3; zsat = (1 × 0)/√1 = 0",
-            null
+            null,
+            {
+              "label": "Cat score",
+              "value": 1.0986122886681098,
+              "unit": "points"
+            }
           ],
           [
             "Give cat 3 tickets and sat one. Cat gets 75% of the space.",
             "3 ÷ (3 + 1) = 0.75",
             "exp(ln 3) = 3; exp(0) = 1; sharecat = 3/(3 + 1) = 0.75",
-            null
+            null,
+            {
+              "label": "Cat attention",
+              "value": 75,
+              "unit": "percent"
+            }
           ],
           [
             "Give the cat value that share of influence, and the zero sat value the rest. The blend is 3.",
@@ -36,13 +46,23 @@
             "Keep the query at 1 and give both cat and sat a key of zero. Their handed-over values stay at 4 and zero.",
             "1 × 0 ÷ √1 ≈ 0",
             "zcat = zsat = (1 × 0)/√1 = 0",
-            null
+            null,
+            {
+              "label": "Cat score",
+              "value": 0,
+              "unit": "points"
+            }
           ],
           [
             "Give cat one ticket and sat one ticket. Cat gets 50% of the space.",
             "1 ÷ (1 + 1) = 0.5",
             "exp(zcat)/(exp(zcat) + exp(0)) = 0.5",
-            null
+            null,
+            {
+              "label": "Cat attention",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "Give the cat value that share of influence, and the zero sat value the rest. The blend is 2.",
@@ -114,13 +134,23 @@
             "Picture eight paired features. Only the first can contribute here. The product sum for cat is √8, and for sat it is zero.",
             "√8 + seven zeros",
             "qₜ·kcat = √8; qₜ·ksat = 0",
-            null
+            null,
+            {
+              "label": "Cat product sum",
+              "value": 2.8284271247461903,
+              "unit": "points"
+            }
           ],
           [
             "Divide both sums by about 2.83, the number whose square is eight. Cat scores 1.",
             "√8 ÷ √8 = 1; 0 ÷ √8 = 0",
             "score(t, cat) = 1; score(t, sat) = 0",
-            null
+            null,
+            {
+              "label": "Scaled cat score",
+              "value": 1,
+              "unit": "points"
+            }
           ],
           [
             "Grow each score into a weight and divide by their total. Cat gets about 73.1% and sat gets the rest.",
@@ -137,13 +167,23 @@
             "Picture eight paired features. Only the first can contribute here. The product sum for cat is zero, and for sat it is zero.",
             "0 + seven zeros",
             "qₜ·kcat = 0; qₜ·ksat = 0",
-            null
+            null,
+            {
+              "label": "Cat product sum",
+              "value": 0,
+              "unit": "points"
+            }
           ],
           [
             "Divide both sums by about 2.83, the number whose square is eight. Cat scores 0.",
             "0 ÷ √8 = 0; 0 ÷ √8 = 0",
             "score(t, cat) = 0; score(t, sat) = 0",
-            null
+            null,
+            {
+              "label": "Scaled cat score",
+              "value": 0,
+              "unit": "points"
+            }
           ],
           [
             "Grow each score into a weight and divide by their total. Cat gets about 50% and sat gets the rest.",
@@ -169,7 +209,12 @@
             "Sat can look at itself and the earlier cat. Cat hands over 4 and sat hands over zero. Cat gets 75% of the attention.",
             "cat share 0.75; sat share 0.25",
             "s ≤ t includes both visible positions",
-            null
+            null,
+            {
+              "label": "Cat attention",
+              "value": 75,
+              "unit": "percent"
+            }
           ],
           [
             "Blend the two values to 3. Then turn that one number into two features using the imagined output row [2, −1].",
@@ -192,7 +237,12 @@
             "Sat can look at itself and the earlier cat. Cat hands over 4 and sat hands over zero. Cat gets 50% of the attention.",
             "cat share 0.5; sat share 0.5",
             "s ≤ t includes both visible positions",
-            null
+            null,
+            {
+              "label": "Cat attention",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "Blend the two values to 2. Then turn that one number into two features using the imagined output row [2, −1].",
@@ -225,13 +275,23 @@
             "Draw 4 rows. The first token sees itself, the second sees two and the last sees all 4.",
             "1 + 2 + … + 4 visible cells",
             "looks = Σₜ t for rows t = 1…n",
-            null
+            null,
+            {
+              "label": "Last row",
+              "value": 4,
+              "unit": "cells"
+            }
           ],
           [
             "Fit a second copy of the staircase upside down against the first. The rectangle has 4 rows of 5 cells.",
             "4 × 5 = 20 cells in two copies",
             "n(n + 1) = 20",
-            null
+            null,
+            {
+              "label": "Double staircase",
+              "value": 20,
+              "unit": "cells"
+            }
           ],
           [
             "Half that rectangle belongs to the original staircase. One attention head makes 10 looks.",
@@ -248,13 +308,23 @@
             "Draw 8 rows. The first token sees itself, the second sees two and the last sees all 8.",
             "1 + 2 + … + 8 visible cells",
             "looks = Σₜ t for rows t = 1…n",
-            null
+            null,
+            {
+              "label": "Last row",
+              "value": 8,
+              "unit": "cells"
+            }
           ],
           [
             "Fit a second copy of the staircase upside down against the first. The rectangle has 8 rows of 9 cells.",
             "8 × 9 = 72 cells in two copies",
             "n(n + 1) = 72",
-            null
+            null,
+            {
+              "label": "Double staircase",
+              "value": 72,
+              "unit": "cells"
+            }
           ],
           [
             "Half that rectangle belongs to the original staircase. One attention head makes 36 looks.",

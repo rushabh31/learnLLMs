@@ -9,16 +9,26 @@
         "label": "Even chances",
         "steps": [
           [
-            "In ten toy stories with one shared prefix, the next word is mat five times and another word five times.",
+            "In ten toy stories with one shared prefix, the next word is mat five times and another word five times. Give each group a 50% chance.",
             "5 mat, 5 other",
             "N = 10",
-            null
+            null,
+            {
+              "label": "Mat guesses",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "Guess half for each group. Every token costs about 0.693.",
             "10 × 0.693 ≈ 6.931 nats",
             "−5 ln(0.5) − 5 ln(0.5) = 10 ln 2",
-            null
+            null,
+            {
+              "label": "Total cost",
+              "value": 6.931471805599453,
+              "unit": "nats"
+            }
           ],
           ["Divide by ten. This gives the average cost of an even guess.", "6.931 ÷ 10 ≈ 0.693 nats/token", "L = ln 2 ≈ 0.693", 0.693147]
         ]
@@ -30,13 +40,23 @@
             "Use the same ten stories, but give mat eight tenths and the rest two tenths.",
             "5 at 0.8, 5 at 0.2",
             "P(mat given prefix) = 0.8, P(other given prefix) = 0.2",
-            null
+            null,
+            {
+              "label": "Mat guesses",
+              "value": 80,
+              "unit": "percent"
+            }
           ],
           [
             "Pay less for each mat but much more for each other result.",
             "5 × 0.223 + 5 × 1.609 ≈ 9.163 nats",
             "−5 ln(0.8) − 5 ln(0.2) ≈ 9.163",
-            null
+            null,
+            {
+              "label": "Total cost",
+              "value": 9.162907318741551,
+              "unit": "nats"
+            }
           ],
           [
             "Divide by ten. The average is higher; e to this power gives 2.5 effective choices.",
@@ -63,7 +83,12 @@
             "In this toy two-group view, mat occurs in half the stories and other endings fill the other half. Guess half for both.",
             "Measured and guessed shares are 50% each",
             "P = (0.5, 0.5), Q = (0.5, 0.5)",
-            null
+            null,
+            {
+              "label": "Mat guesses",
+              "value": 50,
+              "unit": "percent"
+            }
           ],
           [
             "Each group occurs half the time and costs about 0.693 nats when it occurs. Plot mat’s weighted contribution.",
@@ -86,7 +111,12 @@
             "The toy stories still split evenly. Now guess 80% mat and 20% other.",
             "Measured 50/50, guessed 80/20",
             "P = (0.5, 0.5), Q = (0.8, 0.2)",
-            null
+            null,
+            {
+              "label": "Mat guesses",
+              "value": 80,
+              "unit": "percent"
+            }
           ],
           [
             "The two groups cost 0.223 and 1.609 nats when they occur. Plot mat’s weighted contribution, using its measured share of one half.",
@@ -125,7 +155,12 @@
             "Guess those exact shares. Each real share divided by its guess is one.",
             "0.5 ÷ 0.5 = 1 for both groups",
             "P(w)/Q(w) = 1",
-            null
+            null,
+            {
+              "label": "Actual to guessed mat share",
+              "value": 1,
+              "unit": "times"
+            }
           ],
           ["The log of one is zero. There is no avoidable penalty.", "0.5 × 0 + 0.5 × 0 = 0 nats/token", "KL = 0, total = ln 2", 0.0]
         ]
@@ -143,7 +178,12 @@
             "Divide each real share by its guess. Their log adjustments point in opposite directions.",
             "0.5 ÷ 0.8 = 0.625; 0.5 ÷ 0.2 = 2.5",
             "ln(0.625) ≈ −0.470, ln(2.5) ≈ 0.916",
-            null
+            null,
+            {
+              "label": "Actual to guessed mat share",
+              "value": 0.625,
+              "unit": "times"
+            }
           ],
           [
             "Weigh each adjustment by its real share and add. A better guess can remove about 0.223 nats per token.",

@@ -2,7 +2,7 @@
   {
     "title": "Reach the same output two ways",
     "ask": "Does it matter when we add the correction?",
-    "key": "W is fixed, A squeezes, B expands. Here α/r equals one.",
+    "key": "W copies input x. A takes the difference. The first row of B doubles it. Scale α and rank r both equal 1. h is the output.",
     "rule": "h = W·x + (α/r) B·(A·x) = (W + (α/r) B·A)·x",
     "unit": "first output",
     "cases": [
@@ -10,15 +10,31 @@
         "label": "Input [2, 1]",
         "steps": [
           [
-            "The separate path adds twice the squeeze to the unchanged first input.",
-            "2 + 2 × (2 − 1) = 4",
-            "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 1) = 4",
-            null
+            "A subtracts the second entry, 1, from the first, 2. The difference is 1.",
+            "2 − 1 = 1",
+            "Ax = [1, −1] · [2, 1] = 1 × 2 − 1 × 1 = 1",
+            null,
+            {
+              "label": "Squeezed input",
+              "value": 1,
+              "unit": "difference"
+            }
           ],
           [
-            "The merged path folds the correction into the first weight row. Both routes give the same first output.",
+            "B doubles the difference of 1. Add those 2 to the first input to get 4.",
+            "2 + 2 × (2 − 1) = 4",
+            "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 1) = 4",
+            null,
+            {
+              "label": "Separate path",
+              "value": 4,
+              "unit": "first output"
+            }
+          ],
+          [
+            "Fold [2, −2] into [1, 0] first. The new row gives 6 minus 2, the same 4 as the separate path.",
             "3 × 2 − 2 × 1 = 4",
-            "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2]; h₁ = [3, −2] · [2, 1] = 4",
+            "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2], h₁ = [3, −2] · [2, 1] = 4",
             4
           ]
         ]
@@ -27,15 +43,31 @@
         "label": "Input [2, 2]",
         "steps": [
           [
-            "The separate path adds twice the squeeze to the unchanged first input.",
-            "2 + 2 × (2 − 2) = 2",
-            "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 2) = 2",
-            null
+            "A subtracts the second 2 from the first. Equal inputs leave zero.",
+            "2 − 2 = 0",
+            "Ax = [1, −1] · [2, 2] = 1 × 2 − 1 × 2 = 0",
+            null,
+            {
+              "label": "Squeezed input",
+              "value": 0,
+              "unit": "difference"
+            }
           ],
           [
-            "The merged path folds the correction into the first weight row. Both routes give the same first output.",
+            "B doubles zero. Adding zero leaves the first input at 2.",
+            "2 + 2 × (2 − 2) = 2",
+            "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 2) = 2",
+            null,
+            {
+              "label": "Separate path",
+              "value": 2,
+              "unit": "first output"
+            }
+          ],
+          [
+            "Fold [2, −2] into [1, 0] first. The new row gives 6 minus 4, the same 2 as the separate path.",
             "3 × 2 − 2 × 2 = 2",
-            "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2]; h₁ = [3, −2] · [2, 2] = 2",
+            "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2], h₁ = [3, −2] · [2, 2] = 2",
             2
           ]
         ]
@@ -53,9 +85,30 @@
       {
         "label": "Rank 32",
         "steps": [
-          ["Add entries from both factors.", "32 × 64 + 64 × 32 = 4096", "|A| + |B| = rk + dr = (32 × 64) + (64 × 32) = 4096", null],
           [
-            "Compare the update to the full width-64 table.",
+            "A has 32 rows of 64 weights. B swaps the dimensions, so it has the same count.",
+            "32 × 64 = 2048",
+            "|A| = r × k = 32 × 64 = 2048, |B| = d × r = 64 × 32 = 2048",
+            null,
+            {
+              "label": "Entries in A",
+              "value": 2048,
+              "unit": "weights"
+            }
+          ],
+          [
+            "Add the 2048 weights in each table to get 4096 trainable weights.",
+            "2048 + 2048 = 4096",
+            "|A| + |B| = rk + dr = (32 × 64) + (64 × 32) = 4096",
+            null,
+            {
+              "label": "Both factors",
+              "value": 4096,
+              "unit": "weights"
+            }
+          ],
+          [
+            "The full table holds 4,096 weights. Rank 32 exactly ties it.",
             "4,096 ÷ 4,096 = 1× full table",
             "(|A| + |B|)/|W| = 4096/(d × k) = 4096/(64 × 64) = 1",
             4096
@@ -65,9 +118,30 @@
       {
         "label": "Rank 64",
         "steps": [
-          ["Add entries from both factors.", "64 × 64 + 64 × 64 = 8192", "|A| + |B| = rk + dr = (64 × 64) + (64 × 64) = 8192", null],
           [
-            "Compare the update to the full width-64 table.",
+            "A has 64 rows of 64 weights. B swaps the dimensions, so it has the same count.",
+            "64 × 64 = 4096",
+            "|A| = r × k = 64 × 64 = 4096, |B| = d × r = 64 × 64 = 4096",
+            null,
+            {
+              "label": "Entries in A",
+              "value": 4096,
+              "unit": "weights"
+            }
+          ],
+          [
+            "Add the 4096 weights in each table to get 8192 trainable weights.",
+            "4096 + 4096 = 8192",
+            "|A| + |B| = rk + dr = (64 × 64) + (64 × 64) = 8192",
+            null,
+            {
+              "label": "Both factors",
+              "value": 8192,
+              "unit": "weights"
+            }
+          ],
+          [
+            "The full table holds 4,096 weights. Rank 64 trains twice that many.",
             "8,192 ÷ 4,096 = 2× full table",
             "(|A| + |B|)/|W| = 8192/(d × k) = 8192/(64 × 64) = 2",
             8192
