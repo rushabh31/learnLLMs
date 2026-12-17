@@ -79,6 +79,8 @@ limits:
   - text: Copying a name can work in German. A different alphabet makes copying less useful in Russian [[copying]].
   - text: Our BPE example uses familiar letters. In the paper, some jointly learned pieces were unknown on one side [[unknown]].
   - text: Frequent joins can cross meaningful boundaries. A [token](#tokens) preserves spelling for the translator.
+  - heading: Illustration credits
+  - text: "Hugging Face LLM Course, [Byte-Pair Encoding tokenization](https://huggingface.co/learn/llm-course/en/chapter6/5). Its example tallies pairs across copies and counts them again after a join."
 takeaway: Learn joins from frequent neighbours, then reuse those joins to spell new words from smaller pieces.
 more:
   - title: The maths, gently

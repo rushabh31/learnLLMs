@@ -8,6 +8,7 @@ import { parse as parseYaml, YAMLParseError } from 'yaml';
 import type { z } from 'zod';
 import * as LM from '../model/engine';
 import { conceptSchema, type Concept } from '../visuals/concept-data';
+import type { Topic } from './maths';
 import { toPaperSteps, toSteps } from './steps';
 import {
   courseSchema,
@@ -35,6 +36,7 @@ export interface Lesson extends Omit<LessonFile, 'focus'> {
   id: string;
   concept?: Concept;
   hasMaths?: boolean;
+  maths?: Topic[];
   /** position in the course, counted from 1 */
   n: number;
   /** index into course.parts */
@@ -46,6 +48,7 @@ export interface Lesson extends Omit<LessonFile, 'focus'> {
 }
 
 export interface Paper extends PaperFile {
+  maths?: Topic[];
   id: string;
   /** folder of the paper, relative to the project root */
   dir: string;
@@ -270,6 +273,18 @@ export function loadCourse(root: string): LoadResult {
     return parsed.data;
   }
 
+  function readMaths(dir: string): Topic[] | undefined {
+    const file = join(dir, 'maths.json');
+    if (!existsSync(file)) return undefined;
+    files.push(file);
+    try {
+      return JSON.parse(readFileSync(file, 'utf8')) as Topic[];
+    } catch (e) {
+      error(file, String(e));
+      return undefined;
+    }
+  }
+
   const contentDir = join(root, CONTENT_DIR);
   const lessonsDir = join(contentDir, 'lessons');
   const courseFile = join(contentDir, 'course.yaml');
@@ -341,10 +356,8 @@ export function loadCourse(root: string): LoadResult {
           warn(file, 'no takeaway: the lesson has no "In one line" summary and no recap text');
         const conceptFile = join(dir, 'concept.yaml');
         const concept = existsSync(conceptFile) ? (read(conceptFile, conceptSchema) ?? undefined) : undefined;
-        const mathsFile = join(dir, 'maths.json');
-        const hasMaths = existsSync(mathsFile);
-        if (hasMaths) files.push(mathsFile);
-        lessons.push({ ...data, concept, hasMaths, focus, id, n: lessons.length + 1, part: pi, dir: rel(dir) });
+        const maths = readMaths(dir);
+        lessons.push({ ...data, concept, maths, hasMaths: !!maths, focus, id, n: lessons.length + 1, part: pi, dir: rel(dir) });
       }
     });
     for (const d of folders) {
@@ -380,7 +393,7 @@ export function loadCourse(root: string): LoadResult {
     const { data, problems } = checkPaper(raw, visuals, lessonIds);
     for (const p of problems) (p.level === 'error' ? error : warn)(file, p.message);
     if (!data) continue;
-    papers.push({ ...data, id, dir: rel(join(papersDir, id)) });
+    papers.push({ ...data, id, maths: readMaths(join(papersDir, id)), dir: rel(join(papersDir, id)) });
   }
   papers.sort((a, b) => a.paper.year - b.paper.year || a.title.localeCompare(b.title));
   if (papersPage) {

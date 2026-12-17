@@ -67,6 +67,8 @@ limits:
   - text: Convolution builds in shared local filters. ViT’s encoder can look across the whole image immediately, with fewer built-in assumptions about the geometry of a picture [[bias]].
   - text: With the smallest pretraining dataset in this study, the tested larger ViTs fell behind the smaller ViTs and the compared ResNets [[training]]. The two sources above differ in their images as well as their sizes, so the accuracy gap by itself does not isolate image count.
   - text: Increasing resolution while keeping the patch width fixed gives more patch rows. During higher-resolution fine-tuning, the authors resize the learned position grid to fit [[resolution]].
+  - heading: Illustration credits
+  - text: "Alexander J. Smola, [Vision Transformer (ViT)](https://d2l.ai/chapter_transformers/vision-transformer.html), in Dive into Deep Learning. The chapter follows each image patch into the sequence the encoder reads."
 takeaway: A Vision Transformer turns a picture into patch rows and lets attention mix them into a learned class row. Both how finely you cut the picture and how you train the model matter.
 more:
   - title: The maths, gently

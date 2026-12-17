@@ -1,0 +1,93 @@
+[
+  {
+    "title": "Price a preference",
+    "ask": "How does a larger winning margin change the cost?",
+    "key": "d is the preferred score minus the rival score. exp(d) asks how many odds units the preferred answer buys against one rival unit. The log asks which exponent turns e into p. For a chance below one the exponent is negative, so reversing its sign gives a positive cost.",
+    "rule": "d = r_w − r_l; p = exp(d)/(1 + exp(d)); cost = −ln(p)",
+    "unit": "nats",
+    "cases": [
+      {
+        "label": "Gap 1",
+        "steps": [
+          ["Subtract the rival score from the preferred score.", "2 − 1 = 1", "d = r_w − r_l = 2 − 1 = 1", null],
+          ["Convert the score gap to a share of the two answers.", "exp(1) ÷ (1 + exp(1)) ≈ 0.731", "p = e^1/(1 + e^1) ≈ 0.73106", null],
+          [
+            "The negative log charges a cost for the preferred answer’s share.",
+            "−ln(0.731) ≈ 0.313",
+            "cost = −ln(p) ≈ −ln(0.73106) ≈ 0.31326",
+            0.3132616875182228
+          ]
+        ]
+      },
+      {
+        "label": "Gap 0",
+        "steps": [
+          ["Subtract the rival score from the preferred score.", "1 − 1 = 0", "d = r_w − r_l = 1 − 1 = 0", null],
+          ["Convert the score gap to a share of the two answers.", "exp(0) ÷ (1 + exp(0)) ≈ 0.500", "p = e^0/(1 + e^0) ≈ 0.50000", null],
+          [
+            "The negative log charges a cost for the preferred answer’s share.",
+            "−ln(0.500) ≈ 0.693",
+            "cost = −ln(p) ≈ −ln(0.50000) ≈ 0.69315",
+            0.6931471805599453
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Balance reward and drift",
+    "ask": "Does favouring one answer pay after the drift charge?",
+    "key": "p is the writer’s chance; q is the fixed reference chance. A ratio p/q says how many times as likely the writer is to choose that answer. Logs turn ratios into additive contributions, weighted by p. β is the price of drift and γ weights log chances on the separate old-text batch.",
+    "rule": "KL = Σ p ln(p/q); objective = E[r] − β KL + γ E[ln chance of old text]",
+    "unit": "objective",
+    "cases": [
+      {
+        "label": "75% preferred",
+        "steps": [
+          [
+            "Average scores 2 and 0 against the writer’s chances.",
+            "0.75 × 2 + 0.25 × 0 = 1.500",
+            "E_p[r] = (0.75 × r₁) + (0.25 × r₂) = (0.75 × 2) + (0.25 × 0) = 1.5",
+            null
+          ],
+          [
+            "Average the log ratios against a reference that splits chances equally.",
+            "0.75 ln(0.75/0.5) + 0.25 ln(0.25/0.5) ≈ 0.131",
+            "KL(p‖q) = p₁ ln(p₁/q₁) + p₂ ln(p₂/q₂) = 0.75 ln(1.5) + 0.25 ln(0.5) ≈ 0.13081",
+            null
+          ],
+          [
+            "Pay for drift and add the weighted old-text log chance.",
+            "1.500 − 0.131 + 0.1 × ln(0.5) ≈ 1.300",
+            "J = E_p[r] − β KL + γ E[ln p_old] ≈ 1.5 − 1 × 0.13081 + 0.1 × ln(0.5) ≈ 1.29987",
+            1.2998732460028686
+          ]
+        ]
+      },
+      {
+        "label": "50% preferred",
+        "steps": [
+          [
+            "Average scores 2 and 0 against the writer’s chances.",
+            "0.5 × 2 + 0.5 × 0 = 1.000",
+            "E_p[r] = (0.5 × r₁) + (0.5 × r₂) = (0.5 × 2) + (0.5 × 0) = 1",
+            null
+          ],
+          [
+            "Average the log ratios against a reference that splits chances equally.",
+            "0.5 ln(0.5/0.5) + 0.5 ln(0.5/0.5) ≈ 0.000",
+            "KL(p‖q) = p₁ ln(p₁/q₁) + p₂ ln(p₂/q₂) = 0.5 ln(1) + 0.5 ln(1) ≈ 0.00000",
+            null
+          ],
+          [
+            "Pay for drift and add the weighted old-text log chance.",
+            "1.000 − 0.000 + 0.1 × ln(0.5) ≈ 0.931",
+            "J = E_p[r] − β KL + γ E[ln p_old] ≈ 1 − 1 × 0.00000 + 0.1 × ln(0.5) ≈ 0.93069",
+            0.9306852819440055
+          ]
+        ]
+      }
+    ],
+    "related": ["Imagine the writer has just two one-token answers"]
+  }
+]

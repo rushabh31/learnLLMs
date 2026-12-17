@@ -95,9 +95,8 @@ more:
   - title: In real LLMs
     hint: counting the numbers
     body:
-      - text: "A quick estimate for a text transformer: about 12 × blocks × width² numbers, plus the token table."
-      - text: "For GPT-2 small that gives 12 × 12 × 768², about 85 million, plus a token table of 50,257 × 768, about
-          39 million. Together: the famous 124 million."
+      - text: "For a quick estimate, count about twelve width-by-width tables in each block, then add the token table."
+      - text: "GPT-2 small has 12 blocks of width 768, giving about 85 million numbers by that estimate. Add 50,257 token rows of 768 numbers, about 39 million, for 124 million together."
       - heading: Who kept which half
       - text: "The model in [the 2017 paper](https://arxiv.org/abs/1706.03762) had both halves, 6 layers in each, and
           was built for translation ([the paper, explained](#papers/attention-is-all-you-need)). In 2018, [the first

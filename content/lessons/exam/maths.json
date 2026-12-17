@@ -1,6 +1,7 @@
 [
   {
     "title": "Estimate the wobble in a score",
+    "related": ["At 80% right, with 5 questions"],
     "ask": "How does the same score wobble less on a longer exam?",
     "key": "Score is the share correct. One minus score is the share wrong. Spread is their product. √ asks for the nonnegative number that squares to what is inside.",
     "rule": "spread = score × (1 − score)\nwobble ≈ √(spread ÷ questions)",
@@ -46,6 +47,7 @@
   },
   {
     "title": "Standard error in the score",
+    "related": ["Our exam with the bird in it"],
     "ask": "How big a wobble goes with 18 right answers out of 21?",
     "key": "p is the observed share right and n is the number of independent questions. SE, or standard error, estimates how much the score would vary across repeated samples.",
     "rule": "SE = √(p × (1 − p) ÷ n)",
@@ -91,6 +93,7 @@
   },
   {
     "title": "Compare two models on the same questions",
+    "related": ["The reader against the other model"],
     "ask": "How much ahead is one model, and how steady is that estimate?",
     "key": "b counts questions only the first model got right. c counts questions only the second got right. n includes ties. The square root counts disagreements for the approximate standard error under equal performance.",
     "rule": "gap = (b − c) ÷ n\nSE of the gap ≈ √(b + c) ÷ n",

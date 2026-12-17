@@ -13,8 +13,8 @@ function dualPath(host: HTMLElement): void {
   const mathStep = host.closest('.view')?.querySelector('[data-fig="lora-worked"]')?.closest<HTMLElement>('[data-step]')?.dataset.step;
   const mathLink = mathStep ? ` <a href="#${mathStep}">Work an example</a>.` : '';
   const drawing = h('div');
-  const details = h('div.lora-grid.depth-closer');
-  const shapes = h('div.lora-shapes.depth-full');
+  const calculation = h('div.lora-shapes.depth-full');
+  let second = 1;
   const counter = h('output.lora-count', { 'aria-live': 'polite' });
   let mode: Mode = 'adapter';
   let trained = false;
@@ -112,89 +112,145 @@ function dualPath(host: HTMLElement): void {
 
   function draw(animate = false): void {
     motion?.stop();
-    const { input, ax, update, product, merged, split } = project(1, trained);
+    const { input, ax, update, product, merged, split, folded } = project(second, trained);
     const branch = mode === 'adapter';
-    const output = mode === 'base' ? input : split;
+    const output = mode === 'base' ? input : mode === 'merged' ? folded : split;
     const complete = stage === last();
     const stageName = branch ? flowNames[stage] : stage ? 'Read output' : 'Send input';
     counter.textContent = `${stage + 1}/${last() + 1} · ${stageName}`;
     previous.disabled = stage === 0;
     next.disabled = complete;
     const svg = s('svg', {
-      class: 'lora-flow',
-      viewBox: '0 20 330 142',
+      class: 'lora-flow lora-workflow',
+      viewBox: '0 0 300 137',
       role: 'img',
       'aria-label': `Cat input ${vector(input)}. ${stageName}. ${complete ? 'Output ' + vector(output) : ''}`,
     });
-    const rail = (d: string, cls: string) => s('path', { d, class: cls, fill: 'none' });
-    const downstream = branch && !complete ? ' lora-wait' : '';
-    svg.append(rail('M 52 59 H 279', 'lora-base' + downstream));
-    if (branch) {
-      svg.append(rail('M 52 59 L 81 125 H 221 L 253 59', 'lora-side'));
-    }
-    const box = (x: number, y: number, w: number, name: string, active = false): void => {
-      svg.append(
-        s('rect', { x, y: y - 16, width: w, height: 32, rx: 6, class: active ? 'lora-current' : 'lora-node' }),
-        s('text', { x: x + w / 2, y: y + 4, 'text-anchor': 'middle' }, name),
+    const label = (x: number, y: number, copy: string, cls = '') => s('text', { x, y, class: cls }, copy);
+    const cells = (x: number, y: number, data: number[], cls = '') =>
+      s(
+        'g',
+        { class: cls },
+        data.map((n, i) => {
+          const center = x + (i - (data.length - 1) / 2) * 24;
+          return [
+            s('rect', { x: center - 11, y: y - 12, width: 22, height: 24, rx: 5, class: 'lora-data-cell' }),
+            label(center, y + 4, cls.includes('lora-change') && n > 0 ? '+' + n : signed(n)),
+          ];
+        }),
       );
-    };
-    box(4, 59, 51, 'Cat x', stage === 0);
-    box(86, 59, 113, mode === 'merged' ? 'Merged copy' : 'Frozen W', !branch && stage > 0);
-    if (branch) {
-      box(94, 125, 42, 'A', stage === 1);
-      box(174, 125, 42, 'B', stage === 2);
-      box(238, 59, 30, '+', complete);
-      svg.append(
-        s('text', { class: 'depth-closer', x: 154, y: 154, 'text-anchor': 'middle' }, stage >= 1 ? 'Ax = ' + ax : 'Two values → one → two'),
-      );
-      if (stage >= 2) svg.append(s('text', { class: 'depth-full', x: 225, y: 106 }, vector(update)));
-    }
-    box(271, 59, 55, complete ? vector(output) : 'Output', complete);
-    svg.append(s('text', { class: 'depth-closer', x: 29, y: 32, 'text-anchor': 'middle' }, vector(input)));
-    const paths = branch
-      ? ['M 31 59 L 60 59', 'M 55 59 L 81 125 H 94', 'M 136 125 H 174', 'M 216 125 H 221 L 253 59 H 271']
-      : ['M 55 59 H 86', 'M 199 59 H 271'];
-    const travel = s('path', { d: paths[stage], fill: 'none' }) as SVGPathElement;
-    const marker = s('circle', { r: 5, class: 'lora-marker' });
-    if (animate && stage === 0 && mode === 'merged' && trained) travel.setAttribute('d', 'M 221 125 L 143 77');
-    svg.append(travel, marker);
-    set(drawing, svg);
-    const place = (t: number): void => {
-      const point = travel.getPointAtLength(travel.getTotalLength() * t);
-      marker.setAttribute('cx', String(point.x));
-      marker.setAttribute('cy', String(point.y));
-    };
-    if (animate && UI.active(host)) motion = UI.tween(host, 480, place);
-    else place(1);
-    set(
-      details,
-      matrix('Original W', [
-        [1, 0],
-        [0, 1],
-      ]),
-      ...(branch ? [matrix('A', [[1, -1]]), matrix('B', trained ? [[2], [-1]] : [[0], [0]])] : []),
-      ...(mode === 'merged' ? [matrix('Add BA', product), matrix('Copy W + BA', merged)] : []),
+    const path = (d: string, cls = '') => s('path', { d, class: `lora-rail ${cls}` });
+    svg.append(
+      label(29, 17, 'Input'),
+      label(142, 17, mode === 'merged' ? 'Copy W + BA' : 'Frozen W'),
+      label(270, 17, 'Output'),
+      path('M53 43 H245'),
+      cells(29, 43, input),
+      cells(142, 43, input, mode === 'merged' ? 'depth-closer lora-old' : 'lora-old'),
+      complete ? cells(271, 43, output, 'lora-final') : cells(271, 43, input, 'depth-closer lora-old'),
     );
-    set(shapes, h('span', 'W: d × k'), h('span', 'A: r × k'), h('span', 'B: d × r'), h('span', 'α/r = 1'));
+    if (complete) svg.append(label(271, 71, vector(output)));
+    if (branch) {
+      UI.add(svg, [
+        path('M29 55 C29 89 53 95 80 95'),
+        path('M106 95 H165', stage < 2 ? 'lora-wait' : ''),
+        path('M214 95 Q244 91 244 55', stage < 3 ? 'lora-wait' : ''),
+        label(93, 77, 'Shrink'),
+        label(190, 77, 'Expand'),
+        stage >= 1 ? cells(93, 95, [ax], stage === 1 ? 'lora-final' : '') : null,
+        stage >= 2 ? cells(191, 95, update, stage === 2 ? 'lora-final lora-change' : 'lora-change') : null,
+        stage >= 2 ? label(191, 120, update.map((n) => (n > 0 ? '+' + n : signed(n))).join('   ·   '), 'depth-closer') : null,
+        stage >= 2
+          ? update.map((n, i) => {
+              const x = 174 + i * 23;
+              return s('line', { x1: x, y1: 128, x2: x + n * 4, y2: 128, class: 'depth-closer lora-signed' });
+            })
+          : [],
+        label(244, 47, '+', 'lora-plus'),
+      ]);
+    } else if (mode === 'merged') {
+      svg.append(path('M140 99 V57', 'lora-dashed'), cells(140, 100, product[0]), label(140, 127, 'Fold into the copy'));
+    }
+    const routes = branch
+      ? ([
+          ['M53 43 H117', input],
+          ['M29 55 C29 89 53 95 81 95', input],
+          ['M105 95 H166', [ax]],
+          ['M215 95 Q244 91 244 43 H271', update],
+        ] as const)
+      : ([
+          [mode === 'merged' ? 'M140 100 V43' : 'M53 43 H117', input],
+          ['M165 43 H271', output],
+        ] as const);
+    const [d, carried] = routes[stage];
+    set(drawing, svg);
+    if (animate && UI.active(host) && UI.motion()) {
+      const travel = s('path', { d, fill: 'none' });
+      const token = s(
+        'g',
+        { 'aria-hidden': 'true', class: 'lora-final' },
+        carried.map((_, i) =>
+          s('rect', { x: (i - (carried.length - 1) / 2) * 11 - 5, y: -5, width: 10, height: 10, rx: 3, class: 'lora-data-cell' }),
+        ),
+      );
+      svg.prepend(travel, token);
+      const start = travel.getPointAtLength(0);
+      token.setAttribute('transform', `translate(${start.x} ${start.y})`);
+      motion = UI.tween(
+        host,
+        450,
+        (t) => {
+          const point = travel.getPointAtLength(travel.getTotalLength() * t);
+          token.setAttribute('transform', `translate(${point.x} ${point.y})`);
+          token.style.opacity = String(UI.clamp((0.85 - t) * 8, 0, 1));
+        },
+        () => {
+          travel.remove();
+          token.remove();
+        },
+      );
+    }
+    const factors = product.map((row) => row[0]);
+    set(
+      calculation,
+      branch ? h('span', 'A: r × k') : null,
+      branch
+        ? stage < 2
+          ? `1 × 2 − ${operand(second)} = ${signed(ax)}`
+          : factors.map((factor, i) => `${signed(input[i])} + ${operand(factor)} × ${operand(ax)} = ${signed(split[i])}`).join('   ·   ')
+        : mode === 'merged'
+          ? `${operand(merged[0][0])} × 2 + ${operand(merged[0][1])} × ${operand(second)} = ${signed(folded[0])}`
+          : `The identity rows copy both entries: ${vector(input)}`,
+    );
     const story = branch
       ? [
-          'Both routes read the cat vector.',
-          'A shrinks the cat vector to one number.',
-          trained ? 'B expands that number into a two-part correction.' : 'With B at zero, this route contributes nothing.',
-          'Add the correction to the frozen route’s output.',
+          'The same pair sets off on both routes.',
+          'Shrink to one number by taking the difference.',
+          trained ? 'Expand into two signed changes.' : 'Zero B makes both changes zero.',
+          'Add each change to its matching frozen output.',
         ][stage]
       : mode === 'merged'
-        ? 'Folding BA into a copy of W gives the same output.'
-        : 'Only frozen W acts on x.';
+        ? 'The merged copy gives the same result as the separate routes.'
+        : 'The frozen route copies this pair.';
     f.say({
       idea: story + mathLink,
-      closer: story + ` Wx gives ${vector(input)}.`,
-      full: story + ` With α/r = 1, output is ${vector(output)}.`,
+      closer: story,
+      full: story,
     });
   }
 
-  f.body.append(preset, route, counter, drawing, h('div.lora-buttons', previous, play, next, replay));
-  f.side.append(details, shapes);
+  const changeInput = UI.btn(
+    'Try equal inputs',
+    () => {
+      pause();
+      second = second === 1 ? 2 : 1;
+      changeInput.textContent = second === 1 ? 'Try equal inputs' : 'Restore [2, 1]';
+      draw(true);
+    },
+    'sm',
+  );
+  f.body.append(preset, route, counter, h('div.lora-buttons', previous, play, next, replay, changeInput));
+  f.side.append(drawing, calculation);
   draw();
 }
 

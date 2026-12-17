@@ -58,3 +58,40 @@ test('replays the completed translation in full at 320 × 568', async ({ page })
   await figure.getByRole('button', { name: 'Replay translation' }).click({ timeout: 2000 });
   await expect(stages).toHaveValue('0');
 });
+
+test('keeps the same source rows and active choice through depth and stage changes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('llm-depth', '1'));
+  await page.goto(url);
+  await page.getByRole('link', { name: 'Watch a translation' }).first().click();
+  const figure = page.locator('[data-fig="aiayn-architecture"]');
+  const stages = figure.getByRole('combobox', { name: 'Translation stage' });
+  const englishRows = figure.locator('.arch-stored');
+  await figure.getByRole('button', { name: 'The', exact: true }).click();
+  await expect(figure.getByText('The lookup')).toBeVisible();
+  await stages.selectOption('2');
+  await figure.getByRole('button', { name: 'Head 2' }).click();
+  for (const depth of [2, 3]) {
+    await page.locator('.view.on .pg-depth').click();
+    await page.locator(`#depth [data-depth="${depth}"]`).click();
+    await expect(stages).toHaveValue('2');
+    await expect(figure.getByRole('button', { name: 'Head 2' })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(figure.getByText('0.45×0 + 0.15×8 + 0.40×4 = 2.8')).toBeVisible();
+
+  await stages.selectOption('5');
+  const rows = await englishRows.evaluateAll((nodes) => nodes.map((node) => node.outerHTML));
+  await expect(englishRows).toHaveCount(3);
+  for (const stage of [6, 7, 8, 9]) {
+    await stages.selectOption(String(stage));
+    expect(await englishRows.evaluateAll((nodes) => nodes.map((node) => node.outerHTML))).toEqual(rows);
+  }
+  for (let i = 0; i < 3; i++) await figure.getByRole('button', { name: 'Write next' }).click();
+  await stages.selectOption('5');
+  await expect(figure.getByText('Die Katze schläft')).toBeHidden();
+  await stages.selectOption('6');
+  await figure.getByRole('button', { name: 'Training view' }).click();
+  await expect(figure.locator('.arch-future')).toHaveCount(2);
+  await expect(figure.getByText('→ Katze', { exact: true })).toBeVisible();
+});

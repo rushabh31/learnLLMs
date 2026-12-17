@@ -12,3 +12,5 @@ The original source is Mikolov, Chen, Corrado and Dean, arXiv 1301.3781v3. The a
 Unit tests pin the arithmetic, and the browser test changes inputs and depth on a phone.
 
 The Closer caption names the clues in the current radius. The final arrow stage shows both the landing and selected candidate rays at every depth.
+
+The moving window keeps the sentence fixed. Each occurrence sends its own two-number clue into the shared row. Radius one averages to [2, 3], while radius two averages to [2, 2]. The sentence supplies the training target. Reversing the flow sends the centre into separate prediction pairs and labels each target’s offset in full depth.

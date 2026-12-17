@@ -18,7 +18,7 @@ const row = (tiles: string[], pair?: Pair, arrivals?: Pair): HTMLElement =>
           ].join(' '),
           'aria-label': tile.includes(end) ? tile.replace(end, ' word end').trim() : null,
         },
-        UI.motion() && arrivals?.join('') === tile ? arrivals.map((part) => h('span.bpe-join-part', part)) : tile,
+        arrivals?.join('') === tile ? arrivals.map((part) => h('span.bpe-join-part', part)) : tile,
       ),
     ),
   );
@@ -109,6 +109,7 @@ function guide(host: HTMLElement, last: number, paint: (step: number, advance: b
   );
   update();
   return {
+    stop,
     el: h('div.bpe-guide', count, h('div.bpe-buttons', back, next, play, reset)),
     reset: () => {
       stop();
@@ -127,28 +128,92 @@ function build(host: HTMLElement): void {
   const contender = h('select', { 'aria-label': 'Inspect a pair' });
   const diagram = h('div.bpe-diagram');
   const detail = h('div.bpe-detail');
+  const carryInspected = (): void => tour.stop();
   const draw = (animate = false): void => {
     const { rows, candidates } = lesson.frames[step];
     const possible = step < lesson.rules.length;
     const winner = possible ? candidates[0] : undefined;
     const inspected = possible ? candidates[selected] : undefined;
-    const next = animate ? lesson.rules[step - 1]?.pair : undefined;
+    const applied = step > 0 ? lesson.rules[step - 1] : undefined;
+    const next = applied?.pair;
+    const held = read('caps', lesson.rules.slice(0, step)).at(-1)!;
+    const original = diagram.querySelector('.bpe-race-winner')?.getBoundingClientRect();
+    const race = h('div.bpe-race');
+    const runner = possible ? candidates[1] : undefined;
+    if (winner && runner) {
+      for (const [index, entry] of [winner, runner].entries()) {
+        const segments = contributions(rows, entry.pair).filter(({ total }) => total);
+        race.append(
+          h(
+            'div.bpe-lane',
+            { cls: index ? '' : 'bpe-race-winner' },
+            h('small', `${index ? 'Runner-up' : 'Next join'} · ${wording(entry.pair)}`),
+            h(
+              'div.bpe-rungs',
+              { 'aria-label': `${entry.count} copies` },
+              ...segments.map(({ word, total }) =>
+                h('span.bpe-segment', {
+                  style: { width: `${(total / winner.count) * 100}%`, '--copies': total },
+                  'data-word': word,
+                  title: `${word} ×${total}`,
+                }),
+              ),
+            ),
+            h('small.depth-closer', `${entry.count} copies`),
+            h('small.depth-full', segments.map(({ word, total }) => `${word} ×${total}`).join(' + ')),
+          ),
+        );
+      }
+    }
     contender.disabled = !possible;
     set(
       diagram,
-      ...rows.map(({ word, count, tiles }) => h('div.bpe-row', h('b', `${word} ×${count}`), row(tiles, inspected?.pair, next))),
-      rail(lesson.rules.slice(0, step), -1, animate ? step - 1 : -1),
+      h(
+        'div.bpe-corpus',
+        ...rows.map(({ word, count, tiles }) =>
+          h('div.bpe-row', { 'data-corpus': word }, h('b', `${word} ×${count}`), row(tiles, inspected?.pair, next)),
+        ),
+      ),
+      race,
+      rail(lesson.rules.slice(0, step), -1, step - 1),
+      h('div.bpe-row', h('b', 'Read caps'), row(held)),
     );
+    if (animate) {
+      for (const segment of race.querySelectorAll<HTMLElement>('.bpe-segment')) {
+        const source = diagram.querySelector(`[data-corpus="${segment.dataset.word}"] .bpe-tiles`)?.getBoundingClientRect();
+        const target = segment.getBoundingClientRect();
+        if (source)
+          UI.tween(host, 450, (t) => {
+            segment.style.translate = `${(source.left - target.left) * (1 - t)}px ${(source.top - target.top) * (1 - t)}px`;
+            segment.style.opacity = String(t);
+          });
+      }
+      for (const tile of diagram.querySelectorAll<HTMLElement>('.bpe-arrive')) {
+        const [left, right] = tile.querySelectorAll<HTMLElement>('.bpe-join-part');
+        if (!left || !right) continue;
+        UI.tween(host, 400, (t) => {
+          left.style.translate = `${-(1 - t) * 0.48}em`;
+          right.style.translate = `${(1 - t) * 0.48}em`;
+        });
+      }
+      const rule = diagram.querySelector<HTMLElement>('.bpe-rule-new');
+      if (original && rule) {
+        const to = rule.getBoundingClientRect();
+        UI.tween(host, 420, (t) => {
+          rule.style.translate = `${(original.left - to.left) * (1 - t)}px ${(original.top - to.top) * (1 - t)}px`;
+        });
+      }
+    }
+    const reduction = applied
+      ? h('small.depth-full', `${lesson.frames[step - 1].total} − ${applied.count} joins = ${lesson.frames[step].total} corpus tiles`)
+      : null;
     if (winner && inspected) {
       const terms = rows.flatMap(({ tiles, count }) => tiles.flatMap((_, i) => (matches(tiles, i, inspected.pair) ? [count] : [])));
       set(
         detail,
-        h(
-          'div.depth-closer',
-          `${wording(inspected.pair)}: ${terms.join(' + ')} = ${inspected.count}`,
-          h('div', `Runner-up: ${wording(candidates[1].pair)} · ${candidates[1].count}`),
-        ),
-        h('div.bpe-tallies.depth-full', ...candidates.map(({ pair, count }) => h('span', `${wording(pair)} · ${count}`))),
+        h('small.depth-closer', `${wording(inspected.pair)}: ${terms.join(' + ')} = ${inspected.count}`),
+        h('small.bpe-tallies.depth-full', `${wording(winner.pair)} · ${winner.count}`),
+        reduction,
       );
       f.say({
         idea: `Next joins <b>${wording(winner.pair)}</b>, the most frequent pair.${mathLink}`,
@@ -156,15 +221,12 @@ function build(host: HTMLElement): void {
         full: 'First seen wins ties.',
       });
     } else {
-      set(
-        detail,
-        h('div.depth-closer', `${lesson.frames[0].total} → ${lesson.frames[step].total} corpus tiles`),
-        h('div.bpe-tallies.depth-full', ...lesson.rules.map(({ pair, count }) => h('span', `${wording(pair)} · ${count} joins`))),
-      );
+      set(detail, h('div.depth-closer', `${lesson.frames[0].total} → ${lesson.frames[step].total} corpus tiles`), reduction);
       f.say('The three-join budget is used up. The ordered rules are ready to read another word.');
     }
   };
   contender.addEventListener('change', () => {
+    carryInspected();
     selected = +contender.value;
     draw();
   });
@@ -202,7 +264,7 @@ function build(host: HTMLElement): void {
 
 const fixed = train(2).rules;
 function apply(host: HTMLElement): void {
-  const f = UI.fig(host, { tag: 'sketch', do: 'Read a word with the three frozen rules' });
+  const f = UI.fig(host, { tag: 'sketch', do: 'Read a word with the default rules again' });
   const tray = h('div.bpe-diagram');
   let word: string = 'catnap';
   const tour = guide(host, fixed.length, (step, advance) => {

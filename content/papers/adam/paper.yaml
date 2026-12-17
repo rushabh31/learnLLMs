@@ -70,6 +70,8 @@ limits:
   - heading: Read the curves as training evidence
   - text: The curves compare training cost for these tasks. Use them to read how quickly the optimisers reduced that cost [[sparse-plot]] [[network-plot]].
   - text: The paper's convex analysis has assumptions the multilayer network falls outside. Its performance there is an experimental result [[scope]].
+  - heading: Illustration credits
+  - text: "Sebastian Ruder, [An overview of gradient descent optimization algorithms](https://www.ruder.io/optimizing-gradient-descent/). The Adam section separates the signed direction from the squared size."
 takeaway: Follow a running average of the signed slopes. Scale the move using a second average of their squares. Correct both for the weight left over from the empty start [[method]] [[bias]].
 more:
   - title: The maths, gently

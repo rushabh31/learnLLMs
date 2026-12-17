@@ -1,6 +1,7 @@
 [
   {
     "title": "Cut the image into tiles",
+    "related": ["A common setup"],
     "ask": "How many tiles come out of the cut?",
     "key": "H is image height, W is width, and P is the side of each square patch. n counts all patches. Each pixel contributes one number per colour channel.",
     "rule": "n = (H ÷ P) × (W ÷ P)",
@@ -81,6 +82,7 @@
   },
   {
     "title": "Score matches in both directions",
+    "related": ["Give every picture i and caption j"],
     "ask": "How much does the loss fall when correct pairs stand out?",
     "key": "i numbers the matched pairs. r is the correct caption’s share among captions and c is the correct image’s share among images. Σ adds over n pairs. A nat is a unit of log loss.",
     "rule": "loss = −Σᵢ(ln rᵢ + ln cᵢ)/(2n)",

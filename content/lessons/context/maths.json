@@ -56,6 +56,7 @@
   },
   {
     "title": "Make a question, key and value",
+    "related": ["The four steps you clicked through"],
     "ask": "What can two different token rows ask or hand over?",
     "key": "xₜ is a toy token row. WQ, WK and WV are learned projection columns here. A dot multiplies corresponding entries and adds their products. ln 3 is the power of e that produces three.",
     "rule": "qₜ = xₜ·WQ\nkₜ = xₜ·WK\nvₜ = xₜ·WV",
@@ -211,6 +212,7 @@
   },
   {
     "title": "Count the visible staircase",
+    "related": ["For a full window"],
     "ask": "How much does a longer window cost one attention head?",
     "key": "n is the number of tokens. Row t sees t positions including itself, so the number of looks is a sum from 1 through n. A reflected copy doubles the count to fill a rectangle.",
     "rule": "looks = 1 + 2 + … + n = n(n + 1)/2",

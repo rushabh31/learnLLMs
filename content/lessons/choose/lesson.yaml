@@ -72,7 +72,7 @@ more:
       - text: "Sort the words from most to least likely. Keep the shortest run from the top whose chances add
           up to at least p, and call that sum S. Every kept chance is divided by S. Everything else becomes 0."
       - text: "At p = 90% after “the cat sat on the”, mat, sofa, chair and floor add up to 90.4%, so four words
-          stay. Mat’s chance becomes 0.492 / 0.904 = 54%, and box, at 9%, can no longer be drawn."
+          stay. Divide mat’s old share, 0.492, by the kept total, 0.904. Mat gets 54% of the new whole. Box, at 9%, can no longer be drawn."
       - heading: Beam search, exactly
       - text: The chance of a whole sentence is the chances of its words, multiplied. P<sub>1</sub> is the chance of the
           first word, P<sub>2</sub> of the second, up to the last, P<sub>n</sub>. Small numbers multiplied together

@@ -233,6 +233,7 @@
   },
   {
     "title": "Block the future",
+    "related": ["You can read the zeros"],
     "ask": "Which places can a token see?",
     "key": "t is the place making the guess. s is a possible place to look. share(t, s) is the portion of look-back sent to place s.",
     "rule": "share(t, s) = 0 when s > t",

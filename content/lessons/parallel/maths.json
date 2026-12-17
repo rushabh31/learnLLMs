@@ -1,6 +1,7 @@
 [
   {
     "title": "Rejoin two slope averages",
+    "related": ["The slope of a batch is the average"],
     "ask": "When is averaging two machine averages correct?",
     "key": "n₁ and n₂ count tokens on machine one and two. g₁ and g₂ are the average slopes there. g is the full average.",
     "rule": "g = (n₁ × g₁ + n₂ × g₂)/(n₁ + n₂)",
@@ -91,6 +92,7 @@
   },
   {
     "title": "One switch in one bank",
+    "related": ["Switch i of the thinking layer"],
     "ask": "Does a switch need the other machine’s switches?",
     "key": "i picks the switch. x₁ is the shared input, W₁[i] its own column, b₁[i] its own offset, and hᵢ its output. The dot means multiply matching entries and add. Two banks of 16 switches concatenate in original order. With 16 inputs per switch and one offset, each bank holds 16 × 17 = 272 numbers.",
     "rule": "hᵢ = max(0, x₁ · W₁[i] + b₁[i])",
@@ -136,6 +138,7 @@
   },
   {
     "title": "Split memory in stages",
+    "related": ["The ZeRO paper counts 16 bytes"],
     "ask": "What does sharing the slopes save?",
     "key": "n counts weights and m counts machines. Each weight takes two bytes, its slope two, and the optimizer stores 12 more. Divide shared data by m.",
     "rule": "optimizer shared: 4n + 12n/m; optimizer and slopes shared: 2n + 14n/m",

@@ -13,3 +13,9 @@ The interactive trace uses a single parameter and a hand-picked gradient sequenc
 The opener uses a labelled number line, square cells and colour-coded old and fresh shares. Its final bead moves from the starting mark to the computed position when motion is enabled. History uses a tick scrubber and shorter weighted-contribution rows. The empty-start and timing studies keep interactive controls and calculation marks compact at narrow sizes.
 
 The Corrected toggle stretches every observation strip by the reciprocal of the filled share. A dashed outline marks the original filled portion.
+
+## Watch figure
+
+Follow the same bead and its starting ring across the step tour. Change the sign to reverse its travel while the square keeps its area. Closer marks the empty and observed shares. In full substitutes the current slope in the guarded update.
+
+At Idea the two tracks keep an outlined old half, receive a raised clue and join the halves. Removing the empty part lets each clue spread in turn. Closer adds the track values beside those same moves.

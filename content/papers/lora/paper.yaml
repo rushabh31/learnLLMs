@@ -75,6 +75,8 @@ limits:
   - heading: The budget and the deployment both matter
   - text: Low ranks worked well in several of the authors’ tests. Rank and which projections you adapt can both affect results [[rank]]. The count above tells you how many weights can learn, while the benchmark measures quality for particular choices.
   - text: A merged copy can use the original single multiplication at inference [[merge]]. Requests that need different merged adapters use different weight matrices, which complicates putting them in the same batch [[batching]].
+  - heading: Illustration credits
+  - text: "Sebastian Raschka, [Improving LoRA: Implementing Weight-Decomposed Low-Rank Adaptation (DoRA) from Scratch](https://magazine.sebastianraschka.com/p/lora-and-dora-from-scratch). The opening LoRA example shows how to add the correction and fold it into the base."
 takeaway: LoRA learns a thin correction beside a shared base. The correction’s size controls the trainable budget, and it can be folded into the base for one task at inference.
 more:
   - title: The maths, gently

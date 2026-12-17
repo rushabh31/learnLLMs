@@ -221,6 +221,7 @@
   },
   {
     "title": "Compare with the group",
+    "related": ["With 8 tries and one sofa"],
     "ask": "How much credit does each attempt get after averaging?",
     "key": "i numbers the attempt, Aᵢ is its advantage, and Rᵢ is its reward. Add the rewards from attempt 1 through G, then divide by the group size G.",
     "rule": "Aᵢ = Rᵢ − (R₁ + … + Rɢ) ÷ G",
@@ -266,6 +267,7 @@
   },
   {
     "title": "Check the chance ratio",
+    "related": ["Once a rewarded try’s ratio passes"],
     "ask": "Has a rewarded reply already gained too much chance to push again?",
     "key": "a is the reply tried and pₐ is its chance. A ratio of one means no change. ε is the allowed change in the ratio before stopping in the direction of the push.",
     "rule": "ratio = pₐ now ÷ pₐ when tried",

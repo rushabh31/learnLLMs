@@ -46,6 +46,7 @@
   },
   {
     "title": "Measure what each template leaves over",
+    "related": ["Suppose the only pictures in the world"],
     "ask": "Which picture leaves a smaller leftover?",
     "key": "x is the noisy picture. Pₖ is candidate picture k. Each squared leftover adds to the total across pixels. Double the squared noise scale s for the denominator. The final bar shows the boat distance.",
     "rule": "dₖ = |x − a × Pₖ|² ÷ (2s²)",

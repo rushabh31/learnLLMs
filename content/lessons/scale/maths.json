@@ -113,6 +113,7 @@
   },
   {
     "title": "Split a fixed budget",
+    "related": ["A compute budget C fixes the product"],
     "ask": "What does trading tokens for weights do to predicted loss?",
     "key": "L is predicted next-token loss. N counts model weights and D counts training tokens. A and B are fitted constants. α and β are powers that control how each penalty shrinks. Both examples use the same product ND. Doubling N halves D. The fit’s values beyond 16 billion weights are extrapolations.",
     "rule": "L(N, D) = 1.82 + A/N^α + B/D^β",

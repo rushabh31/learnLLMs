@@ -111,6 +111,7 @@
   },
   {
     "title": "Effective choices",
+    "related": ["After 400 nudges, on its 16 stories"],
     "ask": "How many equally likely choices make guessing this hard?",
     "key": "e is about 2.718. Raising it to the loss reverses the natural log used to measure the penalty.",
     "rule": "perplexity = e^loss",

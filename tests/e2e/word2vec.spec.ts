@@ -15,7 +15,7 @@ test('widens a skip-gram window and retains both repeated positions across depth
   await expect(next).toBeDisabled();
   await expect(fig.getByRole('button', { name: 'Restart' })).toBeFocused();
   await fig.getByRole('slider', { name: 'Window radius' }).press('End');
-  await expect(fig.getByText('sat → the', { exact: true })).toHaveCount(2);
+  await expect(fig.locator('.w2-window-target').filter({ hasText: /^the$/ })).toHaveCount(2);
   await page.locator('.view.on .pg-depth').click();
   await page.locator('#depth [data-depth="3"]').click();
   await expect(fig.getByText('4 separate prediction pairs')).toBeVisible();

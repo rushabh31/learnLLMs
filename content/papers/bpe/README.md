@@ -15,3 +15,7 @@ The advanced tally shows the same tile-join animation as the reader. The two par
 | Weighted occurrence tally and non-overlapping replacement | Choose c + a or a + t in the advanced tally. Join c + a and look again, then test a + a on “aaa”.                                 |
 | Weighted corpus length and latest savings                 | Move the merge budget from zero to three. Count tiles in each aligned row, multiply by copies and add, keeping “catnap” separate. |
 | Difference between measured scores                        | Switch the Table 2 groups. In full, compare the F1 subtraction in percentage points or the separate whole-test BLEU calculation.  |
+
+## Watch figure
+
+The main figure compares the next join and runner-up on the same scale. Changing copies of cap reruns the counts. Each applied rule joins the corpus pairs and is tried in order on the separate word caps. In full the race strips show the word contributions and the corpus tile reduction.

@@ -1,6 +1,7 @@
 [
   {
     "title": "Read the cat direction",
+    "related": ["The cat sentence reaches **2.25**"],
     "ask": "How far along the cat arrow is the sentence?",
     "key": "x is the sentence’s coordinate list. u is the cat arrow scaled to length one. The dot means multiply matching entries and add.",
     "rule": "reach = x · u",
@@ -41,6 +42,7 @@
   },
   {
     "title": "Two ways to steer",
+    "related": ["Erasing sets every sentence"],
     "ask": "How do erasing and adding move the same sentence?",
     "key": "The arrow symbol ← means replace x. u has length one, middle is the midpoint of the groups’ reaches, and k counts full cat arrows with a sign.",
     "rule": "erase: x ← x − (reach − middle) × u; add: x ← x + k × arrow",
@@ -96,6 +98,7 @@
   },
   {
     "title": "Make an arrow from examples",
+    "related": ["The inner vector is x<sub>1</sub>"],
     "ask": "Does a longer arrow have to point somewhere different?",
     "key": "A mean is the coordinate-by-coordinate average. arrow points from dog mean to cat mean. u is the same direction at length one.",
     "rule": "arrow = cat mean − dog mean; u = arrow/length of arrow",

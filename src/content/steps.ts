@@ -27,14 +27,14 @@ export interface Step {
 /** How much text fits one step, in characters of source text. */
 const BUDGET = 620;
 
-function cost(b: Block): number {
+function cost(b: Block, formulaExtra: number): number {
   switch (b.type) {
     case 'text':
       return b.md.length;
     case 'list':
       return b.items.reduce((n, i) => n + i.length + 40, 0);
     case 'formula':
-      return 150 * b.md.trim().split('\n').length;
+      return formulaExtra + 150 * b.md.trim().split('\n').length;
     case 'html':
       return 400;
     default:
@@ -48,6 +48,8 @@ type Outline = Pick<Course, 'meta' | 'lessons'>;
 /** `lesson` and `course` are only needed for a recap block, which only a lesson can hold. */
 function split(body: readonly Block[], lesson?: Lesson, course?: Outline): Cut[] {
   const out: Cut[] = [];
+  const illustrated = !!lesson?.maths?.length;
+  const size = (b: Block): number => cost(b, illustrated ? 185 : 0);
   let text: Block[] = [];
   let used = 0;
   const close = (fig?: VisualBlock): void => {
@@ -77,17 +79,24 @@ function split(body: readonly Block[], lesson?: Lesson, course?: Outline): Cut[]
         out.push({ text: [], solo: b });
         break;
       default:
-        if (used && used + cost(b) > BUDGET) {
-          // a formula never opens a step alone: the sentence that leads into it comes along
-          const lead = b.type === 'formula' && text.at(-1)?.type === 'text' && text.at(-2)?.type !== 'heading' ? text.pop() : undefined;
+        if (used && used + size(b) > BUDGET) {
+          // Keep nearby context with the equation when there is room for the illustration.
+          const last = text.at(-1);
+          const lead =
+            b.type === 'formula' &&
+            last?.type === 'text' &&
+            text.at(-2)?.type !== 'heading' &&
+            (!illustrated || size(last) + size(b) <= BUDGET)
+              ? text.pop()
+              : undefined;
           close();
           if (lead) {
             text.push(lead);
-            used = cost(lead);
+            used = size(lead);
           }
         }
         text.push(b);
-        used += cost(b);
+        used += size(b);
     }
   }
   close();

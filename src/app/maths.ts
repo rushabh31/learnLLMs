@@ -3,19 +3,9 @@ import { h } from '../ui/dom';
 import { depth } from './depth';
 import './maths.css';
 
-type Calculation = [plain: string, arithmetic: string, substitution: string, value: number | null];
+import { countable, mathsNumber as number, type Topic } from '../content/maths';
 
-interface Topic {
-  title: string;
-  ask: string;
-  key: string;
-  rule: string;
-  unit: string;
-  cases: [{ label: string; steps: Calculation[] }, { label: string; steps: Calculation[] }];
-}
-
-const examples = import.meta.glob<Topic[]>('/content/lessons/*/maths.json', { import: 'default' });
-const number = new Intl.NumberFormat('en', { maximumSignificantDigits: 6 });
+const examples = import.meta.glob<Topic[]>('/content/{lessons,papers}/*/maths.json', { import: 'default' });
 
 /** Show the selected formula's example, or a topic picker when opened from the introduction. */
 export async function openMaths(lesson: string, opener: HTMLButtonElement): Promise<void> {
@@ -49,7 +39,8 @@ export async function openMaths(lesson: string, opener: HTMLButtonElement): Prom
   document.body.append(dialog);
   dialog.showModal();
 
-  const load = examples[`/content/lessons/${lesson}/maths.json`];
+  const dir = lesson.startsWith('papers/') ? lesson : `lessons/${lesson}`;
+  const load = examples[`/content/${dir}/maths.json`];
   try {
     const topics = await load?.();
     if (!dialog.open) return;
@@ -58,7 +49,7 @@ export async function openMaths(lesson: string, opener: HTMLButtonElement): Prom
       live.textContent = 'There is no worked example for this formula yet.';
       return;
     }
-    mount(dialog, content, heading, topics, index, intro);
+    mount(dialog, content, heading, topics, index, intro, Number(opener.dataset.case) === 1 ? 1 : 0);
   } catch {
     live.textContent = 'The worked example could not load. Close this window and try again.';
   }
@@ -72,11 +63,12 @@ function mount(
   topics: Topic[],
   topicIndex: number,
   intro: boolean,
+  initialCase: number,
 ): void {
   let topic = topics[topicIndex];
   let level = depth();
   let step = 0;
-  let active = 0;
+  let active = initialCase;
   const select = h(
     'select',
     { id: 'maths-topic' },
@@ -92,12 +84,8 @@ function mount(
   const substitution = h('p.maths-substitution');
   const full = h('div.maths-full', rule, key, substitution);
   const unit = h('span');
-  const walkthrough = h('div.maths-walkthrough', { 'aria-hidden': 'true' });
-  const chart = h(
-    'section.maths-compare',
-    { 'aria-label': 'Compare the two cases' },
-    h('div.maths-caption', h('strong', 'Compare cases'), unit),
-  );
+  const chartHeading = h('strong', 'Compare cases');
+  const chart = h('section.maths-compare', { 'aria-label': 'Compare the two cases' }, h('div.maths-caption', chartHeading, unit));
   const graph = [0, 1].map(() => {
     const label = h('span');
     const value = h('strong');
@@ -109,7 +97,7 @@ function mount(
     return { label, value, detail, fill, track, counters };
   });
   const scale = h('div.maths-scale', { 'aria-hidden': 'true' }, h('span'), h('span', '0'), h('span'));
-  chart.append(scale, walkthrough);
+  chart.append(scale);
   const levels = ['Idea', 'Closer', 'In full'].map((label, i) =>
     h(
       'button',
@@ -130,6 +118,7 @@ function mount(
       'data-maths-case': i,
       onclick: () => {
         active = i;
+        step = Math.min(step, topic.cases[active].steps.length - 1);
         paint();
       },
     }),
@@ -181,29 +170,20 @@ function mount(
     next.setAttribute('aria-disabled', String(step === count - 1));
     unit.textContent = topic.unit;
     levels.forEach((b, i) => b.setAttribute('aria-pressed', String(level === i + 1)));
-    const values = topic.cases.flatMap((c) => c.steps.map((s) => s[3] ?? 0));
+    const values = topic.cases.flatMap((c) => c.steps.flatMap((s) => (s[3] === null ? [] : [s[3]])));
     const max = Math.max(...values.map(Math.abs)) || 1;
     const signed = values.some((v) => v < 0);
     chart.classList.toggle('signed', signed);
-    const countable =
-      /^(?:tokens|words|cards|patches|pairs|matches|entries|looks per head)$/.test(topic.unit) &&
-      !signed &&
-      max <= 12 &&
-      values.every(Number.isInteger);
-    const between = topic.cases.every((c) => c.steps[step][3] === null);
+    const tiles = countable(topic.unit, max, values);
+    const between = topic.cases.every((c) => c.steps[step]?.[3] == null);
     unit.hidden = between;
-    walkthrough.hidden = !between;
-    walkthrough.replaceChildren(
-      ...topic.cases[active].steps.map(([operation], i) =>
-        h('span', { class: i === step ? 'current' : undefined, title: operation }, i + 1),
-      ),
-    );
+    chartHeading.textContent = between ? 'Follow the inputs' : 'Compare cases';
     scale.hidden = between;
     scale.firstElementChild!.textContent = signed ? number.format(-max) : '';
     scale.lastElementChild!.textContent = number.format(max);
     cases.forEach((b, i) => {
       const c = topic.cases[i];
-      const [description, calculation, , value] = c.steps[step];
+      const [description, calculation, , value] = c.steps[step] ?? ['', '', '', null];
       const row = graph[i];
       b.textContent = c.label;
       b.setAttribute('aria-pressed', String(active === i));
@@ -212,8 +192,8 @@ function mount(
       row.value.textContent = value === null ? '' : number.format(value);
       row.detail.hidden = value !== null;
       row.detail.textContent = level === 1 ? description : calculation;
-      row.track.hidden = countable || value === null;
-      row.counters.hidden = !countable || value === null;
+      row.track.hidden = tiles || value === null;
+      row.counters.hidden = !tiles || value === null;
       if (!row.counters.hidden) {
         while (row.counters.childElementCount > max) row.counters.lastElementChild!.remove();
         while (row.counters.childElementCount < max) row.counters.append(h('i'));

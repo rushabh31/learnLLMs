@@ -175,6 +175,19 @@ export function start(): void {
     opener?.focus({ preventScroll: true });
   });
   view?.addEventListener('click', async (event) => {
+    const choice = (event.target as Element).closest<HTMLButtonElement>('[data-maths-case-inline]');
+    if (choice) {
+      const figure = choice.closest('.maths-inline')!;
+      const selected = choice.dataset.mathsCaseInline!;
+      figure.querySelectorAll<HTMLButtonElement>('[data-maths-case-inline]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button === choice));
+      });
+      figure.querySelectorAll<HTMLElement>('[data-maths-result]').forEach((result) => {
+        result.hidden = result.dataset.mathsResult !== selected;
+      });
+      figure.querySelector<HTMLButtonElement>('[data-maths]')!.dataset.case = selected;
+      return;
+    }
     const button = (event.target as Element).closest<HTMLButtonElement>('[data-maths]');
     if (!button) return;
     try {

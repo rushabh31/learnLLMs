@@ -26,6 +26,7 @@
   },
   {
     "title": "Count neighbouring pieces",
+    "related": ["Our library starts with 23 letters"],
     "ask": "How many times does a sit right before t?",
     "key": "a and b are the two neighbouring pieces. For each word, f counts its copies and m counts matches inside one copy. Σ means add across the words.",
     "rule": "count(a, b) = Σwords f × m",

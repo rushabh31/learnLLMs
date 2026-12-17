@@ -51,6 +51,7 @@
   },
   {
     "title": "Weigh the actual endings",
+    "related": ["Do the same at every spot in the library"],
     "ask": "Can a good guess on mat make up for a bad guess on other words?",
     "key": "w selects an ending group. P(w) is its measured share and Q(w) is the guessed share. ln finds the power of e ≈ 2.718. Σ adds the group contributions.",
     "rule": "loss here = −Σw P(w) × ln Q(w)",
@@ -106,6 +107,7 @@
   },
   {
     "title": "The minimum and the excess",
+    "related": ["Out of every 10 cat stories"],
     "ask": "How much of the guessing cost could a better model remove?",
     "key": "P is the measured share and Q the guessed share for ending w. ln finds a power of e ≈ 2.718. Σ adds ending groups. KL is the extra average cost of guessing Q. When all five endings are kept, shares of 0.5, 0.2, 0.1, 0.1 and 0.1 give entropy 0.5 ln 2 + 0.2 ln 5 + 0.3 ln 10 ≈ 1.359 nats per token.",
     "rule": "entropy = −Σw P(w) × ln P(w); KL = Σw P(w) × ln(P(w)/Q(w))",

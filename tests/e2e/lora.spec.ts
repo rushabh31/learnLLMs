@@ -18,6 +18,10 @@ test('a learned update keeps its output when merged and its state at a new depth
   await host.getByRole('button', { name: 'Merged', exact: true }).click();
   await expect(host.getByText('[4, 0]', { exact: true })).toBeVisible();
   await expect(host.getByText('Copy W + BA', { exact: true })).toBeVisible();
+  await host.getByRole('button', { name: 'Try equal inputs' }).click();
+  await expect(host.getByText('[2, 2]', { exact: true })).toBeVisible();
+  await host.getByRole('button', { name: 'Adapter on', exact: true }).click();
+  await expect(host.getByText('[2, 2]', { exact: true })).toBeVisible();
 });
 
 test('traces the second merged row and keeps it selected at another depth', async ({ page }) => {

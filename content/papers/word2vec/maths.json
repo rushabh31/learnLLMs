@@ -1,0 +1,49 @@
+[
+  {
+    "title": "Compare directions",
+    "ask": "Which candidate points closest to the landing point?",
+    "key": "a is the landing point ray. b is the candidate ray. The lengths are measured from zero.",
+    "rule": "cosine = (a · b) / (‖a‖ × ‖b‖)",
+    "unit": "cosine similarity",
+    "cases": [
+      {
+        "label": "smallest",
+        "steps": [
+          [
+            "Land at [3, 3] by moving “small” two squares up. Multiply matching coordinates and add.",
+            "3 × 2 + 3 × 2 = 12",
+            "a · b = aₓbₓ + aᵧbᵧ = 3 × 2 + 3 × 2 = 12",
+            null
+          ],
+          ["Multiply the two ray lengths.", "√18 × √8 ≈ 12.000", "‖a‖ ‖b‖ = √(3² + 3²) × √(2² + 2²) ≈ 12.00000", null],
+          [
+            "Divide by the length product so distance alone does not affect the match.",
+            "12 ÷ 12.000 ≈ 1.000",
+            "cos(a, b) = (a · b)/(‖a‖ ‖b‖) ≈ 12/12.00000 ≈ 1.00000",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "smaller",
+        "steps": [
+          [
+            "Land at [3, 3] by moving “small” two squares up. Multiply matching coordinates and add.",
+            "3 × 3 + 3 × 1.5 = 13.5",
+            "a · b = aₓbₓ + aᵧbᵧ = 3 × 3 + 3 × 1.5 = 13.5",
+            null
+          ],
+          ["Multiply the two ray lengths.", "√18 × √11.25 ≈ 14.230", "‖a‖ ‖b‖ = √(3² + 3²) × √(3² + 1.5²) ≈ 14.23025", null],
+          [
+            "Divide by the length product so distance alone does not affect the match.",
+            "13.5 ÷ 14.230 ≈ 0.949",
+            "cos(a, b) = (a · b)/(‖a‖ ‖b‖) ≈ 13.5/14.23025 ≈ 0.94868",
+            0.9486832980505138
+          ]
+        ]
+      }
+    ],
+    "anchor": "For the default landing point",
+    "related": ["First move the gap arrow from"]
+  }
+]

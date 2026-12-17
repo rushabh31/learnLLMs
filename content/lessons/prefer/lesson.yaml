@@ -50,7 +50,7 @@ more:
       - text: "The nudge follows from that loss in one line. Write P for the chance the scorer gave the winner. The
           winner’s score moves up by the step size times 1 − P, and the loser’s moves down by the same amount. A
           result the scorer expected (P near 1) changes almost nothing. An upset changes a lot. With a step of 0.3
-          and scores at 0, the first vote moves each score by 0.3 × 0.5 = **0.15**."
+          and scores at 0, the winner had a half chance. Half the step, **0.15**, goes up for the winner and down for the loser."
       - heading: The leash, written down
       - text: "The model is asked to make one number as large as it can: the average score of what it writes,
           minus a charge for moving away from its old self. The charge is the **KL divergence** between the

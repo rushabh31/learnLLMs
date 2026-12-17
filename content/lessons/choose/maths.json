@@ -111,6 +111,7 @@
   },
   {
     "title": "Raise the original shares",
+    "related": ["At T = 0.5 the power is 2"],
     "ask": "Can you cool a guess from chances you already know?",
     "key": "p_c is a candidate’s original chance. ∝ means proportional to: the powers are weights and still need dividing by their sum. The same original denominator is raised to the same power for every candidate and cancels.",
     "rule": "new p_c ∝ p_c^(1/T)",
@@ -221,6 +222,7 @@
   },
   {
     "title": "Add up a sentence score",
+    "related": ["In the figure, the cat sentence scores"],
     "ask": "Does a strong start still win after several uncertain words?",
     "key": "Pᵢ is the chance of the word at position i given the preceding words. n counts the measured continuations. ln turns multiplying those chances into adding their logs. A finished branch adds no more terms. Less negative is better.",
     "rule": "score = ln P₁ + … + ln Pₙ",

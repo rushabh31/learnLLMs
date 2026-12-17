@@ -43,6 +43,7 @@
   },
   {
     "title": "What the next try buys",
+    "related": ["At p = 0.71 the second try"],
     "ask": "Why does a second try add fewer passes than the first?",
     "key": "n numbers the latest try. Its pass chance is p. The power n − 1 counts the earlier tries that must all miss.",
     "rule": "gain of try n = p × (1 − p)^(n − 1)",

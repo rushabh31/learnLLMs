@@ -96,6 +96,7 @@
   },
   {
     "title": "A slope for each answer",
+    "related": ["After “the cat sat on the”, with mat as the right word"],
     "ask": "Which score does the learning step raise?",
     "key": "∂L/∂z_c means how fast the loss L changes if only answer c’s score moves. p_c is its chance. y_c is one if correct and zero otherwise. The log of the sum has slope p_c because differentiating ln divides by the sum and differentiating exp(z_c) returns exp(z_c). Subtracting the right score contributes −1 only at the target.",
     "rule": "∂L/∂z_c = p_c − y_c",
@@ -153,6 +154,7 @@
   },
   {
     "title": "Follow a slope back",
+    "related": ["A score is made from the finished vector"],
     "ask": "Why is the slope on a link smaller than the slope on the offset?",
     "key": "∂L/∂ means change in loss per unit of the named parameter. c picks the word, j picks the finished feature, b is the word offset and U is the link table. p is chance; y is the right-word marker.",
     "rule": "∂L/∂b_c = p_c − y_c; ∂L/∂U_jc = x₂,j × (p_c − y_c)",
@@ -250,6 +252,7 @@
   },
   {
     "title": "Use the slope memory",
+    "related": ["M / √V is about"],
     "ask": "What happens if the remembered slope is zero?",
     "key": "M and V are corrected memories for slope and squared slope. w is the weight, rate sets the step, and 10⁻⁸ is 0.00000001.",
     "rule": "w ← w − rate × M/(√V + 10⁻⁸)",

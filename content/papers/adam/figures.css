@@ -263,3 +263,166 @@
   border: 1px dashed var(--ink);
   pointer-events: none;
 }
+
+.adam-motion-line {
+  height: 2.55rem;
+}
+.adam-motion-line .adam-dot,
+.adam-start-ring {
+  top: 50%;
+  translate: 0 -50%;
+}
+.adam-start-ring {
+  position: absolute;
+  left: 50%;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1px dashed var(--deep);
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.adam-tangent {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3.6rem;
+  border-top: 2px solid var(--fill);
+}
+.adam-track-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+.adam-arrow-track,
+.adam-square-track {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.65rem;
+  background: var(--card);
+  border: 1px solid var(--deep);
+  border-radius: 0.35rem;
+}
+.adam-slope-arrow {
+  min-width: 0.9em;
+  border-bottom: 2px solid var(--fill);
+  text-align: end;
+  font-style: normal;
+}
+.adam-arrow-track[data-sign='left'] i {
+  text-align: start;
+}
+.adam-square-side {
+  border-top: 3px solid var(--fill);
+}
+.adam-history-meter {
+  position: relative;
+  min-height: 1rem;
+  background: var(--card);
+  border: 1px solid var(--deep);
+}
+.adam-history-meter::before {
+  content: '';
+  position: absolute;
+  inset: 0 50%;
+  border-left: 1px solid var(--deep);
+}
+.adam-history-meter i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background: var(--fill);
+}
+.adam-history-meter .adam-history-ghost {
+  inset: 0 auto 0 50%;
+  background: transparent;
+  border: 1px dashed var(--deep);
+}
+
+[data-fig='adam-step'] .adam-motion-line {
+  height: 1.65rem;
+}
+[data-fig='adam-step'] .adam-band span {
+  padding-block: 0.05rem;
+}
+[data-fig='adam-step'] .adam-guide > .adam-tray {
+  gap: 0.2rem;
+}
+@media (max-width: 365px) {
+  [data-fig='adam-step'] .adam-guide {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 365px) {
+  [data-fig='adam-step'] .fig-say,
+  [data-fig='adam-step'] .adam-notation,
+  [data-fig='adam-step'] .adam-working {
+    line-height: 1.15;
+  }
+  [data-fig='adam-step'] .adam-band {
+    margin-block: 0;
+  }
+  [data-fig='adam-step'] .adam-axis {
+    line-height: 1.12;
+  }
+}
+
+@media (max-width: 365px) {
+  [data-fig='adam-step'] .adam-stage {
+    gap: 0.12rem;
+  }
+  [data-fig='adam-step'] .adam-piece {
+    padding-inline: 0.21rem;
+  }
+}
+
+.adam-memory[hidden] {
+  display: none;
+}
+.adam-memory > div {
+  position: relative;
+  line-height: 1;
+}
+.adam-memory-band {
+  height: 1.15rem;
+  position: relative;
+  border: 1px solid var(--deep);
+  border-radius: 0.25rem;
+  background: var(--card);
+  margin-block-start: 0.12rem;
+}
+.adam-memory-band i {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 0.75rem;
+  line-height: 1;
+  border-radius: 0.2rem;
+}
+.adam-memory-band i[hidden] {
+  display: none;
+}
+.adam-memory-old {
+  width: 50%;
+  color: var(--ink);
+  border: 1px dashed var(--deep);
+}
+.adam-memory-fresh {
+  background: var(--mark);
+  color: var(--on-mark);
+  outline: 1px solid var(--deep);
+}
+.adam-memory-value {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  font-size: 0.75rem;
+}
+.adam-memory[data-stage='5'] .adam-memory-band {
+  border-style: dashed;
+}

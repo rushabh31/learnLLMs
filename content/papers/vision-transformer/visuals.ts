@@ -42,6 +42,7 @@ function reader(host: HTMLElement): void {
   let tile: number = catPatches.ear;
   let step = 0;
   let play: Loop | undefined;
+  let motion: Loop | undefined;
   const drawing = h('div.vit-reader');
   const count = h('span.vit-count');
   const parts = UI.seg<number>(
@@ -61,7 +62,7 @@ function reader(host: HTMLElement): void {
     stop();
     tile = selected;
     parts.setValue(Object.values<number>(catPatches).includes(tile) ? tile : null);
-    paint();
+    paint(true);
   }
   function stop(): void {
     play?.stop();
@@ -74,6 +75,10 @@ function reader(host: HTMLElement): void {
     paint(true);
   }
   function toggle(): void {
+    if (!UI.motion()) {
+      move(step === stages.length - 1 ? -step : 1);
+      return;
+    }
     if (play) {
       stop();
       return;
@@ -97,13 +102,22 @@ function reader(host: HTMLElement): void {
     play.stopped = stop;
   }
   function paint(animate = false): void {
-    const plot = s('svg', { viewBox: '0 0 360 116', role: 'group', 'aria-label': `Patch ${tile + 1} at the ${stages[step][0]} stage` });
+    motion?.stop();
+    const pixels = flattenCatPatch(tile);
+    const projection = project(pixels);
+    const selected = projection.map(({ sum }) => sum);
+    const position = [((tile + 1) % 3) - 1, 1];
+    const stamp = selected.map((value, i) => value + position[i]);
+    const plot = s('svg', { viewBox: '0 0 310 148', role: 'group', 'aria-label': `Patch ${tile + 1} at the ${stages[step][0]} stage` });
     const rect = (x: number, y: number, width: number, height: number, cls: string) =>
-      s('rect', { x, y, width, height, rx: 2, class: cls });
+      s('rect', { x, y, width, height, rx: 3, class: cls });
     const label = (x: number, y: number, value: string, cls = '') => s('text', { x, y, class: cls }, value);
-    plot.append(mosaic(12, 5));
+    const line = (d: string) => s('path', { d, class: 'vit-route' });
+    const px = 9 + (tile % 4) * 22;
+    const py = 15 + Math.floor(tile / 4) * 22;
+    plot.append(mosaic(9, 15, 88));
     for (let i = 0; i < 16; i++) {
-      const box = rect(12 + (i % 4) * 25, 5 + Math.floor(i / 4) * 25, 25, 25, i === tile ? 'vit-outline' : 'vit-cut');
+      const box = rect(9 + (i % 4) * 22, 15 + Math.floor(i / 4) * 22, 22, 22, i === tile ? 'vit-outline' : 'vit-cut');
       box.setAttribute('role', 'button');
       box.setAttribute('tabindex', '0');
       box.setAttribute('aria-label', `Patch ${i + 1}`);
@@ -118,93 +132,126 @@ function reader(host: HTMLElement): void {
       });
       plot.append(box);
     }
-    const x = 136 + (tile % 8) * 25;
-    const y = 22 + Math.floor(tile / 8) * 32;
-    const originX = 24.5 + (tile % 4) * 25;
-    const originY = 17.5 + Math.floor(tile / 4) * 25;
-    plot.append(
-      label(
-        136,
-        14,
-        ['Row-major order', 'Pixels in rows', 'Shared projection', 'Class row first', 'Learned positions', 'Encoder', 'Class readout'][
-          step
-        ],
-      ),
-    );
-    let picked: SVGElement | undefined;
+    const patch = s('g', {});
+    const magnified = step === 0;
+    for (let i = 0; i < 4; i++)
+      patch.append(
+        s('rect', {
+          x: magnified ? (i % 2) * 19 : i * 19,
+          y: magnified ? Math.floor(i / 2) * 19 : 0,
+          width: 19,
+          height: 19,
+          fill: pixelColors[pixels[i]],
+          class: 'vit-sample',
+        }),
+      );
+    const row = (x: number, y: number, values: number[], cls = 'vit-cell') =>
+      s(
+        'g',
+        {},
+        values.map((value, i) => [rect(x + i * 25, y, 22, 22, cls), label(x + i * 25 + 11, y + 16, signed(value), 'vit-cell-value')]),
+      );
+    const atlas = s('g', {});
+    const atlasStart = 124;
+    const atlasY = 104;
+    const classOffset = step >= 3 ? 1 : 0;
+    const atlasCell = (i: number): [number, number] => [atlasStart + (i % 9) * 19, atlasY + Math.floor(i / 9) * 18];
+    const [tileX, tileY] = atlasCell(tile + classOffset);
+    const [, classY] = atlasCell(0);
     if (step > 0) {
-      if (step === 1)
-        plot.append(s('rect', { x: originX - 12.5, y: originY - 12.5, width: 12.5, height: 12.5, class: 'vit-outline depth-closer' }));
-      plot.append(s('path', { d: `M${originX} ${originY} H121V${y + 11}H${x}`, class: 'vit-route depth-closer' }));
-      if (step >= 5) {
-        for (const index of new Set([tile, 3, 15])) {
-          const bx = 136 + (index % 8) * 25;
-          const by = 22 + Math.floor(index / 8) * 32;
-          const lane = bx + 24;
-          plot.append(s('path', { d: `M${bx + 22} ${by + 15}H${lane}V78Q${lane} 86 169 91`, class: 'vit-route' }));
-        }
+      for (let i = 0; i < 16 + classOffset; i++) {
+        const [x, y] = atlasCell(i);
+        const isClass = i === 0 && classOffset === 1;
+        const isPicked = i === tile + classOffset;
+        const cls = isClass ? 'vit-class' : isPicked ? 'vit-picked' : 'vit-cell';
+        const content = rect(x, y, 16, 15, cls);
+        atlas.append(content);
+        if (isClass || isPicked) atlas.append(label(x + 8, y + 11, isClass ? 'C' : String(tile + 1), 'vit-atlas-label'));
+        if (step >= 4) atlas.append(s('line', { x1: x + 4, x2: x + 12, y1: y - 2, y2: y - 2, class: 'vit-tab' }));
       }
-      for (let i = 0; i < 16; i++) {
-        const bx = 136 + (i % 8) * 25;
-        const by = 22 + Math.floor(i / 8) * 32;
-        const cell = rect(bx, by, 22, 22, i === tile ? 'vit-picked' : 'vit-cell');
-        const token = s('g', {}, cell);
-        if (step === 1) {
-          token.append(
-            ...flattenCatPatch(i).map((colour, j) =>
-              s('rect', { x: bx + 3 + j * 4, y: by + 15, width: 4, height: 5, fill: pixelColors[colour] }),
-            ),
-          );
-          token.append(label(bx + 11, by + 12, String(i + 1), 'vit-index'));
-        } else {
-          token.append(label(bx + 4, by + 14, String(i + 1)));
-          if (step === 2) token.append(s('path', { d: `M${bx + 2} ${by + 17}h17`, class: 'vit-route depth-full' }));
-        }
-        if (i === tile) {
-          picked = token;
-          if (step === 1) token.append(s('rect', { x: bx + 2, y: by + 14, width: 6, height: 7, class: 'vit-focus-pixel' }));
-        }
-        plot.append(token);
-      }
-      if (step >= 3) {
-        plot.append(rect(136, 91, 66, 21, 'vit-class'), label(144, 103, 'Class row'));
-        if (step === 6) plot.append(s('path', { d: 'M202 100H225l-5-4m5 4-5 4', class: 'vit-route' }), label(233, 103, 'Classifier'));
+    }
+    let moving: SVGElement | undefined;
+    let motionPath: SVGPathElement | undefined;
+    const move = (node: SVGElement, d: string): void => {
+      motionPath = line(d);
+      moving = node;
+      plot.append(motionPath, node);
+    };
+    if (step <= 1) {
+      move(patch, `M${px} ${py} Q108 ${py} 128 34`);
+      plot.append(
+        label(128, 23, magnified ? 'Picked patch' : 'Read across each row'),
+        label(128, 85, `Patch ${tile + 1} · row ${1 + Math.floor(tile / 4)}`, 'depth-closer'),
+        label(128, 100, `Pixels ${pixels.join(' · ')}`, 'depth-full'),
+      );
+    } else if (step <= 4) {
+      plot.append(label(125, 20, step === 4 ? 'Add location' : step === 3 ? 'Put class first' : 'Project four to two'));
+      if (step === 3) {
+        plot.append(row(129, 39, [0, 0], 'vit-class'), label(192, 54, 'class row'));
+        move(rect(0, 0, 16, 15, 'vit-class'), `M129 61 V${classY}`);
+      } else if (step === 4) {
+        plot.append(row(121, 36, selected), label(174, 52, '+'), label(238, 52, '='), row(251, 36, stamp, 'vit-picked'));
+        move(row(0, 0, position, 'vit-stamp'), 'M183 70 V36');
+        plot.append(label(174, 89, `Position ${tile + 1}`, 'depth-closer'));
+      } else {
+        plot.append(row(221, 39, selected, 'vit-picked'));
+        move(patch, 'M125 41 H143');
+        plot.append(line('M219 51 H224'));
+        plot.append(label(125, 81, `Patch ${tile + 1} → two features`, 'depth-closer'));
       }
     } else {
-      plot.append(
-        label(136, 39, `Patch ${tile + 1}`),
-        label(136, 58, `Row ${1 + Math.floor(tile / 4)}, column ${1 + (tile % 4)}`, 'depth-closer'),
-        label(136, 79, '4 × 4 = 16 patches', 'depth-full'),
-      );
+      plot.append(label(124, 17, step === 5 ? 'Collect clues' : 'Read the class row'));
+      plot.append(rect(122, 37, 77, 26, 'vit-class'), label(126, 54, 'Class row'));
+      if (step === 5) {
+        const d = `M${tileX + 8} ${tileY} Q${tileX + 8} 73 157 63`;
+        move(s('circle', { r: 4, class: 'vit-clue' }), d);
+        plot.append(label(209, 45, `Patch ${tile + 1}`, 'depth-closer'));
+      } else {
+        plot.append(rect(224, 37, 80, 26, 'vit-class'), label(229, 54, 'Classifier'));
+        move(s('circle', { r: 4, class: 'vit-clue' }), 'M199 50 H224');
+      }
+      plot.append(label(124, 85, step === 5 ? 'Any row can help' : 'Use class only', 'depth-full'));
     }
-    UI.setFigure(
-      drawing,
-      plot,
-      h('div.vit-shape.depth-full', stages[step][2], step === 5 ? h('div', 'Normalize → small network → add old row') : null),
-    );
-    if (animate && picked && UI.motion()) {
-      if (step === 1)
-        picked.animate([{ transform: `translate(${originX - x - 10}px, ${originY - y - 10}px)` }, { transform: 'translate(0, 0)' }], {
-          duration: 430,
-          easing: 'ease-out',
-        });
-      else UI.trace(step >= 5 ? (plot.querySelector('.vit-class') ?? picked) : picked);
+    plot.append(atlas);
+    const terms = projection[0].terms.map((n) => (n < 0 ? `(${signed(n)})` : signed(n)));
+    const calculation =
+      step === 2
+        ? `${terms.join(' + ')} = ${signed(selected[0])} in the first cell`
+        : step === 4
+          ? `[${selected.map(signed)}] + [${position.map(signed)}] = [${stamp.map(signed)}]`
+          : stages[step][2];
+    UI.setFigure(drawing, plot, h('div.vit-shape.depth-full', calculation));
+    if (motionPath && moving) {
+      const path = motionPath;
+      const item = moving;
+      const place = (t: number): void => {
+        const point = path.getPointAtLength(path.getTotalLength() * t);
+        item.setAttribute('transform', `translate(${point.x} ${point.y})`);
+        if (step === 1) {
+          patch.querySelectorAll('rect').forEach((cell, i) => {
+            const flat = UI.clamp((t - 0.15) / 0.7, 0, 1);
+            cell.setAttribute('x', String(((i % 2) * (1 - flat) + i * flat) * 19));
+            cell.setAttribute('y', String(Math.floor(i / 2) * 19 * (1 - flat)));
+          });
+        }
+      };
+      if (animate && UI.motion() && UI.active(host)) {
+        place(0);
+        motion = UI.tween(host, 460, place);
+      } else place(1);
     }
     count.textContent = `${step + 1}/7 · ${stages[step][0]}`;
     back.disabled = step === 0;
     next.disabled = step === stages.length - 1;
-    const caption = stages[step][1];
+    const caption = step === 4 ? 'A separate location tab settles onto every row, including class.' : stages[step][1];
     f.say({
       idea: caption,
-      closer:
-        step === 0
-          ? `The highlighted patch is row ${1 + Math.floor(tile / 4)}, column ${1 + (tile % 4)}.`
-          : `Patch ${tile + 1} keeps its place in the order. ${caption}`,
+      closer: step === 0 ? `The highlighted patch is row ${1 + Math.floor(tile / 4)}, column ${1 + (tile % 4)}.` : caption,
       full:
         step === 0
           ? 'The teaching image yields 16 patches. P is the patch width, C counts channels, and D is the encoder width.'
           : step === 4
-            ? `Patch ${tile + 1} receives the learned vector for position ${tile + 1}. The class row receives its own position vector.`
+            ? 'This toy sum shows one position. The real model learns a position vector for every row.'
             : caption,
     });
   }

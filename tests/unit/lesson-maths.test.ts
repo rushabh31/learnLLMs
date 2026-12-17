@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { loadCourse } from '../../src/content/load';
-import { renderCourse } from '../../src/content/render';
+import { esc, renderCourse } from '../../src/content/render';
 import { toSteps } from '../../src/content/steps';
 
 const course = loadCourse(process.cwd()).course!;
@@ -11,7 +11,15 @@ const rendered = renderCourse(course);
 const text = z.string().trim().min(1);
 const step = z.tuple([text, text, text, z.number().finite().nullable()]);
 const example = z.object({ label: text, steps: z.array(step).min(3) });
-const topic = z.object({ title: text, ask: text, key: text, rule: text, unit: text, cases: z.tuple([example, example]) });
+const topic = z.object({
+  title: text,
+  ask: text,
+  key: text,
+  rule: text,
+  unit: text,
+  related: z.array(text).optional(),
+  cases: z.tuple([example, example]),
+});
 
 for (const lesson of course.lessons) {
   it(`${lesson.id} has a pair of worked examples for every displayed calculation`, () => {
@@ -20,8 +28,28 @@ for (const lesson of course.lessons) {
     expect(data).toHaveLength(Math.max(1, formulas.length));
     expect(new Set(data.map((t) => t.title)).size).toBe(data.length);
     const view = rendered.pages.find((p) => p.path === `lessons/${lesson.id}/`)!.view;
-    const targets = [...view.matchAll(/data-maths="([^"]+)"/g)].map((m) => m[1]);
+    const targets = [...view.matchAll(/(?:class="where-t"|class="mi-summary")[^\n]*?data-maths="([^"]+)"/g)].map((m) => m[1]);
     expect(targets).toEqual(['intro', ...formulas.map((_, i) => String(i))]);
+    expect(view).toContain('data-maths="intro" aria-haspopup="dialog" aria-label="Maths"');
+    const relatedTargets = [...view.matchAll(/<p data-b="[^"]+">[^\n]*?data-maths="([^"]+)"/g)].map((m) => m[1]);
+    const prose = toSteps(lesson, course).flatMap((s) => s.text.filter((b) => b.type === 'text'));
+    const mapped = prose.flatMap(({ md }) => {
+      const matches = data.flatMap(({ related }, i) => (related?.some((prefix) => md.startsWith(prefix)) ? [String(i)] : []));
+      expect(matches.length).toBeLessThanOrEqual(1);
+      return matches;
+    });
+    for (const { related } of data) {
+      for (const prefix of related ?? [])
+        expect(
+          prose.filter(({ md }) => md.startsWith(prefix)),
+          prefix,
+        ).toHaveLength(1);
+    }
+    expect(relatedTargets).toEqual(mapped);
+    for (const index of new Set(mapped)) {
+      const title = esc(data[Number(index)].title);
+      expect(view).toContain(`data-maths="${index}" aria-haspopup="dialog" aria-label="${title}">${title} ↗</button>`);
+    }
     for (const {
       title,
       cases: [a, b],

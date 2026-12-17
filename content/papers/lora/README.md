@@ -14,3 +14,5 @@ The results chart keeps the full model names beside their bars, including at pho
 | Two routes in Equation 3 and folding the update                  | In the advanced merge figure trace one row. Pair its B entry with each A column, add the two correction cells to W and reproduce the output. This example has α/r = 1. |
 | Factor entry counts and break-even                               | In the rank figure, try ranks 1, 32 and 64 and switch the projection count. Count each rectangle’s entries before adding.                                              |
 | Measured percentage-point gap and fraction of trainable entries  | In the results figure, switch the task and budget, then compare the labelled scores and estimated trainable counts at In full.                                         |
+
+The walkthrough sends the input pair down both routes. Try the learned preset, then finish Add to see [2, 1] become [4, 0]. Equal inputs cancel when they shrink, so both changes stay zero. Merged applies the copied weights to the same inputs and gives the same output.

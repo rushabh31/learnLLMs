@@ -1,6 +1,7 @@
 [
   {
     "title": "Space the ruler marks",
+    "related": ["With a full ruler, rounding picks"],
     "ask": "How far apart should neighbouring marks be?",
     "key": "m is the largest absolute weight, L is the number of positive marks, and s is the distance between marks. w is a sample weight.",
     "rule": "s = m ÷ L",
@@ -115,6 +116,7 @@
   },
   {
     "title": "Give the marks binary labels",
+    "related": ["With 4 bits there are 16 patterns"],
     "ask": "How many marks can the ruler fit?",
     "key": "b counts bits. L is the largest positive mark. q is the chosen signed mark, and ≤ includes the endpoints. One pattern is spare.",
     "rule": "L = 2^(b − 1) − 1\nq = round(w ÷ s), −L ≤ q ≤ L",

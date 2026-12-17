@@ -121,6 +121,7 @@
   },
   {
     "title": "Slow down on a half-turn",
+    "related": ["After the warm-up, let done"],
     "ask": "How does the step fade after warm-up?",
     "key": "done is the fraction of the time after warm-up. π radians is a half turn. cos reads the horizontal coordinate, wave shifts it up one, and top is the peak step.",
     "rule": "wave = 1 + cos(π × done)\nstep = top × wave ÷ 2",

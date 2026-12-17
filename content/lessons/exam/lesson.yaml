@@ -32,7 +32,7 @@ more:
   - title: The maths, gently
     hint: how sure is a score?
     body:
-      - text: A score from a few questions is shaky. With five questions, each answer changes the score by 20 percentage points. A larger set of
+      - text: A score from a few questions is shaky. With five questions, one right answer is a fifth of the score, or 20 percentage points. A larger set of
           independent questions gives a steadier estimate of the model’s chance of getting a question right.
       - text: The usual size of that shake is called the wobble here. The score is a share between 0 and 1.
       - formula: |-

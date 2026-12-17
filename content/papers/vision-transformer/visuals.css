@@ -212,3 +212,47 @@
   fill: none;
   stroke: var(--on-mark);
 }
+
+[data-fig='vit-reader'] .vit-reader > svg {
+  height: auto;
+  overflow: visible;
+}
+[data-fig='vit-reader'] .vit-reader {
+  width: min(100%, 445px, 76cqh);
+  margin: 0.2rem auto;
+}
+.vit-reader .vit-cell {
+  fill: var(--card);
+  stroke: var(--line2);
+}
+.vit-reader .vit-class {
+  fill: var(--lav);
+  stroke: var(--deep);
+}
+.vit-reader .vit-picked {
+  stroke: var(--deep);
+}
+.vit-reader .vit-cell-value,
+.vit-reader .vit-atlas-label {
+  text-anchor: middle;
+}
+.vit-reader .vit-atlas-label {
+  font-size: 11px;
+}
+.vit-sample {
+  stroke: var(--ink3);
+  stroke-width: 0.5;
+}
+.vit-stamp {
+  fill: var(--lav);
+  stroke: var(--deep);
+  stroke-dasharray: 2 2;
+}
+.vit-tab,
+.vit-clue {
+  stroke: var(--deep);
+  stroke-width: 2;
+}
+.vit-clue {
+  fill: var(--mark);
+}

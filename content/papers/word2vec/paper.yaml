@@ -52,6 +52,8 @@ found:
 limits:
   - heading: The answer has to match
   - text: The test takes one word per answer and counts a synonym as a miss if it differs from the reference. Multi-word answers such as “New York” are outside the test [[test]].
+  - heading: Illustration credits
+  - text: "Jay Alammar’s [illustrated guide to word vectors](https://jalammar.github.io/illustrated-word2vec/). Its moving window shows which words provide clues and which words the model learns to predict."
 takeaway: Predicting words from nearby words gives the model practice that shapes the numbers in each word’s vector.
 more:
   - title: The maths, gently

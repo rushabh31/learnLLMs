@@ -8,8 +8,9 @@ const fmt = (x: number): string => Number(x.toFixed(3)).toString();
 const nearer = (copy: string): HTMLElement => h('div.depth-closer.w2-detail', copy);
 const full = (copy: string): HTMLElement => h('div.depth-full.w2-detail', copy);
 
-function tour(last: number, draw: (step: number, animate: boolean) => void) {
+function tour(last: number, draw: (step: number, animate: boolean) => void, host?: HTMLElement) {
   let step = 0;
+  let player: ReturnType<typeof UI.loop> | undefined;
   const count = h('span', { 'aria-label': 'Current step' });
   function move(nextStep: number): void {
     const animate = nextStep === step + 1;
@@ -23,10 +24,51 @@ function tour(last: number, draw: (step: number, animate: boolean) => void) {
     if (next.disabled && focused === next) restart.focus();
     draw(step, animate);
   }
-  const back = UI.btn('Back', () => move(step - 1), 'sm ghost');
-  const next = UI.btn('Next', () => move(step + 1), 'sm go');
-  const restart = UI.btn('Restart', () => move(0), 'sm ghost');
-  return { el: h('div.w2-controls', count, back, next, restart), reset: () => move(0), refresh: () => draw(step, false) };
+  const pause = (): void => {
+    player?.stop();
+    play.textContent = 'Play';
+  };
+  const play = UI.btn(
+    'Play',
+    () => {
+      if (!host) return;
+      if (player?.on) return pause();
+      if (step === last) move(0);
+      if (!UI.motion()) return move(step + 1);
+      play.textContent = 'Pause';
+      let deadline = performance.now() + 1350;
+      player = UI.loop(host, () => {
+        if (document.hidden) {
+          pause();
+          return false;
+        }
+        if (performance.now() < deadline) return;
+        move(step + 1);
+        if (step === last) {
+          pause();
+          return false;
+        }
+        deadline = performance.now() + 1650;
+      });
+      player.stopped = pause;
+    },
+    'sm ghost',
+  );
+  const manual = (target: number): void => {
+    pause();
+    move(target);
+  };
+  const back = UI.btn('Back', () => manual(step - 1), 'sm ghost');
+  const next = UI.btn('Next', () => manual(step + 1), 'sm go');
+  const restart = UI.btn('Restart', () => manual(0), 'sm ghost');
+  return {
+    el: h('div.w2-controls', count, back, next, restart, host ? play : null),
+    reset: () => manual(0),
+    refresh: () => {
+      pause();
+      draw(step, false);
+    },
+  };
 }
 
 function slider(name: string, min: number, max: number, value: number, update: (value: number) => void): HTMLElement {
@@ -41,44 +83,116 @@ function slider(name: string, min: number, max: number, value: number, update: (
 
 function windowDemo(host: HTMLElement): void {
   const f = UI.fig(host, { tag: 'sketch', do: 'Watch the words teach each other' });
-  const stage = h('div.w2-stage');
+  const stage = h('div.w2-window-stage');
   let radius = 1;
-  const guide = tour(3, (step, animate) => {
-    const skip = step === 3;
-    const positions = neighbors(radius);
-    const tray = h('div.w2-tray', { cls: animate ? 'w2-slide' : null });
-    if (skip) tray.append(...positions.map((i) => h('span.w2-chip', `sat → ${sentence[i]}`)));
-    else if (step) tray.append(...positions.map((i) => h('span.w2-chip', `${sentence[i]} ${list(vector(sentence[i]))}`)));
-    const action = ['Hide the centre', 'Collect the neighbours', 'Reveal the training answer', 'Turn the task around'][step];
-    set(
-      stage,
-      h('strong', action),
-      h(
-        'div.w2-sentence',
-        ...sentence.map((word, i) =>
-          h('span.w2-chip', { cls: i === 2 || positions.includes(i) ? 'w2-selected' : null }, i === 2 && step < 2 ? '▯' : word),
-        ),
-      ),
-      step > 0 ? tray : null,
-      step === 2 ? h('div', 'Shared tray → known answer “sat”') : null,
-      nearer(skip ? `${positions.length} separate prediction pairs` : 'One centre word to predict'),
-      full(
-        `Centre w(t) = sat. Window R = ${radius}. ${positions.map((i) => `w(t${i - 2 > 0 ? '+' : '−'}${Math.abs(i - 2)}) = ${sentence[i]}`).join(' · ')}`,
-      ),
-    );
-    f.say({
-      idea: [
-        'Which word belongs in the empty spot?',
-        'Each neighbour sends its two numbers to one tray.',
-        'The text gives us “sat” as the answer.',
-        'Now “sat” is the clue for each neighbouring word.',
-      ][step],
-      closer: skip ? 'Both occurrences count when you widen the window.' : 'The two-number strips are invented for the drawing.',
-      full: skip
-        ? 'R is the sampled radius. Both sides use that same radius.'
-        : 't is the centre position. CBOW shares one projection tray.',
-    });
-  });
+  let motion: ReturnType<typeof UI.tween> | undefined;
+  const guide = tour(
+    3,
+    (step, animate) => {
+      motion?.stop();
+      const skip = step === 3;
+      const positions = neighbors(radius);
+      const rows = positions.map((i) => vector(sentence[i]));
+      const average = mean(rows);
+      const x = (i: number): number => 22 + i * 46;
+      const center = x(2);
+      const tag = (px: number, y: number, text: string, cls = '') => s('text', { x: px, y, class: cls }, text);
+      const route = (from: number, to: number, reverse: boolean): SVGPathElement =>
+        s('path', {
+          d: reverse ? `M${center} 73 Q${center} 103 ${to} 109` : `M${from} 55 Q${from} 87 ${center} 105`,
+          class: 'w2-window-route',
+        });
+      const svg = s('svg', {
+        viewBox: '0 0 275 160',
+        role: 'img',
+        'aria-label': skip ? 'Sat fans out to each neighbour' : 'Neighbours send two-number clues to the centre',
+      });
+      const travel = positions.map((i) => {
+        const path = route(x(i), x(i), skip);
+        const clue = s(
+          'g',
+          { class: 'w2-moving-clue' },
+          s('rect', { x: -9, y: -4, width: 8, height: 8, rx: 2 }),
+          s('rect', { x: 1, y: -4, width: 8, height: 8, rx: 2 }),
+        );
+        if (step > 0) svg.append(path, clue);
+        if (skip)
+          svg.append(
+            tag(x(i), 124, sentence[i], 'w2-window-target'),
+            tag(x(i), 140, `t${i < 2 ? '−' : '+'}${Math.abs(i - 2)}`, 'depth-full'),
+          );
+        return { path, clue };
+      });
+      UI.add(svg, [
+        s('path', { d: `M${x(2 - radius) - 17} 20 v-9 H${x(2 + radius) + 17} v9`, class: 'w2-window-route' }),
+        ...sentence.map((word, i) => {
+          const isCentre = i === 2;
+          return s(
+            'g',
+            {},
+            s('rect', {
+              x: x(i) - 21,
+              y: 24,
+              width: 42,
+              height: 28,
+              rx: 9,
+              class: isCentre ? 'w2-window-focus' : positions.includes(i) ? 'w2-window-slot' : 'w2-window-idle',
+            }),
+            tag(x(i), 43, isCentre && step < 2 ? '___' : word, isCentre ? 'w2-window-centre' : ''),
+          );
+        }),
+        !skip && step > 0 ? positions.map((i, k) => tag(x(i), 68 + 15 * (k % 2), list(rows[k]), 'depth-closer w2-lane-label')) : null,
+        !skip && step > 0 ? s('rect', { x: center - 38, y: 105, width: 76, height: 26, rx: 9, class: 'w2-window-slot' }) : null,
+        !skip && step > 0 ? tag(center, 123, list(average), 'w2-window-answer') : null,
+        !skip && step > 0
+          ? rows.map((row, index) =>
+              row.map((value, lane) =>
+                s('rect', {
+                  x: 18 + rows.slice(0, index).reduce((total, previous) => total + previous[lane], 0) * 5,
+                  y: 108 + lane * 10,
+                  width: value ? Math.max(0, value * 5 - 1) : 0,
+                  height: 5,
+                  class: `depth-closer w2-clue-segment segment-${index % 2}`,
+                }),
+              ),
+            )
+          : null,
+        !skip && step > 0 ? tag(201, 123, step === 2 ? '→ sat' : 'shared clue') : null,
+        !skip && step > 0 ? tag(138, 151, `[${sum(rows, 0)}, ${sum(rows, 1)}] ÷ ${rows.length} = ${list(average)}`, 'depth-full') : null,
+        skip ? tag(center, 69, `${positions.length} separate prediction pairs`, 'depth-closer') : null,
+        skip ? tag(138, 155, `Window R = ${radius}`, 'depth-full') : null,
+        step === 0 ? tag(138, 99, 'What belongs in the blank?') : null,
+        step === 0 ? tag(138, 124, `${positions.length} clue positions`, 'depth-closer') : null,
+        step === 0 ? tag(138, 148, `Centre t = 3 · radius ${radius}`, 'depth-full') : null,
+      ]);
+      set(stage, svg);
+      const moveClues = (t: number): void => {
+        if (!step) return;
+        for (const { path, clue } of travel) {
+          const point = path.getPointAtLength(t * path.getTotalLength());
+          clue.setAttribute('transform', `translate(${point.x} ${point.y})`);
+          clue.style.opacity = t >= 1 ? '0' : '1';
+        }
+      };
+      if (animate && UI.active(host)) {
+        moveClues(0);
+        motion = UI.tween(host, 460, moveClues);
+      } else moveClues(1);
+      f.say({
+        idea: [
+          'Change the window to choose which words can help.',
+          'Each neighbour sends a clue to the shared row.',
+          'The sentence supplies “sat” as the training answer.',
+          'Reverse the task. “Sat” now teaches each neighbour separately.',
+        ][step],
+        closer: skip ? 'The two copies of “the” are different targets.' : 'A wider window gives each occurrence one place in the average.',
+        full: skip
+          ? 'Each offset from t yields a separate training pair.'
+          : 'Each lane adds its values and divides by the number of clues.',
+      });
+    },
+    host,
+  );
   f.body.append(
     slider('Window radius', 1, 2, radius, (value) => {
       radius = value;

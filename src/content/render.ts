@@ -8,6 +8,7 @@
  */
 import { Marked } from 'marked';
 import { trackOf, type Course, type Lesson, type Paper } from './load';
+import { countable, endpoints, mathsNumber, type Topic } from './maths';
 import { SECTIONS, SECTION_TITLES, type Block, type Question, type Source } from './schema';
 import { toPaperSteps, toSteps, type Solo, type Step } from './steps';
 
@@ -117,11 +118,11 @@ export function renderCourse(course: Course): Rendered {
         return src ? ' ' + (stop ? `<span class="src-end">${chip}${stop}</span>` : chip) : name === 'ours' ? stop : all;
       });
   };
-  const paragraphs = (md: string, attr = ''): string =>
+  const paragraphs = (md: string, attr = '', end = ''): string =>
     md
       .trim()
       .split(/\n\s*\n/)
-      .map((p) => `<p ${attr}>${inline(p)}</p>`)
+      .map((p, i, all) => `<p ${attr}>${inline(p)}${i === all.length - 1 ? end : ''}</p>`)
       .join('\n');
   const two = (n: number): string => String(n).padStart(2, '0');
   const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
@@ -133,9 +134,35 @@ export function renderCourse(course: Course): Rendered {
       ? `<p class="needs">Easier after ${needs.map((l) => `<a class="pill" href="${ROOT}${lessonPath(l.id)}">${pillText(l)}</a>`).join('')}</p>`
       : '';
 
-  const mathsButton = (topic: number | 'intro'): string => {
-    const label = topic === 'intro' ? 'Maths' : 'Worked example';
-    return `<button class="maths-launch" type="button" data-maths="${topic}" aria-haspopup="dialog" aria-label="${label}" title="${label}">${topic === 'intro' ? 'Maths ↗' : '↗'}</button>`;
+  const mathsButton = (topic: number | 'intro', title?: string, label = topic === 'intro' ? 'Maths' : 'Work it out'): string => {
+    const name = title && title !== label ? `${label} · ${title}` : label;
+    return `<button class="maths-launch" type="button" data-maths="${topic}" aria-haspopup="dialog" aria-label="${esc(name)}">${esc(label)} ↗</button>`;
+  };
+
+  const mathsFigure = (topic: Topic, index: number): string => {
+    const pair = endpoints(topic);
+    if (!pair) return mathsButton(index, topic.title);
+    const values = pair.map((step) => step[3]!);
+    const max = Math.max(...values.map(Math.abs)) || 1;
+    const signed = values.some((value) => value < 0);
+    const tiles = countable(topic.unit, max, values);
+    const rows = topic.cases
+      .map(({ label }, i) => {
+        const v = values[i];
+        const track = tiles
+          ? `<span class="mi-tiles">${Array.from({ length: max }, (_, j) => `<i${j < v ? ' class="filled"' : ''}></i>`).join('')}</span>`
+          : `<span class="mi-track${signed ? ' signed' : ''}"><i style="--length:${(Math.abs(v) / max) * (signed ? 50 : 100)}%;--start:${signed ? 50 + Math.min(0, (v / max) * 50) : 0}%"></i></span>`;
+        return `<button type="button" data-maths-case-inline="${i}" aria-pressed="${!i}" aria-label="${esc(`${label}, ${mathsNumber.format(v)} ${topic.unit}`)}"><span>${esc(label)} <b>${mathsNumber.format(v)}</b></span>${track}</button>`;
+      })
+      .join('');
+    const outcomes = pair
+      .map((step, i) => `<span data-maths-result="${i}"${i ? ' hidden' : ''}>${esc(step[1] || step[0])}</span>`)
+      .join('');
+    return `<div class="maths-inline" aria-label="${esc(topic.title)}">
+      <div class="mi-caption"><strong>${esc(topic.title)}</strong><span>${esc(topic.unit)}</span></div>
+      <div class="mi-cases" role="group" aria-label="Choose a case">${rows}</div>
+      <div class="mi-summary"><span role="status">${outcomes}</span>${mathsButton(index, topic.title)}</div>
+    </div>`;
   };
 
   /* ---------- blocks ---------- */
@@ -158,20 +185,20 @@ export function renderCourse(course: Course): Rendered {
     .join('\n')}</div>`;
 
   /** One block as HTML. `b` is its data-b attribute, which the browser tests use to prove no block is lost. */
-  const block = (x: Block | Solo, lesson: Lesson | null, b: string, maths?: number): string => {
+  const block = (x: Block | Solo, lesson: Lesson | null, b: string, figure = '', related = ''): string => {
     switch (x.type) {
       case 'text':
-        return paragraphs(x.md, b);
+        return paragraphs(x.md, b, related) + figure;
       case 'heading':
         return `<h2 ${b}>${inline(x.md)}</h2>`;
       case 'visual':
         return `<div data-fig="${x.name}" data-src="${course.visuals[x.name]}"${x.props ? ` data-props="${esc(JSON.stringify(x.props))}"` : ''} ${b}></div>`;
       case 'formula':
-        return `<div class="formula" ${b}>${x.md
+        return `<div class="maths-equation"><div class="formula" ${b}>${x.md
           .trim()
           .split('\n')
           .map((line) => inline(line))
-          .join('<br>')}${maths === undefined ? '' : mathsButton(maths)}</div>`;
+          .join('<br>')}</div>${figure}</div>`;
       case 'list':
         return `<ul ${b}>${x.items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>`;
       case 'recap':
@@ -217,6 +244,7 @@ export function renderCourse(course: Course): Rendered {
     check?: Question;
     lesson: Lesson | null;
     steps: Step[];
+    maths?: Topic[];
     /** where Back leads from the first screen, and Continue from the last */
     prev: string;
     next: string;
@@ -229,6 +257,22 @@ export function renderCourse(course: Course): Rendered {
   const stepsView = (d: Doc): string => {
     let n = 0;
     let maths = 0;
+    const topics = d.maths ?? d.lesson?.maths ?? [];
+    const formulaTopics = topics.filter((topic) => !topic.anchor);
+    const exampleFor = (x: Block): string => {
+      const topic =
+        x.type === 'formula'
+          ? formulaTopics[maths++]
+          : x.type === 'text'
+            ? topics.find(({ anchor }) => anchor && x.md.startsWith(anchor))
+            : undefined;
+      return topic ? mathsFigure(topic, topics.indexOf(topic)) : '';
+    };
+    const relatedMaths = (x: Block): string => {
+      if (x.type !== 'text') return '';
+      const i = topics.findIndex(({ related }) => related?.some((prefix) => x.md.startsWith(prefix)));
+      return i < 0 ? '' : mathsButton(i, topics[i].title, topics[i].title);
+    };
     const b = (): string => `data-b="${d.id}-${++n}"`;
     const deeper = d.more
       .map((m) => {
@@ -254,7 +298,7 @@ export function renderCourse(course: Course): Rendered {
             s.label && !(d.watchFigure && s.fig?.name === d.watchFigure && !s.text.length)
               ? `<p class="opt">${s.level === 3 ? 'In full · ' : s.level === 2 ? 'Closer · ' : ''}${inline(s.label)}</p>`
               : '',
-            ...s.text.map((x) => block(x, d.lesson, b(), d.lesson?.hasMaths && x.type === 'formula' ? maths++ : undefined)),
+            ...s.text.map((x) => block(x, d.lesson, b(), exampleFor(x), relatedMaths(x))),
             s.solo ? block(s.solo, d.lesson, b()) : '',
           ].join('\n');
       }
@@ -371,10 +415,11 @@ export function renderCourse(course: Course): Rendered {
         id: p.id,
         key: `papers/${p.id}`,
         cls: 'lesson paper',
+        maths: p.maths,
         heading: p.heading,
         lead: p.lead,
         where: `<div class="where">
-        <p class="where-t">Paper <span><a href="${esc(p.paper.url)}" target="_blank" rel="noopener">${inline(p.title)}</a>. ${esc(byline(p))}</span></p>
+        <p class="where-t">Paper <span><a href="${esc(p.paper.url)}" target="_blank" rel="noopener">${inline(p.title)}</a>. ${esc(byline(p))}</span>${p.maths?.length ? mathsButton('intro', undefined, 'Worked examples') : ''}</p>
         <ol class="map" aria-label="The parts of this page">${SECTIONS.map((k) => `<li><a href="#${steps.findIndex((s) => s.kind === 'body' && s.label === SECTION_TITLES[k]) + 1}">${esc(lower(SECTION_TITLES[k]))}</a></li>`).join('')}${mathsStep ? `<li><a href="#${mathsStep}">Maths</a></li>` : ''}</ol>
         ${needsRow(needs)}
         ${watch && watchStep ? `<a class="paper-watch" href="#${watchStep}">${preview}<b>${esc(watch.label)} →</b></a>` : ''}
@@ -599,6 +644,7 @@ export function fillPage(shell: string, r: Rendered, page: PageOut, siteUrl = ''
   const root = page.path ? '../'.repeat(page.path.split('/').length - 1) : './';
   const url = siteUrl ? siteUrl.replace(/\/?$/, '/') : '';
   const head = [
+    ...(page.view.includes('class="maths-inline"') ? [`<link rel="stylesheet" href="${ROOT}maths-inline.css" />`] : []),
     `<meta property="og:site_name" content="${esc(r.shared.site)}" />`,
     `<meta property="og:type" content="${page.type}" />`,
     `<meta property="og:title" content="${esc(page.name)}" />`,

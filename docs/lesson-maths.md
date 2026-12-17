@@ -1,6 +1,6 @@
 # Teaching the maths in a lesson
 
-Open **Maths** on the lesson introduction to choose a topic. From an equation, use **Worked example** to start at the matching calculation. The reader starts at the chosen course depth. Switching depth inside the example keeps the case and step in place. Close the example to return to the lesson.
+Open **Maths** on the lesson introduction to choose a topic. At a displayed equation, compare the two inputs on the same scale. Select either input, then choose **Work it out** to follow that case. Papers use the same comparisons, including examples attached to prose where the authors describe an operation without displaying an equation. The reader starts at the chosen course depth. Switching depth inside the example keeps the case and step in place. Close the example to return to the lesson.
 
 ## Design the explanation
 
@@ -12,7 +12,7 @@ Open **Maths** on the lesson introduction to choose a topic. From an equation, u
 
 ## Authoring and review
 
-Place `maths.json` beside `lesson.yaml`. Each entry in the array corresponds to one formula block in source order, starting at zero. The first entry opens by default. When moving, adding or deleting a formula, update its example at the same time. Use [One guess](../content/lessons/guess/maths.json) as a complete example.
+Place `maths.json` beside `lesson.yaml` or `paper.yaml`. Entries without an `anchor` correspond to formula blocks in source order, starting at zero. The first entry opens by default. When moving, adding or deleting a formula, update its example at the same time. Use [One guess](../content/lessons/guess/maths.json) as a complete example.
 
 | Field          | What it contains                                                             |
 | -------------- | ---------------------------------------------------------------------------- |
@@ -20,8 +20,18 @@ Place `maths.json` beside `lesson.yaml`. Each entry in the array corresponds to 
 | `rule`, `key`  | The equation and a plain-language reading of its symbols                     |
 | `unit`         | What both cases measure                                                      |
 | `cases`        | Two objects, each with a distinct `label` and equally many `steps`           |
+| `anchor`       | Optional exact opening words of the text block for a prose comparison        |
+| `related`      | Optional list of text openings that link to this example                     |
 | Each step      | An array of plain explanation, arithmetic, substitution and a number or null |
 
-Run `npm run check`, `npm run build`, `npm run check:size` and `npx playwright test lesson-maths.spec.ts`. Verify that the topic opened by each formula actually explains that formula. The count test alone cannot detect a swap. Review both cases at every depth on narrow and wide screens, including replay, keyboard dismissal, dark theme and reduced motion. Ask an independent reviewer to check the calculations and rendered examples before publishing.
+Run `npm run check`, `npm run build`, `npm run check:size` and `npx playwright test lesson-maths.spec.ts worked-comparisons.spec.ts`. Verify that the topic opened by each formula actually explains that formula. The count test alone cannot detect a swap. Review both cases at every depth on narrow and wide screens, including replay, keyboard dismissal, dark theme and reduced motion. Ask an independent reviewer to check the calculations and rendered examples before publishing.
 
 The Papers shelf spans publication years from oldest to newest. Each tab shows the years of the papers it contains. Contents follows the same order. For equal years, titles break the tie.
+
+## Illustration and credit checks
+
+Make the opening experiment answer the main question of the paper. Keep the objects in place as the user changes one input. If a number changes, show which object gained or lost a contribution. Leave a meaningful still frame for readers who reduce motion. A caption must never be the only way to see an input take effect.
+
+Keep the article’s own source markers beside its claims. When a teaching approach comes from another writer, add a visible credit at the end of the main discussion with the author's name, a direct link to the explanation and a sentence identifying the idea that inspired the walkthrough. Keep invented toy values separate from reported results. Use original artwork.
+
+Check the comparison styles in `public/maths-inline.css` on affected pages. Confirm that selection updates the labelled outcome, opens the same case in the walkthrough and restores focus after closing it. Test narrow portrait and short landscape screens with the longest outcome in view. When changing the length of an optional section, recheck numbered links and saved positions.

@@ -1,0 +1,59 @@
+[
+  {
+    "title": "Follow one Adam update",
+    "ask": "Where do equally steep positive and negative slopes send the parameter?",
+    "key": "m tracks signed slope; v tracks squared slope. Hats mark the corrected averages. α is the learning rate.",
+    "rule": "θ₁ = θ₀ − α × m̂₁ / (√v̂₁ + ε)",
+    "unit": "new position",
+    "cases": [
+      {
+        "label": "Slope +2",
+        "steps": [
+          [
+            "Keep half the empty averages and add half of the new slope and its square.",
+            "m = ½ × (2) = 1; v = ½ × 4 = 2",
+            "m₁ = (½ × 0) + (½ × (2)) = 1; v₁ = (½ × 0) + (½ × (2)²) = 2",
+            null
+          ],
+          [
+            "Divide both averages by their filled share. Take the square root to measure the slope size.",
+            "m̂ = 1 ÷ ½ = 2; √v̂ = √(2 ÷ ½) = 2",
+            "m̂₁ = (1)/(1 − ½¹) = 2; v̂₁ = 2/(1 − ½¹) = 4, so √v̂₁ = 2",
+            null
+          ],
+          [
+            "Divide slope by size and subtract a tenth of the signed ratio. The tiny guard barely changes this value.",
+            "5 − 0.1 × (2 ÷ 2) ≈ 4.9",
+            "θ₁ = 5 − 0.1 × (2/(√4 + ε)) ≈ 4.9",
+            4.9
+          ]
+        ]
+      },
+      {
+        "label": "Slope -2",
+        "steps": [
+          [
+            "Keep half the empty averages and add half of the new slope and its square.",
+            "m = ½ × (-2) = -1; v = ½ × 4 = 2",
+            "m₁ = (½ × 0) + (½ × (-2)) = -1; v₁ = (½ × 0) + (½ × (-2)²) = 2",
+            null
+          ],
+          [
+            "Divide both averages by their filled share. Take the square root to measure the slope size.",
+            "m̂ = -1 ÷ ½ = -2; √v̂ = √(2 ÷ ½) = 2",
+            "m̂₁ = (-1)/(1 − ½¹) = -2; v̂₁ = 2/(1 − ½¹) = 4, so √v̂₁ = 2",
+            null
+          ],
+          [
+            "Divide slope by size and subtract a tenth of the signed ratio. The tiny guard barely changes this value.",
+            "5 − 0.1 × (-2 ÷ 2) ≈ 5.1",
+            "θ₁ = 5 − 0.1 × (-2/(√4 + ε)) ≈ 5.1",
+            5.1
+          ]
+        ]
+      }
+    ],
+    "anchor": "At tick one the signed slope",
+    "related": ["Measure the side of the corrected square"]
+  }
+]

@@ -61,7 +61,7 @@ more:
           shares of t = softmax( scores of t )
       - text: "The reader then collects the hand-over lists, weighted by the shares. The blends of the two heads
           are set side by side to make 16 numbers again, passed through one more table and added to the vector
-          the word already had. With that, the four tables hold 4 × 16 × 16 = 1,024 numbers."
+          the word already had. Each of the four tables has 16 rows of 16 numbers, for 1,024 in total."
       - formula: >-
           blend<sub>t</sub> = Σ<sub>s ≤ t</sub> share(t, s) × v<sub>s</sub>
 
@@ -85,9 +85,8 @@ more:
           8 numbers each here, so one head does 36 × 8 = **288** multiplications to score a full window. Twice the
           text is about four times the work."
       - text: "A model built for speed also keeps each token’s label and hand-over list, so that it need not work
-          them out again for the next word. In our model that would be 2 heads × ( 8 + 8 ) = **32** numbers a token.
-          If both heads shared one set, it would be **16**. Across thousands of tokens and dozens of blocks, that
-          saving is large."
+          them out again for the next word. Each head would store 8 label numbers and 8 hand-over numbers. Our two heads need **32** per token.
+          Sharing one set needs **16**."
   - title: In real LLMs
     hint: hundreds of highlighters
     body:

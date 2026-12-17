@@ -65,6 +65,8 @@ found:
 limits:
   - heading: A preference tells you who chose what
   - text: The raters judged which answer worked better for these prompts. A preference percentage measures those choices. Accuracy needs its own measure. A user may interpret the request differently from a rater. [[evaluation]] [[limits]]
+  - heading: Illustration credits
+  - text: "Nathan Lambert, Louis Castricato, Leandro von Werra and Alex Havrilla, [Illustrating Reinforcement Learning from Human Feedback (RLHF)](https://huggingface.co/blog/rlhf). The walkthrough separates the initial writer, the scorer and the updated writer."
 takeaway: People show and rank answers. The rankings teach a scorer, whose feedback guides a separate writer.
 more:
   - title: The maths, gently

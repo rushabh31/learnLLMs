@@ -133,3 +133,62 @@
 [data-fig^='word2vec-'] .w2-stage {
   gap: 0.2rem;
 }
+
+.w2-window-stage {
+  width: min(100%, 410px);
+  margin-inline: auto;
+}
+.w2-window-stage svg {
+  display: block;
+  width: 100%;
+}
+.w2-window-stage text {
+  fill: var(--ink);
+  text-anchor: middle;
+  font: 600 13px var(--body);
+  paint-order: stroke fill;
+  stroke: var(--panel);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+.w2-window-stage .w2-window-centre {
+  stroke: var(--mark);
+  fill: var(--on-mark);
+}
+.w2-window-stage .w2-window-answer {
+  stroke: var(--card);
+}
+.w2-window-route {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 1.5;
+}
+.w2-window-focus {
+  fill: var(--mark);
+  stroke: var(--deep);
+}
+.w2-window-slot {
+  fill: var(--card);
+  stroke: var(--deep);
+}
+.w2-window-idle {
+  fill: var(--card);
+  stroke: var(--line2);
+}
+.w2-moving-clue {
+  fill: var(--deep);
+}
+.w2-moving-clue rect + rect {
+  fill: var(--ink2);
+}
+
+.w2-clue-segment {
+  fill: var(--deep);
+}
+.w2-clue-segment.segment-1 {
+  fill: var(--ink2);
+}
+
+.w2-window-stage .w2-lane-label {
+  stroke-width: 5px;
+}

@@ -32,7 +32,7 @@ test('a deep link into an advanced equation opens its own explanation', async ({
   const steps = toSteps(lesson, course);
   const formulas = steps.flatMap((s, i) => s.text.filter((b) => b.type === 'formula').map(() => i + 1));
   await open(page, 'learn/' + formulas.at(-1));
-  const trigger = page.locator('[data-maths="' + (formulas.length - 1) + '"]');
+  const trigger = page.locator('.step.on .maths-inline [data-maths="' + (formulas.length - 1) + '"]');
   await trigger.click();
   await expect(page.locator('#maths .maths-question')).toContainText('remembered slope');
   await page.locator('[data-maths-action="close"]').click();

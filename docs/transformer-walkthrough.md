@@ -11,3 +11,7 @@ Paper dimensions were checked on 16 December 2026 against the base configuration
 The translation walkthrough has its own lazy-loaded module. Its stage and settings live in one mounted visual, so changing reading depth can reveal more detail at the same stage. The paper’s numerical tables and the small model’s output are calculated independently.
 
 The bridge lines use width to show the share contributed by each English row. In the last stage, Closer describes the fixed reader memory and In full shows the expanding causal mask alongside the choices.
+
+The drawing keeps the three English positions in the same place. Lookups, position stamps and per-word feed-forward lanes show the three rows changing in place. The writer starts below the stored rows. At the bridge, a question travels back to the reader and weighted paths bring English information into the writer. Path widths and the share strip show how much each row contributes. The calculation in full uses one invented feature with values 0, 8 and 4.
+
+The direction from a whole translation to a single position and back was inspired by [Jay Alammar’s _The Illustrated Transformer_](https://jalammar.github.io/illustrated-transformer/).

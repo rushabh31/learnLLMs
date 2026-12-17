@@ -60,8 +60,7 @@ more:
       - heading: What the loss says
       - text: "The loss on the library is the honest measure of the damage. Unrounded it is **0.696**. At 8, 6, 5, 4,
           3 and 2 bits it is **0.696, 0.697, 0.702, 0.729, 0.907** and **3.961**."
-      - text: A blind guess among {{vocab}} words scores ln {{vocab}} = **3.761**. So at 2 bits the model is worse than
-          a blind guess.
+      - text: A blind guess gives each of the {{vocab}} words the same chance. Taking minus the log of that chance gives **3.761**, a lower loss than the 2-bit model.
       - heading: The size, counted
       - formula: bytes = numbers × b / 8
       - text: "For us that is {{params}} × 4 / 8, rounded up to **1,822** bytes at 4 bits, against **14,572** at 32. Each

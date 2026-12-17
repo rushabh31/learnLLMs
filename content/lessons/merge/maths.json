@@ -136,6 +136,7 @@
   },
   {
     "title": "Find the two curved amounts",
+    "related": ["Our specialists are **13.6°** apart"],
     "ask": "How much of each weight list does the curved blend use?",
     "key": "t measures how far to travel from A toward B. ω is the full angle. Sine gives the vertical coordinate on a unit circle. a and b scale A and B before you add them.",
     "rule": "a = sin((1 − t)ω)/sin ω; b = sin(tω)/sin ω",

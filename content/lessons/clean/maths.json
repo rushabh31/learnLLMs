@@ -1,6 +1,7 @@
 [
   {
     "title": "Count the shared runs",
+    "related": ["“The cat sat on the mat.” and “The kitten sat on the mat.” share"],
     "ask": "How much of the two pages matches?",
     "key": "A and B are the sets of distinct neighbouring word pairs on each page. Their intersection contains only pairs on both. Their union counts every different pair once. The closing full stop is a token, so six words and a full stop give six adjacent pairs before removing repeats.",
     "rule": "J = shared runs ÷ all distinct runs",

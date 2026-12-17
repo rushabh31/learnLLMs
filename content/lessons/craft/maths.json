@@ -1,6 +1,7 @@
 [
   {
     "title": "Try until one passes",
+    "related": ["At temperature 2, **213**"],
     "ask": "How often does at least one independently drawn sentence pass?",
     "key": "p is the chance for one try and n is the number of tries. The power n multiplies one miss chance per independent try. Repeating an identical answer gives no new chance.",
     "rule": "P(at least one is good) = 1 − (1 − p)^n",

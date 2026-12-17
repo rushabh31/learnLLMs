@@ -14,3 +14,9 @@ The cat answers, scores and two-token-choice objective are invented. A reader’
 Addition draws adjacent strips for positive totals and places signed contributions on opposite sides of zero. Equal writer and reference chances leave the drift track empty at zero. The reverse-growth step labels both answer ratios, and either writer objective is available at every depth. The results bracket marks 71–85% on the preference ruler.
 
 The reverse-growth table retains five significant digits in small chances so that the displayed inputs reproduce the worked logarithms.
+
+## Watch figure
+
+Swap reply slips to see their ranking wins move between replies. The scorer reads a fresh reply in a separate stage. The final strip demonstrates an illustrative change in the writer’s chance with its old chance held as a reference mark. In full the fictitious scorer supplies a gap for the same comparison calculation used in the loss figure.
+
+The walkthrough controls keep their hit areas fixed on hover so resizing with the pointer over the toolbar still allows the next click.

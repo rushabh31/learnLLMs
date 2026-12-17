@@ -1,0 +1,112 @@
+[
+  {
+    "title": "Mix two messages",
+    "ask": "How much of the first message reaches the reader?",
+    "key": "Q is one row of questions, K holds one label per message, and V holds one number per message in this toy. A larger match buys more of the message. Dividing by √dₖ softens the lead before exp turns a scaled match into positive weight. Each weight gets its share of the total.",
+    "rule": "Attention(Q, K, V) = softmax(Q · Kᵀ / √dₖ) · V",
+    "unit": "mixed message",
+    "cases": [
+      {
+        "label": "Key [4, -1]",
+        "steps": [
+          [
+            "Multiply each question entry by its matching key entry and add.",
+            "2 × 4 + 3 × (-1) = 5",
+            "Q · K₁ᵀ = [2, 3] · [4, -1] = (2 × 4) + (3 × (-1)) = 5",
+            null
+          ],
+          [
+            "Divide by the square root of the two key entries. Use a second key with score zero.",
+            "[5, 0] ÷ √2",
+            "s = [Q · K₁ᵀ, Q · K₂ᵀ]/√dₖ = [5, 0]/√2",
+            null
+          ],
+          [
+            "Raise e to each scaled match to get two positive weights. Share them out by dividing each weight by their sum.",
+            "First message share ≈ 0.972",
+            "p₁ = e^(5/√2)/(e^(5/√2) + e⁰) ≈ 0.9717; p₂ = 1 − p₁ ≈ 0.0283",
+            null
+          ],
+          [
+            "The first message is 1 and the second is 0. Their mixture tracks the first share.",
+            "0.972 × 1 + 0.028 × 0 ≈ 0.972",
+            "p₁V₁ + p₂V₂ ≈ 0.9717 × 1 + 0.0283 × 0 ≈ 0.9717",
+            0.9716820814573542
+          ]
+        ]
+      },
+      {
+        "label": "Key [4, -2]",
+        "steps": [
+          [
+            "Multiply each question entry by its matching key entry and add.",
+            "2 × 4 + 3 × (-2) = 2",
+            "Q · K₁ᵀ = [2, 3] · [4, -2] = (2 × 4) + (3 × (-2)) = 2",
+            null
+          ],
+          [
+            "Divide by the square root of the two key entries. Use a second key with score zero.",
+            "[2, 0] ÷ √2",
+            "s = [Q · K₁ᵀ, Q · K₂ᵀ]/√dₖ = [2, 0]/√2",
+            null
+          ],
+          [
+            "Raise e to each scaled match to get two positive weights. Share them out by dividing each weight by their sum.",
+            "First message share ≈ 0.804",
+            "p₁ = e^(2/√2)/(e^(2/√2) + e⁰) ≈ 0.8044; p₂ = 1 − p₁ ≈ 0.1956",
+            null
+          ],
+          [
+            "The first message is 1 and the second is 0. Their mixture tracks the first share.",
+            "0.804 × 1 + 0.196 × 0 ≈ 0.804",
+            "p₁V₁ + p₂V₂ ≈ 0.8044 × 1 + 0.1956 × 0 ≈ 0.8044",
+            0.8044296825069569
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Move the position stamp",
+    "ask": "What changes when a word moves one slot?",
+    "key": "pos is the position. Pair i writes the two coordinates of a point on a circle into slots 2i and 2i + 1. Its width wᵢ controls how much the angle changes on each move.",
+    "rule": "PE(pos, 2i) = sin(pos / wᵢ); PE(pos, 2i + 1) = cos(pos / wᵢ)",
+    "unit": "height (sine)",
+    "cases": [
+      {
+        "label": "Position 3",
+        "steps": [
+          [
+            "Pair zero has a width of one, so the position is also the angle.",
+            "3 ÷ 10000⁰ = 3 radians",
+            "i = 0, so w₀ = 10000^(2 × 0 / d) = 1; θ = pos/w₀ = 3/1 = 3",
+            null
+          ],
+          [
+            "The two slots record the height and horizontal position of the point on the circle.",
+            "sin(3) ≈ 0.141, cos(3) ≈ -0.990",
+            "PE(3, 0) = sin(θ) ≈ 0.1411; PE(3, 1) = cos(θ) ≈ -0.9900",
+            0.1411200080598672
+          ]
+        ]
+      },
+      {
+        "label": "Position 4",
+        "steps": [
+          [
+            "Pair zero has a width of one, so the position is also the angle.",
+            "4 ÷ 10000⁰ = 4 radians",
+            "i = 0, so w₀ = 10000^(2 × 0 / d) = 1; θ = pos/w₀ = 4/1 = 4",
+            null
+          ],
+          [
+            "The two slots record the height and horizontal position of the point on the circle.",
+            "sin(4) ≈ -0.757, cos(4) ≈ -0.654",
+            "PE(4, 0) = sin(θ) ≈ -0.7568; PE(4, 1) = cos(θ) ≈ -0.6536",
+            -0.7568024953079283
+          ]
+        ]
+      }
+    ]
+  }
+]

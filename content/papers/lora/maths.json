@@ -1,0 +1,80 @@
+[
+  {
+    "title": "Reach the same output two ways",
+    "ask": "Does it matter when we add the correction?",
+    "key": "W is fixed, A squeezes, B expands. Here α/r equals one.",
+    "rule": "h = W·x + (α/r) B·(A·x) = (W + (α/r) B·A)·x",
+    "unit": "first output",
+    "cases": [
+      {
+        "label": "Input [2, 1]",
+        "steps": [
+          [
+            "The separate path adds twice the squeeze to the unchanged first input.",
+            "2 + 2 × (2 − 1) = 4",
+            "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 1) = 4",
+            null
+          ],
+          [
+            "The merged path folds the correction into the first weight row. Both routes give the same first output.",
+            "3 × 2 − 2 × 1 = 4",
+            "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2]; h₁ = [3, −2] · [2, 1] = 4",
+            4
+          ]
+        ]
+      },
+      {
+        "label": "Input [2, 2]",
+        "steps": [
+          [
+            "The separate path adds twice the squeeze to the unchanged first input.",
+            "2 + 2 × (2 − 2) = 2",
+            "(Wx)₁ + (α/r)(BAx)₁ = 2 + 1 × 2 × (2 − 2) = 2",
+            null
+          ],
+          [
+            "The merged path folds the correction into the first weight row. Both routes give the same first output.",
+            "3 × 2 − 2 × 2 = 2",
+            "(W + (α/r)BA)₁ = [1, 0] + 1 × [2, −2] = [3, −2]; h₁ = [3, −2] · [2, 2] = 2",
+            2
+          ]
+        ]
+      }
+    ],
+    "related": ["Our two cat numbers are 2 and 1", "The output column h has the same values either way."]
+  },
+  {
+    "title": "Count trainable weights",
+    "ask": "When does rank tuning use as many weights as full tuning?",
+    "key": "k and d are the input and output widths. r is the squeeze width.",
+    "rule": "update = r × k + d × r; full = d × k",
+    "unit": "trainable weights",
+    "cases": [
+      {
+        "label": "Rank 32",
+        "steps": [
+          ["Add entries from both factors.", "32 × 64 + 64 × 32 = 4096", "|A| + |B| = rk + dr = (32 × 64) + (64 × 32) = 4096", null],
+          [
+            "Compare the update to the full width-64 table.",
+            "4,096 ÷ 4,096 = 1× full table",
+            "(|A| + |B|)/|W| = 4096/(d × k) = 4096/(64 × 64) = 1",
+            4096
+          ]
+        ]
+      },
+      {
+        "label": "Rank 64",
+        "steps": [
+          ["Add entries from both factors.", "64 × 64 + 64 × 64 = 8192", "|A| + |B| = rk + dr = (64 × 64) + (64 × 64) = 8192", null],
+          [
+            "Compare the update to the full width-64 table.",
+            "8,192 ÷ 4,096 = 2× full table",
+            "(|A| + |B|)/|W| = 8192/(d × k) = 8192/(64 × 64) = 2",
+            8192
+          ]
+        ]
+      }
+    ],
+    "anchor": "A has r rows"
+  }
+]

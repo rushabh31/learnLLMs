@@ -67,8 +67,8 @@ more:
           words, written as sequences of smaller pieces."
       - heading: What the cut costs
       - text: The size of the dictionary is a real cost. Each token needs its own row of numbers in the model’s token
-          table. In [GPT-2 small](https://huggingface.co/openai-community/gpt2) that table is 50,257 × 768, about 39
-          million of the model’s 124 million numbers.
+          table. [GPT-2 small](https://huggingface.co/openai-community/gpt2) has 50,257 rows with 768 numbers each,
+          about 39 million of the model’s 124 million numbers.
       - text: The cut may also decide what a model finds easy. It is handed pieces, not letters. So a question about
           spelling, or a sum with a long number cut in odd places, asks it about something it was never shown
           directly. That is reasoning from how the cut works, not a measurement.

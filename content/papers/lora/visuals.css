@@ -162,3 +162,41 @@
 [data-fig='lora-merge'] .lora-grid {
   margin-block: 0;
 }
+
+[data-fig='lora-path'] .lora-workflow {
+  height: auto;
+  width: min(100%, 432px, 82cqh);
+  margin-inline: auto;
+  overflow: visible;
+}
+.lora-workflow text {
+  text-anchor: middle;
+  font: 650 13px var(--body);
+}
+.lora-data-cell {
+  fill: var(--card);
+  stroke: var(--deep);
+}
+.lora-final .lora-data-cell {
+  fill: var(--mark);
+}
+.lora-final text {
+  fill: var(--on-mark);
+}
+.lora-old .lora-data-cell {
+  stroke-dasharray: 3 2;
+}
+.lora-rail,
+.lora-signed {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.lora-dashed {
+  stroke-dasharray: 4 3;
+}
+
+.lora-workflow [hidden] {
+  visibility: hidden;
+}

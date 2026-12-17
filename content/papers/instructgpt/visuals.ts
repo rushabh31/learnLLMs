@@ -7,25 +7,73 @@ const fmt = (n: number): string => String(+n.toFixed(3)).replace('-', '−');
 const pct = (n: number): string => (100 * n).toFixed(1) + '%';
 const chanceDigits = (n: number): string => Number(n.toPrecision(5)).toString();
 
-function walk(size: number, render: (step: number, moving: boolean) => void) {
+function walk(size: number, render: (step: number, moving: boolean) => void, host?: HTMLElement) {
   let step = 0;
+  let player: ReturnType<typeof UI.loop> | undefined;
+  const stop = (): void => {
+    player?.stop();
+    player = undefined;
+    play.textContent = 'Play';
+  };
+  const play = UI.btn(
+    'Play',
+    () => {
+      if (!host || player?.on || step === size - 1) {
+        stop();
+        return;
+      }
+      let last = performance.now();
+      play.textContent = 'Pause';
+      player = UI.loop(host, () => {
+        const now = performance.now();
+        if (now - last < 1600) return;
+        last = now;
+        go(step + 1);
+        if (step === size - 1) stop();
+      });
+      player.stopped = stop;
+    },
+    'sm',
+  );
   const count = h('output.ig-count', { 'aria-live': 'polite' });
   const go = (n: number): void => {
     step = n;
     const focused = document.activeElement;
     back.disabled = step === 0;
-    next.disabled = step === size - 1;
+    next.disabled = play.disabled = step === size - 1;
     if (focused === back && back.disabled) next.focus();
     if (focused === next && next.disabled) back.focus();
     count.textContent = `Step ${step + 1} of ${size}`;
     render(step, true);
   };
-  const back = UI.btn('Back', () => go(step - 1), 'sm');
-  const next = UI.btn('Next', () => go(step + 1), 'sm');
-  const restart = UI.btn('Restart', () => go(0), 'sm');
-  const bar = h('div.ig-toolbar', back, next, restart, count);
+  const back = UI.btn(
+    'Back',
+    () => {
+      stop();
+      go(step - 1);
+    },
+    'sm',
+  );
+  const next = UI.btn(
+    'Next',
+    () => {
+      stop();
+      go(step + 1);
+    },
+    'sm',
+  );
+  const restart = UI.btn(
+    'Restart',
+    () => {
+      stop();
+      go(0);
+    },
+    'sm',
+  );
+  const bar = h('div.ig-toolbar', back, next, host ? play : null, restart, count);
   return {
     bar,
+    stop,
     refresh: () => render(step, true),
     start: () => {
       back.disabled = true;
@@ -63,22 +111,65 @@ function route(host: HTMLElement): void {
     'sm',
   );
   const choices = h('div.ig-toolbar', up, down);
-  const steps = walk(5, (i, moving) => {
-    redraw = () => draw(i, true);
-    draw(i, moving);
-  });
+  const steps = walk(
+    5,
+    (i, moving) => {
+      redraw = () => {
+        steps.stop();
+        draw(i, true);
+      };
+      draw(i, moving);
+    },
+    host,
+  );
 
   function draw(i: number, moving: boolean): void {
     const order = pairs(rank);
+    const previous = new Map(
+      [...scene.querySelectorAll<HTMLElement>('[data-reply]')].map((el) => [el.dataset.reply, el.getBoundingClientRect()]),
+    );
+    const oldWins = [...scene.querySelectorAll<HTMLElement>('.ig-wins i')];
+    const previousDots = new Map(oldWins.map((dot) => [dot.dataset.win, dot.getBoundingClientRect()]));
+    const slips = rank.map((id, index) =>
+      h(
+        'div.ig-slip',
+        {
+          'data-reply': labels[id],
+          cls: index === 0 ? 'ig-active' : '',
+        },
+        h('b', labels[id]),
+        h('span', answer[id]),
+        i >= 2
+          ? h(
+              'span.ig-wins',
+              {
+                'aria-label': `${order.filter(([win]) => win === id).length} ranking wins`,
+              },
+              ...order.filter(([win]) => win === id).map(([, lose]) => h('i', { 'data-win': [id, lose].sort().join('-') }, '●')),
+            )
+          : null,
+      ),
+    );
     const scenes = [
       [tile('Person shows an answer', answer[0]), tile('Writer learns from examples', 'Supervised writer', 'ig-active')],
-      rank.map((id, index) => tile(`Rank ${index + 1} · Answer ${labels[id]}`, answer[id], index === 0 ? 'ig-active' : '')),
-      order.map(([win, lose]) => h('div.ig-pair', h('b', labels[win]), h('span', 'beats →'), h('b', labels[lose]))),
-      [tile('Scorer learns from pairs', 'Reward model'), tile('Fresh answer', '“The cat snoozes.” → score', 'ig-active')],
+      [],
+      order.map(([win, lose]) =>
+        h('div.ig-pair', { 'data-pair': [win, lose].sort().join('-') }, h('b', labels[win]), h('span', 'beats →'), h('b', labels[lose])),
+      ),
       [
-        tile('Fixed reference', 'Supervised writer'),
-        tile('Score and drift penalty →', 'Updated writer', 'ig-active'),
-        tile('PPO-ptx only', 'Extra pretraining text → writer', 'depth-closer'),
+        tile('Scorer learns from comparison pairs', 'Reward model'),
+        tile('Fresh reply goes through the scorer', '“The cat snoozes.” → score', 'ig-active'),
+      ],
+      [
+        h(
+          'div.ig-writer-shift',
+          h('small', 'Fixed scorer and reference'),
+          h('b', 'Writer becomes more likely to say “The cat snoozes.”'),
+          h('small', 'Illustration · give a reply with a positive score a larger share'),
+          h('div.ig-chance', h('i'), h('span', { title: 'Old chance' })),
+          h('small.depth-closer', 'Old chance 40% → new chance 60%'),
+          h('small.depth-closer', 'PPO-ptx also uses extra pretraining text.'),
+        ),
       ],
     ];
     const closer = [
@@ -92,28 +183,54 @@ function route(host: HTMLElement): void {
       'SFT means supervised fine-tuning. It updates the writer using demonstrations.',
       'Each letter names one candidate. The human decides their order.',
       `Each answer meets two others. Count each pair once: 3 × 2 ÷ 2 = ${order.length}.`,
-      'RM means reward model. Its own weights learn from the pairs.',
+      `For an example scorer, ${labels[order[0][0]]} scores 2 and ${labels[order[0][1]]} scores 1.
+      Gap 2 − 1 = 1 → e¹ ÷ (1 + e¹) ≈ ${pct(comparison(2, 1).chance)} chance of the preferred reply in the scorer’s comparison model.`,
       'PPO means proximal policy optimisation. It updates the writer. PPO-ptx adds a pretraining update.',
     ][i];
-    choices.hidden = i !== 1;
+    choices.hidden = i !== 1 && i !== 2;
     set(
       scene,
       h('b.ig-prompt', 'Describe the sleeping cat in exactly three words.'),
-      h('div.ig-route', { 'data-moving': moving }, scenes[i]),
-      h('div.depth-closer.ig-key', closer),
+      i > 0 && i < 4 ? h('div.ig-slips', slips) : null,
+      h('div.ig-route', scenes[i]),
+      i < 3 ? h('div.depth-closer.ig-key', closer) : null,
       h('div.depth-full.ig-note', notation),
     );
+    if (moving) {
+      for (const slip of slips) {
+        const prior = previous.get(slip.dataset.reply);
+        const target = slip.getBoundingClientRect();
+        if (prior)
+          UI.tween(host, 380, (t) => {
+            slip.style.translate = `${(prior.left - target.left) * (1 - t)}px ${(prior.top - target.top) * (1 - t)}px`;
+          });
+        for (const dot of slip.querySelectorAll<HTMLElement>('.ig-wins i')) {
+          const source =
+            previousDots.get(dot.dataset.win) ?? scene.querySelector(`[data-pair="${dot.dataset.win}"] b`)?.getBoundingClientRect();
+          if (!source) continue;
+          const at = dot.getBoundingClientRect();
+          UI.tween(host, 450, (t) => {
+            dot.style.translate = `${(source.left + source.width / 2 - at.left) * (1 - t)}px ${(source.top - at.top) * (1 - t)}px`;
+          });
+        }
+      }
+      const chance = scene.querySelector<HTMLElement>('.ig-chance i');
+      if (chance)
+        UI.tween(host, 420, (t) => {
+          chance.style.width = `${40 + 20 * t}%`;
+        });
+    }
     const story = [
       'An example shows the writer what a good reply looks like.',
       'Swap answers to give your own ranking. This local choice trains no model.',
-      `Your ranking gives ${order.length} comparisons. The arrow points from the preferred answer to its rival.`,
-      'The trained scorer can assign a score to an answer a person has never ranked.',
-      'The writer learns from the score and pays a penalty for drifting from the fixed reference.',
+      `The left reply wins each comparison.`,
+      'The scorer can read a fresh reply.',
+      'The writer uses scorer feedback and pays for drift.',
     ][i];
     f.say({
       idea: story,
       closer: i === 2 ? 'Each answer appears in two pairs, once for each rival.' : story,
-      full: i === 4 ? 'The fixed reference and trained scorer are reused while the writer’s numbers change.' : story,
+      full: i === 4 ? 'The scorer and reference stay fixed.' : story,
     });
   }
   f.body.append(choices, steps.bar);

@@ -46,6 +46,7 @@
   },
   {
     "title": "Follow one output score",
+    "related": ["Read the brackets from the inside"],
     "ask": "How much does the plug change one final score?",
     "key": "x₂ is the input list. U is frozen. A compresses the input, B scales that correction for this output, b is the bias, and z is the final score. Dots pair and sum entries.",
     "rule": "z = x₂ · U + (x₂ · A) · B + b",

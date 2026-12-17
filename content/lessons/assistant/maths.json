@@ -68,6 +68,7 @@
   },
   {
     "title": "Turn grades on and off",
+    "related": ["Graded on everything"],
     "ask": "What changes when you switch off the prompt grade?",
     "key": "At position t, pₜ is the model’s chance for the observed target after seeing preceding tokens. mₜ is 1 when graded and 0 otherwise. ln asks what power of e yields the chance. Σ adds these costs or counts the switches. With all switches off, no mean is defined.",
     "rule": "L = −Σₜ mₜ ln pₜ ÷ Σₜ mₜ",
