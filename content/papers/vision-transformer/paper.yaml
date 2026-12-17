@@ -27,7 +27,7 @@ sources:
     summary: Fine-tuning at a higher resolution increases the patch count. The learned position grid is resized with two-dimensional interpolation.
   scores:
     where: Table 2
-    summary: ImageNet accuracy after fine-tuning is reported as mean and standard deviation across three runs. ViT-L/16 improves with JFT-300M pretraining over ImageNet-21k pretraining. The JFT-300M models match or beat the state-of-the-art convolutional networks listed.
+    summary: ImageNet accuracy after fine-tuning is reported as mean and standard deviation across three runs. ViT-L/16 improves with JFT-300M pretraining over ImageNet-21k pretraining. On ImageNet, ViT-H/14 pretrained on JFT-300M scores 88.55%, level with or above the state-of-the-art convolutional networks listed.
   evaluation-size:
     where: Section 4.1
     summary: The Table 2 ImageNet runs fine-tuned at 512-pixel resolution for ViT-L/16 and 518 for ViT-H/14.
@@ -67,7 +67,7 @@ limits:
   - heading: Almost nothing about pictures is built in
   - text: Older image models, called convolutional networks, are built to assume that neighbouring dots belong together. This model has to learn most of that, which is why it needs so many more pictures. [[bias]]
   - text: The cost grows quickly too. Cut twice as fine each way and there are four times the patches and sixteen times the comparisons.
-  - text: "**Illustrations.** Following each patch into the model is adapted from Alexander J. Smola’s [chapter in Dive into Deep Learning](https://d2l.ai/chapter_transformers/vision-transformer.html)."
+  - text: "**Illustrations.** Adapted from Alexander J. Smola’s [Vision Transformer (ViT)](https://d2l.ai/chapter_transformers/vision-transformer.html) in Dive into Deep Learning."
 takeaway: Cut a picture into squares and treat each square as a word, and the same Transformer can read it. It needs far more pictures to learn what older image models had built in.
 more:
   - title: The maths, gently

@@ -154,8 +154,8 @@ function reader(host: HTMLElement): void {
         frame = (t) => cells.forEach((cell, k) => (cell.style.opacity = String(UI.clamp(t * 5 - k, 0, 1))));
       } else if (i === 2) {
         const T = 35;
-        const row = T + 35;
-        const gap = short.matches ? 14 : 34;
+        const row = T + 39;
+        const gap = short.matches ? 12 : 30;
         const top = (H - 2 * row - gap) / 2;
         const tiles = Array.from({ length: 16 }, (_, k) => {
           const picked = k === ear;
@@ -163,9 +163,9 @@ function reader(host: HTMLElement): void {
             'g',
             null,
             patchTile(k, 0, 0, T, picked ? 'look' : ''),
-            strip(0, T + 3, 8, 9, 1),
-            picked ? s('rect', { class: 'vit-badge', x: 3, y: T + 15, width: T - 6, height: 21, rx: 8 }) : null,
-            note(T / 2, T + 31, String(k + 1), picked ? 'vit-on-mark' : 'vit-quiet'),
+            strip(0, T + 3, 8, 12, 1),
+            picked ? s('rect', { class: 'vit-badge', x: 3, y: T + 18, width: T - 6, height: 21, rx: 8 }) : null,
+            note(T / 2, T + 34, String(k + 1), picked ? 'vit-on-mark' : 'vit-quiet'),
           );
         });
         add(tiles);
