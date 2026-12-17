@@ -1,15 +1,69 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { open, press } from './walk';
 
-test('walks a negative slope by keyboard and keeps its step on depth change', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('llm-depth', '1'));
-  await page.setViewportSize({ width: 320, height: 568 });
-  await open(page, 'adam');
-  const step = await page.locator('.view.on .step:has([data-fig="adam-step"])').getAttribute('data-step');
+/** Open the paper on the figure face of the step that holds `name`. */
+async function figure(page: Page, name: string): Promise<Locator> {
+  const step = await page.locator(`.view.on .step:has([data-fig="${name}"])`).getAttribute('data-step');
   await open(page, `adam/${step}`);
-  const host = page.locator('.step.on [data-fig="adam-step"]');
+  const host = page.locator(`.step.on [data-fig="${name}"]`);
   if (!(await host.isVisible())) await press(page, 'next');
   await expect(host).toBeVisible();
+  return host;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('llm-depth', '1'));
+  await page.setViewportSize({ width: 390, height: 664 });
+  await open(page, 'adam');
+});
+
+test('the storyboard shows a full step shrink when the slopes flip', async ({ page }) => {
+  const host = await figure(page, 'adam-agree');
+  const title = host.locator('.story-title');
+  const drawing = host.locator('.story-stage svg');
+  const back = host.getByRole('button', { name: 'Back', exact: true });
+  const next = host.getByRole('button', { name: 'Next', exact: true });
+  await expect(title).toContainText('1 of 4');
+  await expect(back).toBeDisabled();
+  await expect(drawing).toContainText('a full step');
+  await next.click();
+  await expect(title).toContainText('2 of 4');
+  await expect(drawing).toContainText('about a twentieth of a step');
+  await expect(drawing).not.toContainText('a full step');
+  await next.click();
+  await expect(drawing).toContainText('a full step');
+  await next.click();
+  await expect(title).toContainText('4 of 4');
+  await expect(drawing).toContainText('Slopes agree');
+  await expect(drawing).toContainText('Slopes flip');
+  await host.getByRole('button', { name: 'Start again' }).click();
+  await expect(title).toContainText('1 of 4');
+});
+
+test('the race draws both runs and words the result for each step size', async ({ page }) => {
+  test.setTimeout(120_000);
+  const host = await figure(page, 'adam-race');
+  const say = host.locator('.fig-say');
+  await host.getByRole('button', { name: 'Train both' }).click();
+  await expect(host.getByRole('button', { name: 'Train again' })).toBeEnabled({ timeout: 50_000 });
+  await expect(host.locator('.adam-run')).toHaveCount(2);
+  await expect(host.locator('.adam-name')).toHaveCount(2);
+  await expect(say).toContainText(/plain steps are at \d+\.\d\d and Adam is at \d+\.\d\d/);
+  const sensible = await say.innerText();
+  // the run at 0.2 is unstable, so only that it gets its own verdict is checked here
+  await host.getByRole('button', { name: '0.2', exact: true }).click();
+  await host.getByRole('button', { name: 'Train both' }).click();
+  await expect(host.getByRole('button', { name: 'Train again' })).toBeEnabled({ timeout: 50_000 });
+  await expect(say).not.toHaveText(sensible);
+  await expect(say).toContainText(/step size/);
+});
+
+test('the stepper sits in The maths, in full, and walks a negative slope by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const host = await figure(page, 'adam-step');
+  await expect(page.locator('.view.on .step.on')).toHaveAttribute('data-optional', '');
+  await expect(page.locator('.view.on .step.on .opt')).toContainText('The maths, in full');
   await host.getByRole('button', { name: '-2', exact: true }).click();
   const next = host.getByRole('button', { name: 'Next', exact: true });
   await next.focus();
@@ -23,20 +77,36 @@ test('walks a negative slope by keyboard and keeps its step on depth change', as
   await expect(host.locator('.adam-notation')).toBeVisible();
 });
 
-test('stretches the corrected observations and marks their original share', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('llm-depth', '1'));
-  await page.setViewportSize({ width: 320, height: 568 });
-  await open(page, 'adam');
-  const step = await page.locator('.view.on .step:has([data-fig="adam-empty"])').getAttribute('data-step');
-  await open(page, `adam/${step}`);
-  const host = page.locator('.step.on [data-fig="adam-empty"]');
-  if (!(await host.isVisible())) await press(page, 'next');
-  const strip = host.locator('.adam-shares > span').first();
-  const original = (await strip.boundingBox())!.width;
-  await host.getByRole('button', { name: 'Corrected' }).click();
-  expect((await strip.boundingBox())!.width).toBeCloseTo(2 * original, 1);
-  expect((await host.locator('.adam-original-fill').first().boundingBox())!.width).toBeCloseTo(original, 1);
-  await host.getByRole('button', { name: 'Raw' }).click();
-  expect((await strip.boundingBox())!.width).toBeCloseTo(original, 1);
-  await expect(host.locator('.adam-original-fill')).toHaveCount(0);
+test('the average that starts at nothing catches up as slopes arrive', async ({ page }) => {
+  const host = await figure(page, 'adam-empty');
+  await expect(host.locator('.fig-say')).toContainText('here 10%');
+  await host.getByRole('slider', { name: 'How many slopes so far' }).press('End');
+  await expect(host.locator('.fig-say')).toContainText('here 41%');
 });
+
+test('the Idea path is at most 12 steps and has no credits screen', async ({ page }) => {
+  expect(await page.locator('.view.on .step:not([data-optional])').count()).toBeLessThanOrEqual(12);
+  await expect(page.getByRole('heading', { name: 'Illustration credits' })).toHaveCount(0);
+  await expect(page.locator('.view.on')).toContainText('Illustrations.');
+});
+
+for (const [width, height] of [
+  [390, 664],
+  [678, 466],
+]) {
+  test(`nothing scrolls on either main figure at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const name of ['adam-agree', 'adam-race']) {
+      const host = await figure(page, name);
+      const spare = await host.evaluate((el) =>
+        Math.max(
+          document.scrollingElement!.scrollHeight - innerHeight,
+          document.scrollingElement!.scrollWidth - innerWidth,
+          el.scrollHeight - el.clientHeight - 3,
+          el.scrollWidth - el.clientWidth - 3,
+        ),
+      );
+      expect(spare, name).toBeLessThanOrEqual(0);
+    }
+  });
+}

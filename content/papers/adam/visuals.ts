@@ -1,6 +1,7 @@
-import { h, set, UI } from '@/ui';
+import { h, s, set, UI } from '@/ui';
 import { defineVisuals } from '@/visuals/define';
-import { guard, histories, rate, relativeTime, retention, start, trace } from './model';
+import { story, type Beat } from '@/visuals/story';
+import { averages, every, filled, guard, inWords, nudges, race, rate, start, trace, verdict } from './model';
 import './figures.css';
 
 const fmt = (value: number): string => (Number.isInteger(value) ? String(value) : String(Number(value.toFixed(8))));
@@ -13,7 +14,7 @@ const caption = (s: string) => h('small.adam-caption', s);
 const detail = (s: string) => h('div.depth-full.adam-notation', s);
 const numeric = (s: string) => h('div.depth-closer.adam-working', s);
 
-function guide(count: number, render: (step: number) => void, host?: HTMLElement) {
+function guide(count: number, render: (step: number) => void, host: HTMLElement) {
   let step = 0;
   let player: ReturnType<typeof UI.loop> | undefined;
   const stop = (): void => {
@@ -24,7 +25,7 @@ function guide(count: number, render: (step: number) => void, host?: HTMLElement
   const play = UI.btn(
     'Play',
     () => {
-      if (!host || player?.on || step === count - 1) {
+      if (player?.on || step === count - 1) {
         stop();
         return;
       }
@@ -80,15 +81,10 @@ function guide(count: number, render: (step: number) => void, host?: HTMLElement
     'sm ghost',
   );
   return {
-    el: h('div.adam-guide', counter, tray(back, next, host ? play : h('span', { hidden: true }), restart)),
+    el: h('div.adam-guide', counter, tray(back, next, play, restart)),
     reset: () => {
       stop();
       step = 0;
-      draw();
-    },
-    seek: (value: number) => {
-      stop();
-      step = value;
       draw();
     },
   };
@@ -351,238 +347,257 @@ function learningStep(host: HTMLElement): void {
   tour.reset();
 }
 
-function history(host: HTMLElement): void {
-  const f = UI.fig(host, { tag: 'Real maths', do: 'Reverse the middle slope and watch both tracks' });
-  let choice: keyof typeof histories = 'Reversing';
-  const stage = h('div.adam-stage');
-  const ticks = guide(3, (step) => {
-    scrub.set(step + 1);
-    const slopes = histories[choice].slice(0, step + 1);
-    const x = trace(slopes)[step];
-    const steady = trace(histories.Steady)[step];
-    const weights = slopes.map((_, i) => (1 - retention) * retention ** (step - i));
-    const weightsOf = (fn: (slope: number) => number) => slopes.map((slope, i) => fmt(weights[i] * fn(slope))).join(' + ');
-    set(
-      stage,
-      h(
-        'div.adam-history',
-        ...slopes.map((slope, i) => {
-          const item = h('span', slope < 0 ? '← −2' : '→ +2', square(2), h('small.depth-full', `× ${weights[i]}`));
-          item.style.setProperty('--adam-share', `${weights[i] * 190}%`);
-          return item;
-        }),
-      ),
-      h(
-        'div.adam-pair',
-        ...[
-          ['Signed', x.signed, steady.signed],
-          ['Squares', x.squares, steady.squares],
-        ].map(([label, current, ghost]) =>
-          h(
-            'div',
-            caption(`${label} ${fmt(Number(current))}`),
-            h(
-              'div.adam-history-meter',
-              h('i', { style: { width: `${Math.abs(Number(current)) * 12.5}%`, left: `${50 + Math.min(0, Number(current)) * 12.5}%` } }),
-              h('i.adam-history-ghost', { style: { width: `${Number(ghost) * 12.5}%` }, title: 'Steady' }),
-            ),
-          ),
-        ),
-      ),
-      numeric(`Outline: steady slopes give ${steady.signed} signed and ${steady.squares} squared.`),
-      detail(`Signed: ${weightsOf((s) => s)} = ${fmt(x.signed)}. Squares: ${weightsOf((s) => s ** 2)} = ${x.squares}.`),
-      detail(`÷ ${x.filled} gives ≈ ${near(x.direction)} signed, ${x.sizeSquared} squared.`),
-    );
-    const movement = `Bead: ${near(Math.abs(x.amount))} units ${x.amount < 0 ? 'right' : 'left'}.`;
-    f.say({ idea: movement, closer: `${movement} Old weights halve.`, full: `${movement} Each term is clue × weight.` });
-  });
-  const scrub = UI.slider({ label: 'History tick', min: 1, max: 3, value: 1, on: (v) => ticks.seek(v - 1) });
-  f.body.append(
-    UI.chips(
-      ['Reversing', 'Steady'],
-      choice,
-      (v) => {
-        choice = v;
-        ticks.reset();
-      },
-      { label: 'History' },
-    ),
-    scrub.el,
-    ticks.el,
-  );
-  f.side.append(stage);
-  ticks.reset();
+/* ---------- the idea: how Adam chooses a step ---------- */
+
+/** A block arrow from x along y. A negative length points left. */
+function arrowPath(x: number, len: number, y: number, thick: number, head: number): string {
+  const long = Math.abs(len);
+  const dir = len < 0 ? -1 : 1;
+  const point = Math.min(head, long);
+  const neck = x + dir * (long - point);
+  const wide = Math.min(head * 0.95, thick / 2 + point * 0.7);
+  return `M${x} ${y - thick / 2}H${neck}V${y - wide}L${x + len} ${y}L${neck} ${y + wide}V${y + thick / 2}H${x}Z`;
+}
+const blockArrow = (cls: string, x: number, len: number, y: number, thick: number, head: number): SVGElement =>
+  s('path', { class: cls, d: arrowPath(x, len, y, thick, head) });
+const note = (x: number, y: number, copy: string, cls = ''): SVGElement => s('text', { x, y, class: cls }, copy);
+
+const cases = [
+  [1, 1, 1, 1],
+  [1, -1, 1, -1],
+  [3, 3, 3, 3],
+];
+
+function beat(title: string, idea: string, slopes: readonly number[][]): Beat {
+  const ratios = slopes.map((x) => averages(x).step.toFixed(2).replace('-', '−')).join(' and ');
+  return {
+    title,
+    say: {
+      idea,
+      closer: `${idea} <small>First average: m. Second average: v.</small>`,
+      full: `${idea} <small>m̂ ÷ √v̂ = ${ratios}</small>`,
+    },
+  };
 }
 
-function empty(host: HTMLElement): void {
-  const f = UI.fig(host, { tag: 'Real maths', do: 'Change what the trays keep, then fill them' });
-  const stage = h('div.adam-stage');
-  let keep = retention;
-  let tick = 0;
-  let correct = false;
+function agree(host: HTMLElement): void {
+  const f = UI.fig(host, { tag: 'Adam’s rule, invented slopes', do: 'Step through four cases' });
+  story(f, {
+    label: 'How Adam sets the size of a step',
+    beats: [
+      beat('Slopes that agree', 'All four say the same thing. The two averages match, so the number takes a full step.', [cases[0]]),
+      beat('Slopes that flip', 'They cancel. The first average is nearly nothing, so the step is tiny.', [cases[1]]),
+      beat('Huge slopes, same step', 'Bigger slopes raise both averages alike. The step stays the same size.', [cases[2]]),
+      beat('Each number on its own', 'Every number in the model gets its own step, set from its own recent slopes.', cases.slice(0, 2)),
+    ],
+    draw(stage, i, from) {
+      const svg = s('svg', { viewBox: '0 0 330 258', class: 'adam-draw' });
+      const add = (...kids: SVGElement[]): void => svg.append(...kids);
+      let frame: (t: number) => void;
+      if (i < 3) {
+        const [was, now] = [cases[i - 1] ?? cases[i], cases[i]];
+        const [a, b] = [averages(was), averages(now)];
+        const mid = 165;
+        const full = b.step < 0 ? -140 : 140;
+        const slopes = now.map(() => s('path', { class: 'adam-slope' }));
+        const average = s('rect', { class: 'adam-meter', y: 93, height: 20, rx: 5 });
+        const size = s('rect', { class: 'adam-meter', x: mid, y: 147, height: 20, rx: 5 });
+        const step = s('path', { class: 'adam-move look' });
+        add(
+          note(4, 15, 'Recent slopes'),
+          ...slopes,
+          s('rect', { class: 'adam-trough', x: 4, y: 93, width: 322, height: 20, rx: 7 }),
+          s('rect', { class: 'adam-trough', x: 4, y: 147, width: 322, height: 20, rx: 7 }),
+          average,
+          size,
+          s('path', { class: 'adam-zero', d: `M${mid} 88V172M${mid} 205V252` }),
+          note(4, 84, 'Average, with direction'),
+          note(4, 138, 'Typical size'),
+          note(4, 196, 'Step'),
+          note(326, 196, inWords(b.step), 'end strong'),
+          blockArrow('adam-full', mid, full, 229, 20, 26),
+          step,
+        );
+        frame = (t) => {
+          const mix = (p: number, q: number): number => p + (q - p) * t;
+          slopes.forEach((el, k) => {
+            const value = mix(was[k], now[k]);
+            const len = Math.sign(value) * (16 + 18 * Math.abs(value));
+            el.setAttribute('d', arrowPath(45 + 80 * k - len / 2, len, 46, 5 + Math.abs(value), 15));
+          });
+          const m = mix(a.average, b.average) * 50;
+          average.setAttribute('x', String(mid + Math.min(m, m < 0 ? -5 : 0)));
+          average.setAttribute('width', String(Math.max(5, Math.abs(m))));
+          size.setAttribute('width', String(mix(a.size, b.size) * 50));
+          step.setAttribute('d', arrowPath(mid, mix(a.step, b.step) * 140, 229, 20, 26));
+        };
+      } else {
+        const sides = [cases[0], cases[1]].map((slopes, k) => {
+          const x = 80 + 170 * k;
+          const share = averages(slopes).step;
+          const from = share < 0 ? x + 66 : x - 66;
+          const words = inWords(share).split(' of ');
+          add(
+            note(x, 18, k ? 'Slopes flip' : 'Slopes agree', 'mid strong'),
+            ...slopes.map((v, n) => blockArrow('adam-slope', x - 18 * v, 36 * v, 49 + 27 * n, 6, 11.5)),
+            note(x, 171, 'Step', 'mid'),
+            blockArrow('adam-full', from, Math.sign(share) * 132, 199, 18, 24),
+            note(x, 235, words[0], 'mid strong'),
+            note(x, 253, words[1] ? `of ${words[1]}` : '', 'mid strong'),
+          );
+          const el = s('path', { class: 'adam-move' });
+          add(el);
+          return { el, from, share };
+        });
+        add(s('path', { class: 'adam-zero', d: 'M165 10V250' }));
+        frame = (t) => sides.forEach(({ el, from, share }) => el.setAttribute('d', arrowPath(from, share * t * 132, 199, 18, 24)));
+      }
+      stage.append(svg);
+      if (i === from + 1 && from >= 0) {
+        frame(0);
+        UI.tween(stage, 600, frame);
+      } else frame(1);
+    },
+  });
+}
+
+/* ---------- see it happen: plain steps against Adam on the course model ---------- */
+
+/** Runs survive a rebuild of the figure, so leaving half-way through loses nothing. */
+const races = new Map<number, ReturnType<typeof race>>();
+
+function raceDemo(host: HTMLElement): void {
+  const f = UI.fig(host, { tag: 'real', do: 'Train both. Which gets there first?' });
+  const box = h('div.adam-race');
+  let lr = 0.02;
+  let busy = false;
+  const current = (): ReturnType<typeof race> => {
+    let r = races.get(lr);
+    if (!r) races.set(lr, (r = race(lr)));
+    return r;
+  };
   const draw = (): void => {
-    const x = trace([2, 2, 2], keep)[tick];
-    const shares = Array.from({ length: tick + 1 }, (_, i) => (1 - keep) * keep ** i);
-    const tub = (label: string, raw: number, filled: number) =>
-      h(
-        'div',
-        caption(label),
-        h(
-          'div.adam-shares',
-          ...shares.map((share) => {
-            const piece = h('span');
-            piece.style.width = `${(100 * share) / (correct ? x.filled : 1)}%`;
-            return piece;
-          }),
-          correct ? h('i.adam-original-fill', { style: { width: `${100 * x.filled}%` }, 'aria-hidden': 'true' }) : null,
-        ),
-        caption(correct ? `Corrected ${filled}` : `Raw ${raw}`),
-      );
-    set(
-      stage,
-      h('div.adam-pair', tub('Signed clues', x.signed, x.direction), tub('Squared clues', x.squares, x.sizeSquared)),
-      caption(correct ? `Outline: original filled share ${fmt(x.filled)}` : `Empty ${fmt(x.empty)} · filled ${fmt(x.filled)}`),
-      numeric(`Raw ${fmt(x.signed)} and ${fmt(x.squares)}. Observed 2 and 4.`),
-      detail(
-        `Empty share: ${Array(tick + 1)
-          .fill(keep)
-          .join(' × ')} = ${fmt(x.empty)}.`,
-      ),
-      correct ? detail(`Divide by 1 − ${fmt(x.empty)}: ${fmt(x.signed)} → 2, ${fmt(x.squares)} → 4.`) : null,
-    );
-    const answer = correct ? 'Scale the filled share up to one whole tray.' : 'The blank space gets smaller as observations arrive.';
+    const r = current();
+    const { plain, adam } = r.wrong;
+    const most = Math.max(...[...plain, ...adam].filter(Number.isFinite));
+    const top = most > 5 ? Math.ceil(most / 10) * 10 : 5;
+    const c = UI.chart({
+      w: 330,
+      h: 214,
+      pl: 28,
+      pb: 26,
+      label: 'How wrong each copy of the model is, as it trains',
+      x: [0, nudges],
+      y: [0, top],
+      yt: top > 5 ? [0, top / 2, top] : [0, 2, 4],
+      xt: [0, 100],
+      xl: `${nudges} nudges`,
+    });
+    const lines = (
+      [
+        ['plain', 'Plain steps', plain],
+        ['adam', 'Adam', adam],
+      ] as const
+    ).map(([rule, name, values]) => {
+      const points = values.flatMap((y, k) => (Number.isFinite(y) ? [[k * every, y] as const] : []));
+      c.line(points, `ln adam-run ${rule}`);
+      return { rule, name, at: points[points.length - 1] };
+    });
+    if (r.done) {
+      // each name sits by the end of its line: the higher line's above it, the lower one's below it if there is room
+      const low = lines[0].at[1] < lines[1].at[1] ? 0 : 1;
+      lines.forEach(({ rule, name, at }, k) => {
+        const y = c.sy(at[1]);
+        const below = k === low && y + 24 < c.H - c.pb;
+        c.text(at[0], at[1], name, `adam-name ${rule}`, at[0] < 90 ? 'start' : 'end').setAttribute('y', String(y + (below ? 19 : -9)));
+      });
+    } else c.dot(0, plain[0], 5);
+    set(box, h('p.adam-axis-name', 'How wrong (lower is better)'), c.el);
+    const finished = r.done === nudges;
+    pick.querySelectorAll('button').forEach((b) => (b.disabled = busy));
+    go.disabled = busy;
+    go.textContent = busy ? 'Training…' : finished ? 'Train again' : 'Train both';
+    const say = busy
+      ? 'Both copies are training, one nudge at a time.'
+      : finished
+        ? verdict(r.wrong)
+        : 'Both copies start out equally wrong. Which one will be less wrong after the same nudges?';
     f.say({
-      idea: answer,
-      closer: 'Both tracks keep the same share here.',
-      full: correct ? 'The divisor is one whole minus the empty share.' : 'Each tick multiplies the empty share by retention.',
+      idea: say,
+      closer: finished ? `${say} <small>“How wrong” is the loss.</small>` : say,
+      full: finished ? `${say} <small>Loss on all sentences, measured every ${every} nudges.</small>` : say,
     });
   };
-  const tour = guide(3, (step) => {
-    tick = step;
+  const run = (): void => {
+    if (current().done === nudges) races.delete(lr);
+    const r = current();
+    let drawn = -1;
+    busy = true;
     draw();
-  });
-  f.body.append(
-    UI.chips(
-      ['Keep half', 'Keep three quarters'],
-      'Keep half',
-      (v) => {
-        keep = v === 'Keep half' ? 0.5 : 0.75;
-        tour.reset();
+    UI.work(
+      host,
+      () => {
+        const over = r.step();
+        if (r.wrong.plain.length !== drawn) {
+          drawn = r.wrong.plain.length;
+          if (!over) draw();
+        }
+        return over;
       },
-      { label: 'Retained share' },
-    ),
-    UI.chips(
-      ['Raw', 'Corrected'],
-      'Raw',
-      (v) => {
-        correct = v === 'Corrected';
+      () => {
+        busy = false;
         draw();
       },
-      { label: 'Tray reading' },
-    ),
-    tour.el,
-  );
-  f.side.append(stage);
-  tour.reset();
-}
-
-function results(host: HTMLElement): void {
-  const f = UI.fig(host, { tag: 'Published results', do: 'Choose a task, then reveal the matching study' });
-  const stage = h('div.adam-stage');
-  let network = false;
-  let revealed = false;
-  let count = 3;
-  const draw = (): void => {
-    const time = relativeTime(count);
-    const tiles = (n: number, extra = 0) =>
-      h('div.adam-time', ...Array.from({ length: n + extra }, (_, i) => h(i < n ? 'i' : 'i.adam-time-range')));
-    set(
-      stage,
-
-      h('strong', revealed ? (network ? 'Adam ahead of SFO early' : 'Adam and AdaGrad kept pace') : 'Compare training costs'),
-      revealed
-        ? numeric(network ? 'MNIST · cross-entropy plus weight decay' : 'IMDB logistic regression · training negative log likelihood')
-        : null,
-      revealed && network
-        ? h(
-            'div',
-            caption(`Adam · ${time.adam} relative time units`),
-            tiles(time.adam),
-            caption(`SFO · ${time.low}–${time.high} relative time units`),
-            tiles(time.low, time.high - time.low),
-          )
-        : null,
-      revealed
-        ? detail(
-            network
-              ? `Fig. 2(b) · passes and clock time. SFO: ${count} × 5 to ${count} × 10 units.`
-              : 'Figure 1, IMDB panel · cost versus full passes through the training data.',
-          )
-        : null,
     );
-    slider.el.hidden = !network || !revealed;
-    const result = !revealed
-      ? 'Reveal the comparison used in the paper.'
-      : network
-        ? 'Adam made faster early progress than SFO.'
-        : 'Adam and AdaGrad reduced training cost at similar speeds.';
-    f.say({
-      idea: result,
-      closer: revealed
-        ? network
-          ? 'Each tile is one Adam iteration of time.'
-          : 'Both methods trained on the same sparse word counts.'
-        : 'The tasks test different models.',
-      full: revealed
-        ? network
-          ? 'Equal iteration counts can make different progress.'
-          : 'Each horizontal step in Figure 1 is a pass over the dataset.'
-        : 'Read each result against its training objective.',
-    });
   };
-  const slider = UI.slider({
-    label: 'Iterations',
-    value: count,
-    min: 1,
-    max: 5,
-    on: (v) => {
-      count = v;
+  const pick = UI.chips(
+    [0.02, 0.2],
+    lr,
+    (v) => {
+      lr = v;
       draw();
     },
-  });
-  const reveal = UI.btn(
-    'Show AdaGrad',
-    () => {
-      revealed = true;
-      draw();
-    },
-    'sm go',
+    { label: 'Step size' },
   );
-  f.body.append(
-    h(
-      'div.adam-results-controls',
-      UI.chips(
-        ['IMDB', 'Multilayer MNIST'],
-        'IMDB',
-        (v) => {
-          network = v === 'Multilayer MNIST';
-          revealed = false;
-          reveal.textContent = network ? 'Show SFO' : 'Show AdaGrad';
-          draw();
-        },
-        { label: 'Task' },
-      ),
-      reveal,
-    ),
-    slider.el,
-  );
-  f.side.append(stage);
+  const go = UI.btn('Train both', run, 'sm go');
+  f.body.append(h('div.adam-controls', h('span', { 'aria-hidden': 'true' }, 'Step size'), pick, go));
+  f.side.append(box);
   draw();
 }
 
+/* ---------- the maths, gently: an average that starts at nothing ---------- */
+
+function empty(host: HTMLElement): void {
+  const f = UI.fig(host, { tag: 'Adam’s rule, invented slopes', do: 'Add slopes and watch the average catch up' });
+  const stage = h('div.adam-fill');
+  const draw = (n: number): void => {
+    const share = UI.pct(filled(n));
+    const bar = (label: string, width: string, value: string) =>
+      h('div.adam-fill-bar', h('span', label, h('b', value)), h('i', h('u', { style: { width } })));
+    set(
+      stage,
+      h(
+        'div.adam-fill-slopes',
+        { role: 'img', 'aria-label': `${n} of 5 slopes so far, all the same` },
+        ...Array.from({ length: 5 }, (_, k) => (k < n ? h('span.on', '→') : h('span'))),
+      ),
+      bar('What the average says', `${filled(n) * 100}%`, share),
+      bar('The true average', '100%', '100%'),
+    );
+    f.say({
+      idea: `The average starts at nothing, so early on it reads too low. Adam divides by how much it has filled, here ${share}.`,
+      closer: `The average starts at nothing, so early on it reads too low. Adam divides by how much it has filled, here ${share}.`,
+      full: `The average keeps 0.9 of its old value each time, so after ${n} it has filled 1 − 0.9<sup>${n}</sup> = ${share}. Adam divides by that.`,
+    });
+  };
+  f.body.append(UI.slider({ label: 'How many slopes so far', min: 1, max: 5, value: 1, on: draw }).el);
+  f.side.append(stage);
+  draw(1);
+}
+
 export default defineVisuals({
+  'adam-agree': agree,
+  'adam-race': raceDemo,
   'adam-step': learningStep,
-  'adam-history': history,
-  'adam-results': results,
   'adam-empty': empty,
 });
