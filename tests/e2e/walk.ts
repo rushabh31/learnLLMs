@@ -180,7 +180,8 @@ export async function exercise(page: Page, id: string, figures: boolean, after: 
   }
 
   if (!figures) return;
-  const fig = id === 'home' ? step.locator('.demo') : step.locator('.step-fig');
+  // The home card also contains a depth popover. Exercise it separately so it cannot cover the word buttons.
+  const fig = id === 'home' ? step.locator('[data-fig="home-demo"]') : step.locator('.step-fig');
   if (!(await fig.isVisible())) return;
 
   const ranges = fig.locator('input[type=range]');
@@ -216,6 +217,17 @@ export async function exercise(page: Page, id: string, figures: boolean, after: 
     if (/train|fine-tune|run|roll|nudge|play/i.test(name)) {
       await wait(page, 1500);
       await after(`1.5 s after "${name}"`);
+    }
+  }
+  if (id === 'home') {
+    const depth = step.locator('.pg-depth');
+    const initial = await depth.getAttribute('data-depth');
+    for (const level of ['1', '2', '3'].filter((n) => n !== initial).concat(initial!)) {
+      await depth.click();
+      await page.locator(`#depth [data-depth="${level}"]`).click();
+      await expect(depth).toHaveAttribute('data-depth', level);
+      await page.locator('#home .stage').evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await after(`home prediction at depth ${level}`);
     }
   }
 }

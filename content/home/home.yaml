@@ -3,7 +3,7 @@
 # How this file works: docs/content-guide.md
 
 heading: How a machine learns to ==finish your sentence==
-lead: "A language model **guesses the next word**. Follow one sentence through a tiny model running right here, then train it yourself."
+lead: "A language model **guesses the next word**. Watch a tiny model at work, then train it yourself."
 about: "No maths needed to start. It is there, gently, whenever you want it. Every lesson can be read at three
   depths. The depth button chooses how far you go."
 start_label: Start lesson 1

@@ -74,7 +74,7 @@ All three are self-hosted. Labels are sentence case. There are no all-caps eyebr
 The [lesson and paper reader](docs/mobile-reader.md) keeps the top bar and pager in view. The active pane can scroll vertically when browser controls, safe areas or enlarged text leave less room. Each pane has one scroll area.
 
 - A lesson is a row of **steps**, one on screen at a time, on a page of its own: a step's address is the lesson's plus its number (`/lessons/learn/#4`). A step is a few sentences, a figure, or both. A paper explainer is laid out the same way, with the name of its part above each step and a small chip after each claim that opens its source.
-- When the stage is at least 960px wide and 600px high, words sit on the left and their figure on the right. Everywhere else a step has two **faces**: the words, then the figure alone on the whole stage. Continue goes through both.
+- At 960 × 600px of usable stage space, words sit on the left and the figure on the right. At 770 × 400px, lesson introductions and compact figures can already share the stage. Check every result and control in the smaller pane before adding a figure to this group in `layout.css`. Otherwise Continue moves between two **faces**, showing the words first and then the figure on the whole stage.
 - A figure marked `wide: true` keeps its faces on a laptop too, so it gets the whole stage.
 - Every lesson has the same order: headline, lead and where-you-are row; the body; "In one line"; one question. "The maths, gently", "The maths, in full" and "In real LLMs" are deeper steps that hang off "In one line" and lead on to the question.
 - Choose Idea, Closer or In full to set how far Continue walks. The depth button shows the level by name, with small bars when space allows. Progress uses dots on wide screens and a step counter on narrow screens.
@@ -83,10 +83,10 @@ The [lesson and paper reader](docs/mobile-reader.md) keeps the top bar and pager
 - A closed foldable is short and wide. Type steps down when the stage is short, and on a short, wide stage the question and its answers sit side by side.
 - The [start page](docs/mobile-home.md) stacks the introduction and live model on narrow screens and places them side by side when space permits. Both scroll together beneath the header. About opens a popover.
 - Side gutters grow to clear the camera cut-out when a phone is on its side.
-- The top bar has two tabs beside the wordmark, Course and Papers. They are links; the one for the section you are in is lilac. Both sections keep the theme switch and Contents. The lesson count and progress strip belong to the course. Below 520px Contents uses an icon. On narrow phones the gaps and tab padding shrink first, then the wordmark below 350px. Both buttons keep their 38px targets down to 320px.
+- The top bar groups the wordmark, the Course and Papers links, and two controls. Underline the active section. Below 720px, centre the links between the wordmark and controls, hide the lesson count and show Contents as an icon. The theme switch and Contents keep their 38px targets down to 320px.
 - The papers page groups cards by year. The headline, year choices and current shelf share one vertical scroll area.
 - Contents opens a full sheet on phones and a centred panel on larger screens. It opens on the current lesson track or the Papers tab. The tabs and close button stay visible while the list scrolls.
-- The strip under the top bar has one segment per lesson: filled when done, yellow for the one you are on. The pager's dots do the same for the steps of this lesson.
+- Only lesson pages show the progress strip under the top bar. Each segment represents one lesson, filled when done, yellow for the one you are on. The pager's dots do the same for the steps of this lesson.
 - Without JavaScript there are no steps: each page is one article that scrolls.
 
 On the first visit, a single choice in a native dialog sets the reading depth and opens the requested page and step. Escape enters at Idea. The depth button remains available on the start page, the papers list and each pager. On a narrow pager, a step counter keeps the button label visible.

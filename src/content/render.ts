@@ -539,7 +539,7 @@ export function renderCourse(course: Course): Rendered {
       : `<div class="toc-top"><span class="toc-tabs" role="tablist" aria-label="Contents">${panels.map(({ label }, k) => `<button type="button" role="tab" aria-selected="${!k}" tabindex="${k ? -1 : 0}" aria-controls="toc-${k}" id="toc-t${k}">${esc(label)}</button>`).join('')}</span>${close}</div>
 ${panels.map(({ label, html }, k) => `<div class="toc-track" id="toc-${k}" role="tabpanel" aria-labelledby="toc-t${k}"${label === 'Papers' && k === tracks.length ? ' data-papers' : ''}${k ? ' hidden' : ''}>${html}</div>`).join('')}`;
 
-  /* ---------- the start page: one screen ---------- */
+  /* ---------- the start page ---------- */
 
   const homeView = `
 <section class="view home on" id="home" data-key="home">
@@ -549,14 +549,18 @@ ${panels.map(({ label, html }, k) => `<div class="toc-track" id="toc-${k}" role=
       <p class="hero-lede" data-b="home-1">${inline(home.lead)}</p>
       <div class="cta-row">
         <a class="btn go big-btn" id="cta" href="${ROOT}${lessons[0] ? lessonPath(lessons[0].id) : ''}" data-start="${esc(home.start_label)}"${papersPage ? ` data-after="${esc(papersPage.title)}"` : ''}>${esc(home.start_label)}</a>
-        <button class="lk" type="button" data-open-toc>Lessons</button>
-        <button class="lk" type="button" popovertarget="about">About</button>
-        ${depthButton}
+        <div class="hero-links">
+          <button class="lk" type="button" data-open-toc>Lessons</button>
+          <button class="lk" type="button" popovertarget="about">About</button>
+        </div>
       </div>
     </div>
     <div class="step-fig">
       <div class="demo">
-        <div class="demo-h"><span class="live">${inline(home.demo.label)}</span><span>Tap a word to change it</span></div>
+        <div class="demo-h">
+          <div><span class="live">${inline(home.demo.label)}</span><p>Tap the words with arrows</p></div>
+          ${depthButton}
+        </div>
         <div data-fig="${home.demo.visual}" data-src="${course.visuals[home.demo.visual]}"></div>
       </div>
     </div>

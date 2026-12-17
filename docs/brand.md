@@ -69,9 +69,10 @@ The feel is a quiet table in morning light: one sentence, one small machine, not
 ></a>
 ```
 
-- "decode" is Newsreader, weight 600, 19px (15–18px below 350px to keep every control visible), letter-spacing −0.01em, in `--ink`.
+- "decode" is Newsreader, weight 600, 19px (scaling with the viewport at 4.7vw on phones, with a 15px minimum), letter-spacing −0.01em, in `--ink`.
 - "LLMs" is the same face in italic, weight 400, in `--ink2`.
 - The yellow block after it is the blank from the running sentence, waiting for its word: 0.95em wide, 0.62em high, radius 3px, `--mark`. It is the only decoration the mark has, and it is yellow because the blank is the thing being looked at.
+- Keep the wordmark on the left gutter. Give the Course and Papers links space on both sides on mobile. A short underline identifies the current section. Reserve progress marks for lesson pages.
 - Do not redraw the mark, recolour it, put it in capitals, add an icon, or animate the block. There is no other lockup. The tab icon is `public/favicon.svg`.
 
 ## 3. Voice
@@ -203,7 +204,7 @@ A good lesson has 2 to 4 figures on the main path and one in its level 3 section
 ### How the build cuts the body (`src/content/steps.ts`)
 
 - A `heading` starts a new screen. A `visual` ends one: it belongs to the text just above it.
-- On a phone, a screen with words and a figure has two faces: the words, then the figure alone. Continue goes through both. When the stage is at least 960px wide and 600px high they sit side by side, words on the left (5 parts to 7). `wide: true` keeps the two faces on a laptop too.
+- On a narrow phone, Continue moves from the words to the figure. At 770 × 400px of usable stage space, lesson introductions and compact figures sit beside the text. Allow 45% of the columns for introductory text and five twelfths for other explanations. A small introductory pane shows one frame at a time. At 960 × 600px all figures can share the stage except those marked `wide: true`, which always take the whole stage.
 - Text is counted, and a screen closes when the next block would take it over the budget.
 
 | Block      | Counts as                                        |

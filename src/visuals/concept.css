@@ -266,7 +266,7 @@ svg.concept-plot {
   background: var(--mark);
   color: var(--on-mark);
 }
-@media (max-width: 610px), (max-height: 580px) {
+@container pane (max-width: 610px) or (max-height: 440px) {
   .concept-strip {
     display: block;
     background: none;
@@ -286,7 +286,7 @@ svg.concept-plot {
     grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
   }
 }
-@media (max-width: 370px) {
+@container concept (max-width: 370px) {
   .concept-controls {
     gap: 5px;
   }

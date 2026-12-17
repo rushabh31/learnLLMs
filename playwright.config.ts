@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test';
 /**
  * Browser tests run against the built site (`npm run build` first, or let `webServer` do it).
  * The sizes that matter for this course: a phone, a foldable phone closed and open (both ways up), and a laptop.
- * The iPhone Duo sizes are its published pixel counts divided by 3 (cover 1398 x 2034, inner 1878 x 2670).
+ * The duo-* projects are supplemental layout sizes. tests/e2e/duo-layout.spec.ts exercises the Safari 27.1
+ * CSS viewports for both displays and toolbar states from https://webkit.org/blog/18486/.
  */
 // E2E_PORT lets several copies of the repo run the suite at once without testing each other's build.
 const PORT = process.env.E2E_PORT ?? '4173';

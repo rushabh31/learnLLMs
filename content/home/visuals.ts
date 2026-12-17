@@ -38,12 +38,12 @@ export default defineVisuals({
       set(
         calculation,
         h('span', 'Weight = e^(score − top score)'),
-        h('span', `Chance ≈ top weight ÷ total = 1 ÷ ${divisor.toFixed(2)} = ${pct(winner.p)}`),
+        h('span', 'Chance = top weight ÷ total'),
+        h('span', `1 ÷ ${divisor.toFixed(2)} ≈ ${pct(winner.p)}`),
       );
     };
 
     const showSentence = (changed?: number): void => {
-      const restore = changed != null && sentence.contains(document.activeElement);
       set(
         sentence,
         toks(words(SUBJ[subject], VERB[verb]), {
@@ -62,7 +62,8 @@ export default defineVisuals({
           },
         }),
       );
-      if (restore) sentence.querySelectorAll('button')[changed - 1]?.focus({ preventScroll: true });
+      // Safari does not focus a button on tap. Keep the replacement word ready for the next change.
+      if (changed != null) sentence.querySelectorAll('button')[changed - 1]?.focus({ preventScroll: true });
     };
 
     showSentence();

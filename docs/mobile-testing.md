@@ -1,6 +1,15 @@
 # Mobile layout checks
 
-Use CSS viewport sizes for the space the website can actually use. Browser controls can leave less room than the device screen. The foldable profiles in [playwright.config.ts](../playwright.config.ts) exercise both displays in portrait and landscape. The short windows below also simulate a browser toolbar returning while a page is open.
+Use CSS viewport sizes for the space the website can actually use. Browser controls can leave less room than the device screen. The [Duo layout tests](../tests/e2e/duo-layout.spec.ts) resize the same page through the [Safari 27.1 viewports published by WebKit](https://webkit.org/blog/18486/). The controls beside the page on the outer display use space reserved by Safari. Measure margins inside the web viewport.
+
+| Display and orientation  | Width | Small height | Large height |
+| ------------------------ | ----: | -----------: | -----------: |
+| Outer portrait           |   382 |          580 |          618 |
+| Outer landscape          |   594 |          368 |          406 |
+| Inner portrait, one tab  |   669 |          867 |          902 |
+| Inner landscape, one tab |   951 |          585 |          620 |
+
+The [Playwright profiles](../playwright.config.ts) provide additional sizes for the full course. The layout tests also check a 375 × 595 window and intermediate widths from 720 to 890 pixels. They require at least 8px between wordmark and tabs, check that the outside margins match and verify that each column uses at least 35% of the viewport when split. They check the actual prediction and paper links inside the second column. The two word controls and the depth button in the model each need 44 × 44 CSS pixels. Unfolding the first lesson from its text should reveal a working diagram alongside it at 890 and 951 pixels wide.
 
 ## Run the regressions
 
@@ -10,10 +19,10 @@ From the repository root, install dependencies and the Chromium browser. Playwri
 npm ci
 npx playwright install chromium
 npx playwright test fit.spec.ts --grep 'home'
-npx playwright test mobile-reader.spec.ts mobile-motion.spec.ts reader-fold.spec.ts
+npx playwright test duo-layout.spec.ts mobile-reader.spec.ts mobile-motion.spec.ts reader-fold.spec.ts
 ```
 
-[Home fit checks](../tests/e2e/fit.spec.ts) start with saved progress, the longest resume label and **In full**. They change the subject and verb, switch through all three reading depths and resize the same page without reloading. Sizes range from 320 × 480 to 890 × 510, including the short 382 × 541 portrait window. The heading and final prediction must both be reachable. Only the home stage may scroll vertically on this screen. Its children still undergo the fit checks for clipped text, small targets and overflow.
+[Home fit checks](../tests/e2e/fit.spec.ts) start with saved progress, the longest resume label and **In full**. They change the subject and verb, switch through all three reading depths and resize the same page without reloading. Sizes range from 320 × 480 to 890 × 510, including the short 382 × 541 portrait window. The heading and final prediction must both be reachable. The shared fit and contrast checks change each word first, then use the depth selector separately to measure all three predictions with the popover closed. Only the home stage may scroll vertically on this screen. Its children still undergo the fit checks for clipped text, small targets and overflow.
 
 [Reader checks](../tests/e2e/mobile-reader.spec.ts) use 380 × 538 and 678 × 370. Chromium emulates safe areas of 20px at the top and bottom in portrait, and 36px on each side with 20px at the bottom in landscape. The test scrolls only user-scrollable containers. It checks for obstructions at the last paper on each shelf, the dialog controls, the last calculation in One guess and the completed Transformer translation.
 
